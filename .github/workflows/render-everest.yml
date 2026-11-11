@@ -21,6 +21,8 @@ jobs:
           node-version: 20
       - id: setup-chrome
         uses: browser-actions/setup-chrome@v1
+      - name: Extract original Everest project
+        run: unzip -q "kit-video-3d-com-projeto-everest (1).zip" -d .
       - name: Install FFmpeg
         run: |
           sudo apt-get update
