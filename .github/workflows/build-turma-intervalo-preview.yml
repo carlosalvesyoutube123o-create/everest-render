@@ -1,6 +1,10 @@
-name: Build Turma do Intervalo 3D Preview
+name: Build Turma do Intervalo 3D Project
 
 on:
+  push:
+    paths:
+      - "turma-do-intervalo/**"
+      - ".github/workflows/build-turma-intervalo-preview.yml"
   workflow_dispatch:
 
 permissions:
@@ -19,16 +23,17 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y blender
 
-      - name: Generate editable 3D blockout and preview
+      - name: Build editable 3D scene and render cast preview
         run: |
           cd turma-do-intervalo/blender
           blender --background --python build_cast.py
 
-      - name: Upload Blender scene and preview image
+      - name: Upload editable scene and render
         uses: actions/upload-artifact@v4
         with:
-          name: turma-do-intervalo-3d-blockout
+          name: turma-do-intervalo-3d-project
           path: |
             turma-do-intervalo/blender/turma-do-intervalo-blockout.blend
             turma-do-intervalo/blender/turma-do-intervalo-cast-preview.png
           if-no-files-found: error
+          retention-days: 14
