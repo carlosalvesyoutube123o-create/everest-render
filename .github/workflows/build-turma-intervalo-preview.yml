@@ -13,7 +13,7 @@ permissions:
 jobs:
   build-preview:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 90
     steps:
       - name: Checkout project
         uses: actions/checkout@v4
@@ -21,19 +21,19 @@ jobs:
       - name: Install Blender
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender
+          sudo apt-get install -y blender ffmpeg
 
-      - name: Build editable 3D scene and render cast preview
-        run: |
-          cd turma-do-intervalo/blender
-          blender --background --python build_cast.py
+      - name: Build editable 3D scene and render animated vertical episode
+        run: blender --background --python turma-do-intervalo/blender/build_cast.py
 
       - name: Upload editable scene and render
         uses: actions/upload-artifact@v4
         with:
-          name: turma-do-intervalo-3d-project
+          name: turma-do-intervalo-ep01-render
           path: |
             turma-do-intervalo/blender/turma-do-intervalo-blockout.blend
             turma-do-intervalo/blender/turma-do-intervalo-cast-preview.png
+            turma-do-intervalo/blender/turma-do-intervalo-ep01.blend
+            turma-do-intervalo/blender/turma-do-intervalo-ep01.mp4
           if-no-files-found: error
           retention-days: 14
