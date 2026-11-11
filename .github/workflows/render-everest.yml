@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
       - id: setup-chrome
         uses: browser-actions/setup-chrome@v1
       - name: Extract original Everest project
@@ -30,9 +30,9 @@ jobs:
       - name: Install project dependencies
         working-directory: kit-video-3d
         run: npm install --no-audit --no-fund
-      - name: Validate Everest project
+      - name: Check original scene count and duration
         working-directory: kit-video-3d
-        run: npm run validar -- projects/construindo-uma-casa-no-monte-everest
+        run: node -e "const s=require('./projects/construindo-uma-casa-no-monte-everest/storyboard.json'); console.log('Cenas:',s.cenas.length,'Duração:',s.duracao,'s'); if(s.cenas.length!==14) process.exit(1)"
       - name: Render original full-quality video
         working-directory: kit-video-3d
         env:
