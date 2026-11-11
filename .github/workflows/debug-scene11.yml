@@ -38,12 +38,9 @@ jobs:
           s = open(p, encoding='utf-8').read()
           old = "console.error(\`\\nErro no render: \${e.message}\`);"
           new = "console.error(e.stack || e);"
-          if old not in s:
-              print("Catch text not found; printing source catch:")
-              print(s[s.find("} catch (e)"):s.find("} catch (e)")+180])
-          else:
-              s = s.replace(old, new)
-              open(p, 'w', encoding='utf-8').write(s)
+          print("replace?", old in s)
+          s = s.replace(old, new)
+          open(p, 'w', encoding='utf-8').write(s)
           PY
       - name: Reproduce scene 11 error with stack trace
         working-directory: kit-video-3d
