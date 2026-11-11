@@ -1,0 +1,52 @@
+name: Diagnose Everest scene 11
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/debug-scene11.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - id: chrome
+        uses: browser-actions/setup-chrome@v1
+      - name: Extract project
+        run: unzip -q "kit-video-3d-com-projeto-everest (1).zip" -d .
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+      - name: Install dependencies
+        working-directory: kit-video-3d
+        run: npm install --no-audit --no-fund
+      - name: Print full error stack
+        working-directory: kit-video-3d
+        run: |
+          python3 - <<'PY'
+          p = 'tools/render.mjs'
+          s = open(p, encoding='utf-8').read()
+          old = "console.error(\`\\nErro no render: \${e.message}\`);"
+          new = "console.error(e.stack || e);"
+          if old not in s:
+              print("Catch text not found; printing source catch:")
+              print(s[s.find("} catch (e)"):s.find("} catch (e)")+180])
+          else:
+              s = s.replace(old, new)
+              open(p, 'w', encoding='utf-8').write(s)
+          PY
+      - name: Reproduce scene 11 error with stack trace
+        working-directory: kit-video-3d
+        env:
+          CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
+        run: node tools/render.mjs projects/construindo-uma-casa-no-monte-everest --de 42 --ate 46.5 --cpu
