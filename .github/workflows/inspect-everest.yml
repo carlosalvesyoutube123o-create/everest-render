@@ -38,6 +38,14 @@ jobs:
               esac
             done < <(find inspect/project -type f \( -iname 'render.mjs' -o -iname 'package.json' -o -iname 'README*' \) | sort)
           } > inspect/report.txt
+          echo "=== EVEREST INSTRUCTIONS ===" >> inspect/report.txt
+          sed -n '1,300p' inspect/project/kit-video-3d/LEIA-ME-EVEREST.md >> inspect/report.txt 2>&1 || true
+          echo >> inspect/report.txt
+          echo "=== PROJECT DIRECTORIES ===" >> inspect/report.txt
+          find inspect/project/kit-video-3d -type d | sort >> inspect/report.txt
+          echo >> inspect/report.txt
+          echo "=== ALL PROJECT DATA FILES ===" >> inspect/report.txt
+          find inspect/project/kit-video-3d -type f \( -name 'storyboard.json' -o -name '*.mp3' -o -name '*.wav' -o -name '*.m4a' \) -printf '%p (%s bytes)\\n' | sort >> inspect/report.txt
           cat inspect/report.txt
       - uses: actions/upload-artifact@v4
         with:
