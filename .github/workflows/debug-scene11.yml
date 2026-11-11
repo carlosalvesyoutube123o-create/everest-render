@@ -34,12 +34,14 @@ jobs:
         working-directory: kit-video-3d
         run: |
           python3 - <<'PY'
+          import re
           p = 'tools/render.mjs'
           s = open(p, encoding='utf-8').read()
-          old = "console.error(\`\\nErro no render: \${e.message}\`);"
-          new = "console.error(e.stack || e);"
-          print("replace?", old in s)
-          s = s.replace(old, new)
+          pattern = r'console\\.error\\(\\`\\\\nErro no render: \\$\\{e\\.message\\}\\`\\);'
+          s, n = re.subn(pattern, 'console.error(e.stack || e);', s)
+          print('catch handlers replaced:', n)
+          if n != 1:
+              raise SystemExit('Could not patch renderer catch block')
           open(p, 'w', encoding='utf-8').write(s)
           PY
       - name: Reproduce scene 11 error with stack trace
