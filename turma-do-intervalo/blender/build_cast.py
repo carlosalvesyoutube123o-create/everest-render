@@ -125,8 +125,8 @@ scene.render.filepath=os.path.join(outdir,'turma-do-intervalo-ep01.mp4')
 for obj in bpy.data.objects:
     if obj.type=='EMPTY' and obj.name in [c[0] for c in cast]:
         base=obj.location.copy()
-        for fr,zoff,turn in [(1,0,0),(18,0.07,0.05),(36,0,0),(54,0.05,-0.05),(72,0,0),(90,0.06,0.04),(108,0,0)]:
-            frame=int(fr*fps/12)
+        for sec,zoff,turn in [(0,0,0),(5,0.06,0.04),(10,0,-0.03),(18,0.08,0.05),(28,0,-0.04),(38,0.07,0.03),(48,0,-0.03),(60,0.08,0.05),(72,0,-0.04),(82,0.06,0.03),(90,0,0)]:
+            frame=max(1,int(sec*fps)+1)
             obj.location=(base.x,base.y,base.z+zoff)
             obj.rotation_euler.z=turn
             obj.keyframe_insert(data_path='location',frame=frame)
