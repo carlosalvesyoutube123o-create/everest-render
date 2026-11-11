@@ -1,6 +1,6 @@
 # Blender 4.x — procedural character/blockout generator for Turma do Intervalo
 # Run: blender -b -P turma-do-intervalo/blender/build_cast.py
-import bpy, math
+import bpy, math, os
 from mathutils import Vector
 
 bpy.ops.object.select_all(action='SELECT')
@@ -95,14 +95,57 @@ fill.data.energy=900; fill.data.size=5
 world=bpy.context.scene.world; world.color=(0.22,0.22,0.22)
 
 scene=bpy.context.scene
-scene.render.engine='BLENDER_EEVEE_NEXT'
-scene.eevee.taa_render_samples=32
-scene.render.resolution_x=1080; scene.render.resolution_y=1920; scene.render.resolution_percentage=50
+scene.render.engine='BLENDER_EEVEE'
+scene.eevee.taa_render_samples=16
+scene.render.resolution_x=540; scene.render.resolution_y=960; scene.render.resolution_percentage=100
 scene.render.image_settings.file_format='PNG'
-scene.render.filepath='//turma-do-intervalo-cast-preview.png'
 scene.camera.data.lens=45
 scene.view_settings.view_transform='Standard'
 scene.render.film_transparent=False
-# Save native editable scene; render a lightweight vertical cast/classroom preview.
-bpy.ops.wm.save_as_mainfile(filepath='//turma-do-intervalo-blockout.blend')
+outdir=os.path.dirname(os.path.abspath(__file__))
+scene.render.filepath=os.path.join(outdir,'turma-do-intervalo-cast-preview.png')
+# Render a still preview and preserve the editable Blender project.
+bpy.ops.wm.save_as_mainfile(filepath=os.path.join(outdir,'turma-do-intervalo-blockout.blend'))
 bpy.ops.render.render(write_still=True)
+
+# Short, fully animated vertical episode pass: character body acting + cinematic camera reframes.
+# All cast remain fully dressed in their school outfits and signature accessories.
+fps=12
+scene.render.fps=fps
+scene.frame_start=1
+scene.frame_end=90*fps
+scene.render.resolution_x=540
+scene.render.resolution_y=960
+scene.render.resolution_percentage=100
+scene.render.image_settings.file_format='FFMPEG'
+scene.render.ffmpeg.format='MPEG4'
+scene.render.ffmpeg.codec='H264'
+scene.render.ffmpeg.constant_rate_factor='MEDIUM'
+scene.render.filepath=os.path.join(outdir,'turma-do-intervalo-ep01.mp4')
+for obj in bpy.data.objects:
+    if obj.type=='EMPTY' and obj.name in [c[0] for c in cast]:
+        base=obj.location.copy()
+        for fr,zoff,turn in [(1,0,0),(18,0.07,0.05),(36,0,0),(54,0.05,-0.05),(72,0,0),(90,0.06,0.04),(108,0,0)]:
+            frame=int(fr*fps/12)
+            obj.location=(base.x,base.y,base.z+zoff)
+            obj.rotation_euler.z=turn
+            obj.keyframe_insert(data_path='location',frame=frame)
+            obj.keyframe_insert(data_path='rotation_euler',frame=frame)
+# Camera push-ins/reframes across the 7 beats of the story.
+cam=bpy.context.scene.camera
+camera_keys=[
+ (1,(0,-13,7.0),45),(4*fps,(0,-10.8,6.0),52),
+ (14*fps,(0,-13,7.0),45),(28*fps,(-1.0,-11.5,6.2),50),
+ (43*fps,(2.0,-11.2,6.0),50),(60*fps,(0,-12.0,6.5),47),
+ (79*fps,(0,-10.5,5.8),54),(90*fps,(0,-13,7.0),45)]
+for fr,loc,lens in camera_keys:
+    cam.location=loc
+    cam.data.lens=lens
+    direction=Vector((0,1.0,1.1))-cam.location
+    cam.rotation_euler=direction.to_track_quat('-Z','Y').to_euler()
+    cam.keyframe_insert(data_path='location',frame=fr)
+    cam.keyframe_insert(data_path='rotation_euler',frame=fr)
+    cam.data.keyframe_insert(data_path='lens',frame=fr)
+scene.frame_set(1)
+bpy.ops.wm.save_as_mainfile(filepath=os.path.join(outdir,'turma-do-intervalo-ep01.blend'))
+bpy.ops.render.render(animation=True)
