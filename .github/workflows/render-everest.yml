@@ -32,7 +32,7 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Check original scene count and duration
         working-directory: kit-video-3d
-        run: node -e "const s=require('./projects/construindo-uma-casa-no-monte-everest/storyboard.json'); console.log('Cenas:',s.cenas.length,'Duração:',s.duracao,'s'); if(s.cenas.length!==14) process.exit(1)"
+        run: node --input-type=module -e "import fs from 'node:fs'; const s=JSON.parse(fs.readFileSync('projects/construindo-uma-casa-no-monte-everest/storyboard.json')); console.log('Cenas:',s.cenas.length,'Duração:',s.duracao,'s'); if(s.cenas.length!==14) process.exit(1)"
       - name: Render original full-quality video
         working-directory: kit-video-3d
         env:
