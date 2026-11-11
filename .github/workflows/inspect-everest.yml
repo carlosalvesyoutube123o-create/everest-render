@@ -1,0 +1,46 @@
+name: Inspect Everest archive
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/inspect-everest.yml"
+      - "kit-video-3d-com-projeto-everest (1).zip"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Inspect ZIP structure and render configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p inspect
+          unzip -q "kit-video-3d-com-projeto-everest (1).zip" -d inspect/project
+          {
+            echo "=== TOP LEVEL ==="
+            find inspect/project -maxdepth 3 -type f | sort | head -300
+            echo
+            echo "=== RENDER / PACKAGE / README FILES ==="
+            find inspect/project -type f \( -iname 'render.mjs' -o -iname 'package.json' -o -iname 'README*' -o -iname '*render*' \) | sort
+            while IFS= read -r f; do
+              case "$f" in
+                */package.json|*/README*|*/render.mjs)
+                  echo
+                  echo "===== $f ====="
+                  sed -n '1,260p' "$f" || true
+                  ;;
+              esac
+            done < <(find inspect/project -type f \( -iname 'render.mjs' -o -iname 'package.json' -o -iname 'README*' \) | sort)
+          } > inspect/report.txt
+          cat inspect/report.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: everest-inspection
+          path: inspect/report.txt
+          retention-days: 7
