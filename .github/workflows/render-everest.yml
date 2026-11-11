@@ -1,0 +1,48 @@
+name: Render video Everest
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/render-everest.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: kit-video-3d/package.json
+      - uses: browser-actions/setup-chrome@v1
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+      - name: Install project dependencies
+        working-directory: kit-video-3d
+        run: npm install --no-audit --no-fund
+      - name: Validate Everest project
+        working-directory: kit-video-3d
+        run: npm run validar -- projects/construindo-uma-casa-no-monte-everest
+      - name: Render original full-quality video
+        working-directory: kit-video-3d
+        env:
+          CHROME_PATH: ${{ steps.setup-chrome.outputs.chrome-path }}
+        run: |
+          echo "Chrome path: $CHROME_PATH"
+          node tools/render.mjs projects/construindo-uma-casa-no-monte-everest --cpu
+      - name: Upload final MP4
+        uses: actions/upload-artifact@v4
+        with:
+          name: video-everest-final
+          path: kit-video-3d/projects/construindo-uma-casa-no-monte-everest/render/video.mp4
+          if-no-files-found: error
+          retention-days: 7
