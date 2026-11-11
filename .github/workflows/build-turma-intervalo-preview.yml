@@ -21,7 +21,7 @@ jobs:
       - name: Install Blender
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender ffmpeg espeak-ng fonts-dejavu-core
+          sudo apt-get install -y blender ffmpeg espeak-ng fonts-dejavu-core libegl1 libgl1
 
       - name: Build editable 3D scene and render animated vertical episode
         run: blender --background --python turma-do-intervalo/blender/build_cast.py
