@@ -21,10 +21,13 @@ jobs:
       - name: Install Blender
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender ffmpeg
+          sudo apt-get install -y blender ffmpeg espeak-ng fonts-dejavu-core
 
       - name: Build editable 3D scene and render animated vertical episode
         run: blender --background --python turma-do-intervalo/blender/build_cast.py
+
+      - name: Add Portuguese guide dialogue and subtitles
+        run: python3 turma-do-intervalo/blender/postprocess_episode.py
 
       - name: Upload editable scene and render
         uses: actions/upload-artifact@v4
@@ -35,5 +38,8 @@ jobs:
             turma-do-intervalo/blender/turma-do-intervalo-cast-preview.png
             turma-do-intervalo/blender/turma-do-intervalo-ep01.blend
             turma-do-intervalo/blender/turma-do-intervalo-ep01.mp4
+            turma-do-intervalo/blender/turma-do-intervalo-ep01-final.mp4
+            turma-do-intervalo/blender/dialogos-ptbr.wav
+            turma-do-intervalo/blender/legendas-ptbr.srt
           if-no-files-found: error
           retention-days: 14
