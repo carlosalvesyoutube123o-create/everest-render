@@ -22,6 +22,8 @@ jobs:
           cp kit-video-3d/engine/player.js source/
           cp kit-video-3d/engine/fluxos.js source/
           cp kit-video-3d/engine/legendas.js source/
+          cp kit-video-3d/assets/index.js source/assets-index.js
+          find kit-video-3d/assets -type f | sort > source/assets-files.txt
           cp kit-video-3d/tools/render.mjs source/
           cp kit-video-3d/tools/validar.mjs source/
           cp kit-video-3d/projects/construindo-uma-casa-no-monte-everest/storyboard.json source/
