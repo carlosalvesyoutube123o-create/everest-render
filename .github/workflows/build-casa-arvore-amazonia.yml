@@ -1,0 +1,45 @@
+name: Render Casa na Árvore — Amazônia
+
+on:
+  push:
+    paths:
+      - "casa-arvore-amazonia/**"
+      - ".github/workflows/build-casa-arvore-amazonia.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Blender, FFmpeg and audio dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender ffmpeg espeak-ng libegl1 libgl1 fonts-dejavu-core
+          python3 -m pip install --upgrade pip
+          python3 -m pip install kokoro soundfile numpy
+
+      - name: Render animated 3D episode
+        run: blender --background --python casa-arvore-amazonia/blender/build_episode.py
+
+      - name: Generate Kokoro Portuguese voice and word captions
+        run: python3 casa-arvore-amazonia/blender/generate_voice.py
+
+      - name: Upload final video and project files
+        uses: actions/upload-artifact@v4
+        with:
+          name: casa-arvore-amazonia-60s
+          path: |
+            casa-arvore-amazonia/blender/casa-arvore-amazonia-final.mp4
+            casa-arvore-amazonia/blender/casa-arvore-amazonia-raw.mp4
+            casa-arvore-amazonia/blender/casa-arvore-amazonia.blend
+            casa-arvore-amazonia/blender/narracao-kokoro.wav
+            casa-arvore-amazonia/blender/legendas-palavra-a-palavra.srt
+          if-no-files-found: error
+          retention-days: 14
