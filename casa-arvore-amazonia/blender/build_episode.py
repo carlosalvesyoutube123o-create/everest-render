@@ -46,8 +46,6 @@ def animate_pop(o, start, end, delay=0):
     final=o.scale.copy()
     o.scale=(0.001,0.001,0.001); o.keyframe_insert(data_path="scale",frame=max(1,int(start*30)+1))
     o.scale=final; o.keyframe_insert(data_path="scale",frame=int(end*30)+1)
-    for fc in o.animation_data.action.fcurves:
-        for kp in fc.keyframe_points: kp.interpolation='BACK' if kp.co.x==int(end*30)+1 else 'BEZIER'
 def key_loc(o, keys):
     for sec,loc in keys:
         o.location=loc; o.keyframe_insert(data_path="location",frame=int(sec*30)+1)
