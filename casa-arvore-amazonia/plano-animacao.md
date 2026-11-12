@@ -1,32 +1,32 @@
-# Plano de animação — Casa na Árvore na Amazônia
+# Plano de animação — A casa mágica na árvore amazônica
 
 Formato: YouTube Shorts vertical, 60 segundos, 30 FPS, 1080×1920 na entrega final.
-Estilo: animação 3D low-poly colorida, personagens blocados, cenário amazônico vivo, cortes e reenquadramentos rápidos.
-Regra visual: cada bloco tem ação de personagem, transformação da construção, movimento de câmera ou ambiente em movimento. Não usar tomadas longas de objetos parados.
+Estilo: animação 3D low-poly colorida, personagem blocado, floresta amazônica viva e montagem fantástica por magia. É uma história imaginária, não um tutorial de construção real.
+Regra visual: cada bloco tem ação de personagem, transformação fantástica, movimento de câmera ou ambiente em movimento. Não usar tomadas longas de objetos parados.
 
 | Tempo | Narração | Ação visual e câmera |
 |---|---|---|
-| 00–04s | E se você tivesse que construir uma casa no meio da Amazônia? | Gancho aéreo: câmera mergulha pela copa das árvores até revelar um enorme tronco. O personagem aponta para o alto. Folhas balançam e pássaros cruzam o fundo. |
-| 04–08s | Primeiro, você escolhe uma árvore firme, sem machucar a floresta. | Personagem examina o tronco e marca a altura; câmera faz aproximação lateral. Cipós e folhas se movem com o vento. |
-| 08–12s | Depois, a plataforma começa a tomar forma entre os galhos. | Vigas entram em cena em sequência e se encaixam; personagem carrega uma peça e ajuda a posicioná-la. |
-| 12–16s | Cada tábua precisa ficar bem presa e nivelada. | Tábuas surgem uma a uma; personagem martela e confere o nível. Close rápido nas mãos e volta ao plano geral. |
-| 16–20s | Agora vêm os pilares e a estrutura da pequena cabana. | Pilares sobem com animação; travessas se encaixam. Câmera sobe junto com a estrutura. |
-| 20–24s | As paredes deixam espaço para o vento e para a vista. | Painéis de madeira aparecem alternados; personagem abre uma janela. Copa e rio aparecem ao fundo. |
-| 24–28s | O telhado protege tudo da chuva amazônica. | Caibros se montam e folhas de cobertura se sobrepõem; nuvens passam e começa uma chuva breve. |
-| 28–32s | Uma escada segura liga o chão ao novo refúgio. | Degraus aparecem de baixo para cima; personagem sobe alguns degraus e testa a firmeza. |
-| 32–36s | Um corrimão evita quedas na plataforma. | Guarda-corpo se monta ao redor; câmera acompanha o personagem atravessando com cuidado. |
-| 36–40s | Lá dentro, você coloca uma cama, uma mesa e uma luminária. | Móveis entram com movimentos rápidos; personagem arruma a cama e acende a luz quente. |
-| 40–44s | Mas a floresta não para: vento, chuva e animais continuam por perto. | Rajada balança folhas e cipós; chuva escorre pelo telhado; aves passam ao longe. |
-| 44–48s | Por isso, tudo precisa ser revisado e mantido com frequência. | Personagem inspeciona encaixes e cobertura; close em uma peça sendo ajustada. |
-| 48–52s | E a melhor parte é acordar cercado por esse verde infinito. | Amanhecer dourado; personagem abre a janela e contempla a floresta e o rio. Câmera revela a casa inteira. |
-| 52–56s | Um refúgio incrível, construído respeitando a natureza. | Plano orbital curto mostrando a cabana integrada à copa; animais e folhas em movimento. |
-| 56–60s | Você moraria numa casa assim? | Personagem acena para a câmera; aproximação rápida e corte final que combina com a copa do primeiro plano. |
+| 00–04s | E se uma árvore da Amazônia escondesse uma casa mágica? | Gancho aéreo: câmera mergulha pela copa até revelar uma pequena porta brilhante no tronco. O personagem aponta surpreso; folhas balançam e aves cruzam o fundo. |
+| 04–08s | Você toca no tronco… e pequenas luzes começam a despertar. | Pontos luminosos percorrem a casca como vaga-lumes; personagem acompanha a luz com o olhar. Câmera faz aproximação rápida. |
+| 08–12s | De repente, uma plataforma encantada aparece entre os galhos. | Peças de madeira flutuam e se encaixam sozinhas em sequência; personagem observa maravilhado. |
+| 12–16s | As tábuas brilham, como se a própria floresta estivesse ajudando. | O piso se completa com pulsos de luz; folhas e cipós dançam ao redor. Close rápido e volta ao plano geral. |
+| 16–20s | Uma cabana colorida cresce diante dos seus olhos. | Paredes e pilares fantásticos surgem em montagem mágica; câmera sobe acompanhando a transformação. |
+| 20–24s | Janelas enormes revelam um mar de verde até o horizonte. | Janelas se abrem sozinhas; o rio aparece ao fundo e nuvens passam. Personagem corre até a janela. |
+| 24–28s | O telhado se cobre de folhas que brilham como esmeraldas. | Folhas grandes voam e formam o telhado; uma chuva tropical começa e escorre pelas bordas. |
+| 28–32s | Uma escada aparece, enrolada em cipós luminosos. | Escada fantástica cresce em espiral; personagem sobe alguns degraus enquanto luzes acompanham o movimento. |
+| 32–36s | Até os passarinhos ganham pequenos cantinhos por ali. | Ninhos coloridos aparecem nos galhos; aves pousam e levantam voo. Câmera acompanha um pássaro até a varanda. |
+| 36–40s | Lá dentro, tudo se ilumina com uma luz quentinha. | Cama, mesa e luminária surgem em brilhos; personagem abre a porta e entra animado. |
+| 40–44s | Lá fora, a chuva transforma a floresta num espetáculo. | Gotas estilizadas, folhas balançando, rio ondulando e relâmpagos distantes sem susto; personagem observa protegido pela janela. |
+| 44–48s | Quando o sol volta, a copa inteira parece dourada. | Chuva cessa, raios de sol atravessam a copa; personagem abre a janela e respira o ar da manhã. |
+| 48–52s | Sua casa parece flutuar no meio de um oceano verde. | Plano orbital revela a cabana integrada à copa; aves e borboletas cruzam a tela. |
+| 52–56s | Um esconderijo de fantasia no coração da Amazônia. | Câmera se afasta mostrando a floresta, o rio e a casa brilhante; luzes mágicas percorrem os cipós. |
+| 56–60s | Você passaria uma noite nessa casa encantada? | Personagem acena para a câmera; aproximação rápida à porta brilhante e corte final que combina com o primeiro plano. |
 
 ## Direção de edição
 - Gancho visual imediato nos primeiros 1,5 segundos.
 - Cortes/re-enquadramentos a cada 3–4 segundos.
-- Movimento contínuo de folhas, cipós, água, nuvens e personagem.
-- Construção em etapas claramente visíveis; nenhuma peça aparece pronta sem transformação.
+- Movimento contínuo de folhas, cipós, água, nuvens, aves e personagem.
+- Montagem assumidamente fantástica; não mostrar instruções, medidas ou técnicas reais de construção.
 - Narração em português brasileiro; legendas palavra por palavra, grandes e legíveis.
-- Mixagem com voz em primeiro plano e ambiente de floresta discreto.
+- Voz em primeiro plano e ambiente de floresta discreto.
 - Exportação H.264, 1080×1920, 30 FPS, áudio AAC.
