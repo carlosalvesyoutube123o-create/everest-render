@@ -24,15 +24,15 @@ subs=[]; idx=1
 for i,line in enumerate(lines):
     start=i*4.0
     chunks=[]
-    for _,_,audio in pipeline(line,voice='pm_alex',speed=1.0):
+    for _,_,audio in pipeline(line,voice='pm_alex',speed=1.08):
         chunks.append(np.asarray(audio,dtype=np.float32))
     if not chunks: raise RuntimeError("Kokoro não gerou áudio para: "+line)
     clip=np.concatenate(chunks)
-    offset=int(start*RATE); usable=min(len(clip),len(total)-offset)
+    offset=int(start*RATE); usable=min(len(clip),int(3.85*RATE),len(total)-offset)
     if usable>0: total[offset:offset+usable]=clip[:usable]
     words=re.findall(r"\S+",line)
     # sincronização proporcional à duração real da fala; uma palavra por legenda
-    duration=min(len(clip)/RATE,3.85)
+    duration=usable/RATE
     weights=[max(1,len(re.sub(r"[^\wáéíóúâêôãõç]", "",w,flags=re.I))) for w in words]
     denom=sum(weights); cursor=start
     for word,w in zip(words,weights):
