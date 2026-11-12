@@ -170,7 +170,7 @@ world=bpy.data.worlds.new("Céu amazônico") if not bpy.data.worlds else bpy.dat
 scene.world=world; world.use_nodes=True; world.node_tree.nodes["Background"].inputs[0].default_value=(0.12,0.24,0.32,1)
 world.node_tree.nodes["Background"].inputs[1].default_value=.65
 
-scene.render.engine='BLENDER_EEVEE_NEXT'
+scene.render.engine='BLENDER_EEVEE_NEXT' if bpy.app.version >= (4,2,0) else 'BLENDER_EEVEE'
 scene.render.resolution_x=720; scene.render.resolution_y=1280; scene.render.resolution_percentage=100
 scene.render.fps=30; scene.frame_start=1; scene.frame_end=1800
 scene.render.image_settings.file_format='FFMPEG'; scene.render.ffmpeg.format='MPEG4'; scene.render.ffmpeg.codec='H264'
