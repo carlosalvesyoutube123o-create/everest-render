@@ -1,0 +1,42 @@
+{
+  "package": "claude-code-tools-setup",
+  "branch": "plugins-claude",
+  "items": [
+    {
+      "name": "OmniRoute",
+      "kind": "AI gateway (not a Claude Code plugin)",
+      "source": "https://github.com/cheaper-inference/OmniRoute",
+      "status": "identified-review-required"
+    },
+    {
+      "name": "claude-mem",
+      "kind": "memory tool with installer",
+      "source": "https://github.com/thedotmack/claude-mem",
+      "status": "identified-review-required"
+    },
+    {
+      "name": "Headroom",
+      "kind": "third-party Claude Code plugin",
+      "source": "https://github.com/riicodespretty/headroom-claude-plugin",
+      "status": "identified-explicit-consent-required"
+    },
+    {
+      "name": "Claude Setup",
+      "kind": "unknown from truncated screenshot text /plugin claude-co",
+      "source": null,
+      "status": "unidentified-do-not-install"
+    },
+    {
+      "name": "Task Observer",
+      "kind": "Claude Code mod/plugin",
+      "source": "https://github.com/danielgruederich/task-observer",
+      "status": "identified-review-required"
+    }
+  ],
+  "safety": {
+    "noSecrets": true,
+    "noUnreviewedRemoteScripts": true,
+    "noPaymentsOrTrials": true,
+    "noProxyChangesWithoutConsent": true
+  }
+}
