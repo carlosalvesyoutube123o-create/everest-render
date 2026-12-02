@@ -57,6 +57,7 @@ typedef struct {
     uint32_t hit_serial;
     uint8_t last_hit_lane;
     uint8_t last_hit_kind;
+    uint8_t last_hit_source_type;
 } ICX360_Rhythm;
 
 int icx360_rhythm_init(
