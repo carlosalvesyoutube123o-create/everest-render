@@ -171,6 +171,14 @@ def _atlas_image_details(
             and _normalize_image_name(item.stem) == wanted
         ]
         if not matches:
+            # Some upstream atlases keep an obsolete imagePath even though the
+            # correctly named sibling texture is present beside the XML.
+            same_stem = [
+                xml_path.with_suffix(".png"),
+                xml_path.with_suffix(".icxrgba"),
+            ]
+            matches = [item.resolve() for item in same_stem if item.is_file()]
+        if not matches:
             return 1.0, 1.0, None
         preferred = ".png" if image_path.suffix.lower() == ".png" else ".icxrgba"
         matches.sort(key=lambda item: (item.suffix.lower() != preferred, item.name.lower()))
