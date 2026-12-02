@@ -14,7 +14,7 @@ The current port layer does not compile or execute Haxe. It establishes the nati
 | `Controls.hx` | Flixel keyboard/gamepad actions | Map XSDK controller state to Flixel-style pressed/held/released events |
 | `Paths.hx` | OpenFL logical asset libraries | Use `icx360_asset_resolve` and preserve the original library/path identity |
 | `SoundSystem.hx` | OpenFL Sound, SoundChannel, SoundTransform | Decode OGG and implement playback position, looping, volume and pause over XSDK audio |
-| `GPUFunctions.hx` | OpenFL Context3D textures and BitmapData | Convert PNG to ICXR, upload Xenos textures, parse atlas frames and draw textured quads; alpha blending and batching remain |
+| `GPUFunctions.hx` | OpenFL Context3D textures and BitmapData | Convert PNG to ICXR, upload Xenos textures, parse atlas frames and draw textured quads with smooth alpha blending; batching remains |
 | `VideoHandler.hx` | VLC MP4 playback and Flixel callbacks | Implement a supported video path or a faithful frame-sequence fallback |
 | Discord / LuaJIT / systools | Native desktop integrations | Audit call sites and replace, isolate or disable only where gameplay does not depend on them |
 
@@ -25,13 +25,13 @@ The current port layer does not compile or execute Haxe. It establishes the nati
 - [x] Logical asset-library path mapping and path traversal rejection.
 - [x] Host-side unit tests for input and asset path handling.
 - [x] PNG conversion to RGBA and Xenos texture upload loader.
-- [x] Textured quad renderer, texture sampling and binary alpha cutout.
+- [x] Textured quad renderer, texture sampling and smooth alpha blending.
 - [x] Sparrow/Adobe Animate atlas XML parsing, trimmed-frame metadata and prefix animations.
 - [x] Connect atlas UV rectangles and trim offsets to sprite draw calls.
 - [x] Smooth alpha blending configured and applied on sprite draw calls.
 - [ ] Sprite batching, camera and clipping.
 - [x] Four-lane rhythm core: timing windows, judgement, score, combo, misses, accuracy, pause and reset (chart data supplied by caller).
-- [x] Six-channel 48 kHz PCM mixer with multiple voices, resampling, loop/pause/stop and XSDK audio queue adapter.
+- [x] Six-channel 48 kHz PCM mixer with multiple voices, resampling, loop/pause/stop, XSDK audio queue adapter and channel-planar output.
 - [x] OGG/Vorbis file decoding to stereo PCM and playback through the native mixer.
 - [x] Song loader connects chart JSON, instrumental OGG, optional vocal OGG, rhythm state and audio-clock timing.
 - [ ] Streamed decoding for long tracks, song-selection UI and special chart mechanics.

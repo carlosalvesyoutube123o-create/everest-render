@@ -18,11 +18,11 @@ The runtime loader validates the ICXR header and creates a Xenos RGBA texture.
 
 The XSDK shader toolchain compiles the GLSL vertex and pixel shaders during CMake configuration. The C renderer draws textured quads at pixel coordinates and can draw atlas subframes using their UV rectangles and trim offsets. It samples with linear filtering. Smooth alpha blending is enabled; batching is not implemented yet.
 
-The current title loop remains a platform smoke test until original asset paths, atlas rendering, state logic and audio are wired into it. No playable port or XEX is claimed.
+The current title loop remains a platform smoke test: song loading and the renderer are subsystems, but no song-selection or gameplay state currently calls them. No playable port or XEX is claimed.
 
 ## Rhythm gameplay core
 
-The platform-independent rhythm core accepts a sorted array of four-lane notes in milliseconds and evaluates lane presses with configurable Sick/Good/Bad windows. It tracks score, combo, misses, hit count, accuracy, pause and reset. It is a tested gameplay subsystem, not yet an importer for the original song JSON format and not yet connected to the title loop or audio clock.
+The platform-independent rhythm core accepts a sorted array of four-lane notes in milliseconds and evaluates lane presses with configurable Sick/Good/Bad windows. It tracks score, combo, misses, hit count, accuracy, pause and reset. It is initialized by the song loader and updated from the audio mixer's rendered-frame clock, but the title loop does not yet drive it.
 
 ## Original chart JSON importer
 
@@ -30,11 +30,11 @@ The platform-independent rhythm core accepts a sorted array of four-lane notes i
 
 ## Audio output layer
 
-The native audio layer mixes up to eight interleaved stereo floating-point PCM voices at 48 kHz into XSDK's six-channel, 256-sample audio frames. It supports linear resampling, volume, looping, pause and stop, and exposes a device pump for the XSDK audio queue. The mixer and transport controls have host tests. It is not an OGG/Vorbis decoder: compressed original tracks still need a codec and file-loading integration, so this does not yet play the game's original music.
+The native audio layer mixes up to eight stereo floating-point PCM voices at 48 kHz into XSDK's six-channel, 256-sample audio frames. Output is channel-planar as required by XSDK: 256 samples per channel, in front-left, front-right, center, LFE, rear-left and rear-right order. It supports linear resampling, volume, looping, pause and stop, and exposes a device pump for the XSDK audio queue. The mixer and transport controls have host tests. XSDK's required planar channel layout is covered by tests.
 
 ## OGG/Vorbis decoding
 
-The project includes the single-file stb_vorbis decoder (public domain / MIT; see `third_party/STB-LICENSE.txt`). `icx360_ogg_load` decodes an OGG file to stereo float PCM, and `icx360_ogg_play` attaches it to the mixer. This currently decodes the complete file into memory; streaming is still needed for large songs and the original Indie Cross Inst/Voices paths have not yet been wired into a song-selection/gameplay state.
+The project includes the single-file stb_vorbis decoder (public domain / MIT; see `third_party/STB-LICENSE.txt`). `icx360_ogg_load` decodes an OGG file to stereo float PCM, and `icx360_ogg_play` attaches it to the mixer. This currently decodes the complete file into memory; streaming is still needed for large songs but original track paths have not yet been wired into a song-selection/gameplay state.
 
 ## Song loader and synchronization
 

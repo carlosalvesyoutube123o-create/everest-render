@@ -81,7 +81,7 @@ void icx360_audio_mix_frame(ICX360_AudioMixer *mixer, float output[ICX360_AUDIO_
             continue;
 
         for (uint32_t frame = 0; frame < ICX360_AUDIO_FRAME_SAMPLES; ++frame) {
-            size_t out = (size_t)frame * ICX360_AUDIO_CHANNELS;
+            size_t out = (size_t)frame;
             float left, right;
             if (voice->cursor_whole >= voice->frame_count) {
                 if (voice->loop) {
@@ -94,12 +94,12 @@ void icx360_audio_mix_frame(ICX360_AudioMixer *mixer, float output[ICX360_AUDIO_
             }
             left = sample_at(voice, voice->cursor_whole, 0) * voice->volume;
             right = sample_at(voice, voice->cursor_whole, 1) * voice->volume;
-            output[out + 0] += left;
-            output[out + 1] += right;
-            output[out + 2] += (left + right) * 0.35355339f;
-            output[out + 3] += 0.0f;
-            output[out + 4] += left * 0.5f;
-            output[out + 5] += right * 0.5f;
+            output[out + 0u * ICX360_AUDIO_FRAME_SAMPLES] += left;
+            output[out + 1u * ICX360_AUDIO_FRAME_SAMPLES] += right;
+            output[out + 2u * ICX360_AUDIO_FRAME_SAMPLES] += (left + right) * 0.35355339f;
+            output[out + 3u * ICX360_AUDIO_FRAME_SAMPLES] += 0.0f;
+            output[out + 4u * ICX360_AUDIO_FRAME_SAMPLES] += left * 0.5f;
+            output[out + 5u * ICX360_AUDIO_FRAME_SAMPLES] += right * 0.5f;
 
             voice->cursor_fraction += (double)voice->sample_rate / ICX360_AUDIO_RATE;
             voice->cursor_whole += (size_t)voice->cursor_fraction;

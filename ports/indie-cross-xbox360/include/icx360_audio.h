@@ -8,6 +8,7 @@
 #define ICX360_AUDIO_CHANNELS 6u
 #define ICX360_AUDIO_FRAME_SAMPLES 256u
 #define ICX360_AUDIO_FRAME_FLOATS (ICX360_AUDIO_CHANNELS * ICX360_AUDIO_FRAME_SAMPLES)
+/* XSDK frame layout is planar: 256 samples for channel 0, then channel 1, etc. */
 #define ICX360_AUDIO_MAX_VOICES 8u
 
 typedef struct {

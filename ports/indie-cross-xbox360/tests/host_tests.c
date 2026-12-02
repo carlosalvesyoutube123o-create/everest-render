@@ -176,8 +176,12 @@ static void test_audio_mixer(void)
     assert(icx360_audio_voice_set(&mixer, 0, samples, 300, 48000, 1.0f, 0));
     icx360_audio_voice_play(&mixer, 0, 1);
     icx360_audio_mix_frame(&mixer, output);
-    assert(output[0] == 0.25f && output[1] == -0.25f);
-    assert(output[4] > 0.0f && output[5] < 0.0f);
+    assert(output[0] == 0.25f);
+    assert(output[ICX360_AUDIO_FRAME_SAMPLES] == -0.25f);
+    assert(output[2u * ICX360_AUDIO_FRAME_SAMPLES] > 0.0f);
+    assert(output[3u * ICX360_AUDIO_FRAME_SAMPLES] == 0.0f);
+    assert(output[4u * ICX360_AUDIO_FRAME_SAMPLES] > 0.0f);
+    assert(output[5u * ICX360_AUDIO_FRAME_SAMPLES] < 0.0f);
     assert(icx360_audio_time_ms(&mixer) == 5);
     icx360_audio_voice_pause(&mixer, 0, 1);
     icx360_audio_mix_frame(&mixer, output);
