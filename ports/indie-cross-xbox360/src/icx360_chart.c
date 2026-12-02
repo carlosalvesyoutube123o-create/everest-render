@@ -167,6 +167,7 @@ int icx360_chart_parse(
     float bpm = 100.0f;
 
     if (json == NULL || note_count == NULL || json_size == 0 ||
+        (data_jump != 8u && data_jump != 12u) ||
         note_capacity > ICX360_RHYTHM_MAX_NOTES ||
         (note_capacity != 0 && notes == NULL)) return 0;
     *note_count = 0;
@@ -202,6 +203,9 @@ int icx360_chart_parse(
             while (note_i < parser.count && tokens[note_i].start < tokens[notes_array].end) {
                 size_t time_t, lane_t, sustain_t, type_t, arr_end;
                 double time, lane, sustain = 0;
+                uint32_t raw_note_data, side_code;
+                uint8_t source_note_type;
+                int must_press, player3_note = 0;
                 int local_ok = 1;
                 if (tokens[note_i].type != JT_ARRAY) { free(tokens); return 0; }
                 time_t = note_i + 1;
@@ -217,15 +221,27 @@ int icx360_chart_parse(
                     sustain = token_number(json, &tokens[sustain_t], &local_ok);
                 type_t = subtree_end(tokens, parser.count, sustain_t);
                 if (!local_ok || time < 0 || time > 4294967295.0 ||
-                    lane < 0 || lane > 255 || sustain < 0 ||
-                    sustain > 4294967295.0) { free(tokens); return 0; }
+                    lane < 0 || lane > 255 || (double)(uint32_t)lane != lane ||
+                    sustain < 0 || sustain > 4294967295.0) {
+                    free(tokens); return 0;
+                }
 
-                /* FNF charts store both sides in lanes 0-7. Keep only player notes. */
-                if (((unsigned)lane < 4u && must_hit) ||
-                    ((unsigned)lane >= 4u && (unsigned)lane < 8u && !must_hit)) {
-                    if (used >= note_capacity || used >= ICX360_RHYTHM_MAX_NOTES) {
-                        free(tokens); return 0;
-                    }
+                /* Indie Cross packs note type and ownership into the raw lane:
+                   data_jump is 8 normally and 12 for Bonedoggle. */
+                raw_note_data = (uint32_t)lane;
+                side_code = raw_note_data % data_jump;
+                source_note_type = (uint8_t)(raw_note_data / data_jump);
+                must_press = must_hit;
+                if (side_code > 3u) must_press = !must_press;
+                if (side_code > 7u) {
+                    must_press = 0;
+                    player3_note = 1;
+                }
+
+                /* The rhythm runtime currently simulates the local player only.
+                   Keep opponent/player-three notes out of scoring, but decode
+                   ownership before filtering so encoded custom notes survive. */
+                if (must_press && !player3_note) {
                     uint8_t kind = ICX360_NOTE_NORMAL;
                     if (type_t < arr_end && tokens[type_t].type == JT_STRING) {
                         if (token_equals(json, &tokens[type_t], "Hurt Note"))
@@ -235,12 +251,16 @@ int icx360_chart_parse(
                         else if (token_equals(json, &tokens[type_t], "No Animation"))
                             kind = ICX360_NOTE_NO_ANIMATION;
                     }
+                    if (used >= note_capacity || used >= ICX360_RHYTHM_MAX_NOTES) {
+                        free(tokens); return 0;
+                    }
                     notes[used++] = (ICX360_Note){
-                        (uint32_t)(time + 0.5),
-                        (uint32_t)(sustain + 0.5),
-                        (uint8_t)((unsigned)lane % 4u),
-                        ICX360_NOTE_PENDING,
-                        kind
+                        .time_ms = (uint32_t)(time + 0.5),
+                        .sustain_ms = (uint32_t)(sustain + 0.5),
+                        .lane = (uint8_t)(raw_note_data % 4u),
+                        .state = ICX360_NOTE_PENDING,
+                        .kind = kind,
+                        .source_note_type = source_note_type
                     };
                 }
                 note_i = arr_end;
@@ -251,7 +271,7 @@ int icx360_chart_parse(
 
     qsort(notes, used, sizeof(*notes), compare_notes);
     *note_count = used;
-    if (info != NULL) *info = (ICX360_ChartInfo){ bpm, (uint32_t)section_count, used };
+    if (info != NULL) *info = (ICX360_ChartInfo){ bpm, (uint32_t)section_count, used, data_jump };
     free(tokens);
     return 1;
 }
