@@ -44,6 +44,9 @@ int icx360_rhythm_init(
     game->accuracy_milli = 1000;
     game->health_milli = 500;
     game->last_judgement = ICX360_JUDGE_NONE;
+    game->hit_serial = 0;
+    game->last_hit_lane = 0;
+    game->last_hit_kind = ICX360_NOTE_NORMAL;
     return 1;
 }
 
@@ -89,6 +92,9 @@ static void register_hit(ICX360_Rhythm *game, ICX360_Note *note, uint32_t delta)
         game->score += 50;
         game->last_judgement = ICX360_JUDGE_BAD;
     }
+    game->last_hit_lane = note->lane;
+    game->last_hit_kind = note->kind;
+    ++game->hit_serial;
 }
 
 static void update_holds(
