@@ -30,7 +30,7 @@ A real port requires a source-level port with appropriate rights, or a clean-roo
 
 ## Current deliverables
 
-- `src/main.c`, `cube.vert`, `cube.frag` and `CMakeLists.txt`: Xbox 360 GPU probe that draws a rotating, textured 3D cube with depth testing and controller input. The rendering code is adapted from the upstream xsdk MIT-licensed `samples/cube` example; see `THIRD_PARTY_NOTICES.md`. It is not Minecraft and has not yet been compiled or tested on console hardware.
+- `src/main.c`, `cube.vert`, `cube.frag` and `CMakeLists.txt`: an original 5×5 voxel landscape with a raised centre, textured block faces, depth testing and controller-controlled rotation. The Xenos setup and rendering loop are adapted from the upstream xsdk MIT-licensed `samples/cube` example; see `THIRD_PARTY_NOTICES.md`. It is an early sandbox prototype, not Minecraft, and has not yet been compiled or tested on console hardware.
 - `analysis/APK_INSPECTION.md`: verified APK structure and native dependency report.
 - `analysis/PORTING_BOUNDARIES.md`: maps each observed Android dependency to the Xbox-side engineering work and test gates.
 - `tools/inspect_apk.py`: repeatable standard-library ZIP/ELF inspection script.
@@ -53,7 +53,7 @@ cmake -S minecraft-xbox360-port -B minecraft-xbox360-port/build -G Ninja \
 cmake --build minecraft-xbox360-port/build
 ```
 
-The expected output is `build/minecraft_port_probe.xex`. The GitHub Actions workflow also attempts this build on pushes to the project branch; a successful CI run still would not prove the title works on a physical console. This is only a diagnostic probe, not Minecraft. No compiled XEX is included in this repository.
+The expected output is `build/minecraft_port_probe.xex`. The GitHub Actions workflow attempts this build on pushes to the project branch; a successful CI run still would not prove the title works on a physical console. No compiled XEX is currently included in this repository.
 
 ## Important honesty note
 
