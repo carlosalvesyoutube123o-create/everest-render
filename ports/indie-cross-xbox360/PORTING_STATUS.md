@@ -19,8 +19,23 @@ The upstream project is a HaxeFlixel/OpenFL game. This native C port is a replac
 - [x] Session state controller for ready, playing, paused, results and restart.
 - [x] Main-loop wiring for configured chart/audio paths, session input, audio device pumping and shutdown.
 - [x] Basic four-lane gameplay visualization: lane columns, receptors, falling notes and sustain bars using the Xenos textured-quad renderer.
+- [x] Optional character atlas loader with bounded Sparrow XML reads, ICXR texture upload, prefix animations, and four-direction sing animation hooks.
 - [x] Audio producer and consumer are called serially on the main thread to respect the current non-thread-safe PCM ring contract.
 - [x] CMake cache settings to select chart, instrumental and optional vocal files without editing source.
+
+## Configure an optional character atlas
+
+Convert the character atlas PNG to .icxrgba with tools/png_to_icxr.py, then stage the XML and converted texture under the selected logical asset library. Example CMake settings (filenames are placeholders and must match the actual game archive):
+
+```sh
+cmake -S ports/indie-cross-xbox360 -B build \
+  -DICX360_CHARACTER_LIBRARY=preload \
+  -DICX360_CHARACTER_XML=characters/BF.xml \
+  -DICX360_CHARACTER_TEXTURE=characters/BF.icxrgba \
+  -DICX360_CHARACTER_ANIMATION=idle
+```
+
+The runtime tries singLEFT, singDOWN, singUP, and singRIGHT when a lane is pressed; if an animation prefix is absent, it falls back to the configured idle prefix. Character rendering is optional.
 
 ## Configure a song
 
@@ -40,7 +55,7 @@ The corresponding files must be staged under `game:\\assets\\` for the `preload`
 ## Still missing / not verified
 
 - [ ] Song-selection UI and discovery of exact song/chart/audio naming conventions across Indie Cross versions.
-- [ ] Character definitions, character animation integration, rendered menus and gameplay HUD text.
+- [ ] Multiple character definitions/positions, character-specific offsets and full original character state logic; rendered menus and gameplay HUD text.
 - [ ] Sprite batching, camera and clipping.
 - [ ] Special Indie Cross mechanics, note types and boss-specific gameplay.
 - [ ] Video/cutscene compatibility.

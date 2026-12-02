@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "icx360_audio.h"
+#include "icx360_character.h"
 #include "icx360_audio_xsdk.h"
 #include "icx360_input.h"
 #include "icx360_session.h"
@@ -13,6 +14,18 @@
 #include "xsdk/log.h"
 #include "xsdk/present.h"
 
+#ifndef ICX360_CHARACTER_LIBRARY
+#define ICX360_CHARACTER_LIBRARY "preload"
+#endif
+#ifndef ICX360_CHARACTER_XML
+#define ICX360_CHARACTER_XML ""
+#endif
+#ifndef ICX360_CHARACTER_TEXTURE
+#define ICX360_CHARACTER_TEXTURE ""
+#endif
+#ifndef ICX360_CHARACTER_ANIMATION
+#define ICX360_CHARACTER_ANIMATION "idle"
+#endif
 #ifndef ICX360_CHART_LIBRARY
 #define ICX360_CHART_LIBRARY ""
 #endif
@@ -45,6 +58,9 @@ static ICX360_Song song;
 static ICX360_Session session;
 static ICX360_Input input;
 static ICX360_SpriteRenderer sprite_renderer;
+static ICX360_Character player_character;
+static bool character_ready;
+static uint64_t last_character_time_ms;
 static XsdkTexture white_texture;
 static bool renderer_ready;
 static bool texture_ready;
@@ -168,6 +184,17 @@ int main(void)
     if (!graphics_open(width, height))
         xsdk_log_write("Sprite graphics initialization failed; continuing with clear-only output");
 
+    if (ICX360_CHARACTER_XML[0] != '\0' && ICX360_CHARACTER_TEXTURE[0] != '\0') {
+        if (icx360_character_load(&player_character, ICX360_CHARACTER_LIBRARY,
+                ICX360_CHARACTER_XML, ICX360_CHARACTER_TEXTURE,
+                ICX360_CHARACTER_ANIMATION, 120.0f, 260.0f, 1.0f)) {
+            character_ready = true;
+            xsdk_log_write("Character atlas loaded.");
+        } else {
+            xsdk_log_write("Character atlas failed to load; continuing without character.");
+        }
+    }
+
     if (configured_song()) {
         const char *voices = ICX360_VOICES_PATH[0] != '\0'
             ? ICX360_VOICES_PATH : NULL;
@@ -207,6 +234,30 @@ int main(void)
                 icx360_session_update(&session, &input);
         }
 
+        if (character_ready && song_ready && song.loaded) {
+            const uint64_t now = song.rhythm.song_time_ms;
+            const uint64_t elapsed = now >= last_character_time_ms
+                ? now - last_character_time_ms : 0;
+            if (elapsed > 0 && elapsed <= UINT32_MAX)
+                icx360_character_update(&player_character, (uint32_t)elapsed);
+            last_character_time_ms = now;
+            if (player_character.animation.finished)
+                (void)icx360_character_set_animation(
+                    &player_character, ICX360_CHARACTER_ANIMATION, 100, 1);
+            for (unsigned lane = 0; lane < 4; ++lane) {
+                if (input.lane_pressed[lane]) {
+                    static const char *sing_prefixes[4] = {
+                        "singLEFT", "singDOWN", "singUP", "singRIGHT"
+                    };
+                    if (!icx360_character_set_animation(
+                            &player_character, sing_prefixes[lane], 100, 0))
+                        (void)icx360_character_set_animation(
+                            &player_character, ICX360_CHARACTER_ANIMATION, 100, 1);
+                    break;
+                }
+            }
+        }
+
         if (song_ready && audio_ready &&
             session.state == ICX360_SESSION_PLAYING) {
             /* Audio producer and consumer stay serialized on this thread. */
@@ -222,6 +273,8 @@ int main(void)
             }
             xsdk_gpu_resolve(front_buffer, width, height, CLEAR_ARGB);
             draw_gameplay(width, height);
+            if (character_ready)
+                icx360_character_draw(&player_character, &sprite_renderer);
             xsdk_present_end();
         }
     }
@@ -232,6 +285,8 @@ int main(void)
         icx360_audio_device_close();
     if (song_ready && song.loaded)
         icx360_song_unload(&song, NULL);
+    if (character_ready)
+        icx360_character_unload(&player_character);
     if (texture_ready)
         icx360_texture_unload(&white_texture);
     if (renderer_ready)
