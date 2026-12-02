@@ -44,6 +44,8 @@ typedef struct {
     uint8_t loop;
     uint8_t playing;
     uint8_t paused;
+    ICX360_PcmRing *stream_ring;
+    uint8_t streaming;
 } ICX360_AudioVoice;
 
 typedef struct {
