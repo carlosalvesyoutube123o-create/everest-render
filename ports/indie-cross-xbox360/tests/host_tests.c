@@ -294,7 +294,7 @@ static void test_original_chart_import(void)
     assert(info.scroll_speed == 3.5f);
     assert(strcmp(info.player1, "bf") == 0);
     assert(strcmp(info.player2, "sans") == 0);
-    assert(info.player3[0] == '\\0');
+    assert(info.player3[0] == '\0');
     assert(strcmp(info.stage, "stage") == 0);
     assert(strcmp(info.note_style, "normal") == 0);
     assert(info.data_jump == 8);
