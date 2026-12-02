@@ -8,7 +8,8 @@ The goal is a faithful Xbox 360 adaptation of the original Indie Cross release, 
 
 - Native XSDK application loop and 720p presentation.
 - Four-lane controller input and song catalog manifest.
-- FNF/Psych-style chart JSON parsing, note timing, score, combo, misses, sustain handling and selected note metadata.
+- FNF/Psych-style chart JSON parsing, note timing, score, combo, misses and sustain handling.
+- Indie Cross encoded note-data decoding for data_jump 8 and Bonedoggle's data_jump 12; original note-type IDs are retained for later mechanic implementation.
 - Health meter, provisional health changes, Hurt Note penalty and game-over/retry state.
 - OGG/Vorbis decoding and audio mixing/output adapter.
 - PNG-to-ICXR conversion, texture upload, atlas parsing and basic sprite animation.
@@ -25,9 +26,9 @@ Use only source code and content that the project owner is authorized to adapt. 
 
 ## Build and asset staging
 
-See [PORTING_STATUS.md](PORTING_STATUS.md) for verified and missing features, and [FULL_PORT_ROADMAP.md](FULL_PORT_ROADMAP.md) for the acceptance checklist.
+See [PORTING_STATUS.md](PORTING_STATUS.md), [UPSTREAM_SOURCE_AUDIT.md](UPSTREAM_SOURCE_AUDIT.md), and [FULL_PORT_ROADMAP.md](FULL_PORT_ROADMAP.md) for verified source findings, missing features, and the acceptance checklist.
 
-The current asset packer stages a supplied asset directory while preserving relative paths and converting PNG textures to ICXR. Staging assets does not imply that every game state or mechanic can use them yet.
+The asset packer converts PNG textures to ICXR, rewrites Sparrow atlas image references, and maps the original OpenFL libraries to the Xbox 360 storage layout: the preload content goes under `game:\\assets`, while named libraries go under `game:\\libraries\\<name>\\assets\\<name>`. Copy the packer's output contents to the title's storage root, preserving both `assets` and `libraries` folders. The default catalog lists the 19 original hard charts; chart parsing does not yet mean all song-specific mechanics are implemented.
 
 ## Validation standard
 
