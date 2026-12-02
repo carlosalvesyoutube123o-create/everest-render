@@ -193,6 +193,8 @@ static void test_rhythm_judgement(void)
     assert(game.health_milli == 520);
     assert(game.last_judgement == ICX360_JUDGE_SICK);
     assert(game.accuracy_milli == 1000);
+    assert(game.hit_serial == 1 && game.last_hit_lane == 0);
+    assert(game.last_hit_kind == ICX360_NOTE_NORMAL);
 
     pressed[0] = 0;
     icx360_rhythm_update(&game, 336, pressed);
@@ -321,6 +323,29 @@ static void test_hurt_note_penalty(void)
     assert(game.hits == 0 && game.misses == 1 && game.combo == 0);
     assert(game.health_milli == 300);
     assert(game.last_judgement == ICX360_JUDGE_MISS);
+    assert(game.hit_serial == 0); /* Hurt Notes are penalties, not character hits. */
+}
+
+static void test_special_note_animation_events(void)
+{
+    ICX360_Note notes[] = {
+        { .time_ms = 100, .lane = 1, .kind = ICX360_NOTE_ALT_ANIMATION },
+        { .time_ms = 200, .lane = 2, .kind = ICX360_NOTE_NO_ANIMATION }
+    };
+    ICX360_Rhythm game;
+    uint8_t pressed[4] = {0,0,0,0};
+    assert(icx360_rhythm_init(&game, notes, 2));
+    icx360_rhythm_update(&game, 100, pressed);
+    pressed[1] = 1;
+    icx360_rhythm_update(&game, 0, pressed);
+    assert(game.hit_serial == 1);
+    assert(game.last_hit_lane == 1);
+    assert(game.last_hit_kind == ICX360_NOTE_ALT_ANIMATION);
+    pressed[1] = 0; pressed[2] = 1;
+    icx360_rhythm_update(&game, 100, pressed);
+    assert(game.hit_serial == 2);
+    assert(game.last_hit_lane == 2);
+    assert(game.last_hit_kind == ICX360_NOTE_NO_ANIMATION);
 }
 
 static void test_health_game_over(void)
@@ -508,6 +533,7 @@ int main(void)
     test_original_chart_import();
     test_bonedoggle_chart_encoding();
     test_hurt_note_penalty();
+    test_special_note_animation_events();
     test_health_game_over();
     test_audio_mixer();
     test_pcm_ring_buffer();
