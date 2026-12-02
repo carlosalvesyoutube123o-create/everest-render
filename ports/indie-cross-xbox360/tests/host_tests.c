@@ -376,10 +376,19 @@ static void test_nonplayer_notes_do_not_score(void)
     assert(icx360_rhythm_init(&game, notes, 3));
     assert(icx360_rhythm_remaining(&game) == 1);
     icx360_rhythm_update(&game, 100, no_press);
+    assert(notes[0].state == ICX360_NOTE_PENDING); /* visible through its hit window */
+    assert(notes[1].state == ICX360_NOTE_PENDING);
+    assert(game.misses == 0 && icx360_rhythm_remaining(&game) == 1);
+    icx360_rhythm_update(&game, 100, no_press);
+    assert(notes[0].state == ICX360_NOTE_PENDING);
+    assert(notes[1].state == ICX360_NOTE_PENDING);
+    icx360_rhythm_update(&game, 36, no_press);
     assert(notes[0].state == ICX360_NOTE_HIT);
     assert(notes[1].state == ICX360_NOTE_PENDING);
     assert(game.misses == 0 && icx360_rhythm_remaining(&game) == 1);
     icx360_rhythm_update(&game, 100, no_press);
+    assert(notes[1].state == ICX360_NOTE_PENDING);
+    icx360_rhythm_update(&game, 36, no_press);
     assert(notes[1].state == ICX360_NOTE_HIT);
     assert(game.misses == 0 && icx360_rhythm_remaining(&game) == 1);
 }
