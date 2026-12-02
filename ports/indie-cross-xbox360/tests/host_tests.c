@@ -170,14 +170,14 @@ static void test_audio_mixer(void)
     ICX360_AudioMixer mixer;
     for (size_t i = 0; i < 300; ++i) {
         samples[i * 2] = 0.25f;
-        samples[i * 2 + 1] = -0.25f;
+        samples[i * 2 + 1] = -0.125f;
     }
     icx360_audio_mixer_init(&mixer);
     assert(icx360_audio_voice_set(&mixer, 0, samples, 300, 48000, 1.0f, 0));
     icx360_audio_voice_play(&mixer, 0, 1);
     icx360_audio_mix_frame(&mixer, output);
     assert(output[0] == 0.25f);
-    assert(output[ICX360_AUDIO_FRAME_SAMPLES] == -0.25f);
+    assert(output[ICX360_AUDIO_FRAME_SAMPLES] == -0.125f);
     assert(output[2u * ICX360_AUDIO_FRAME_SAMPLES] > 0.0f);
     assert(output[3u * ICX360_AUDIO_FRAME_SAMPLES] == 0.0f);
     assert(output[4u * ICX360_AUDIO_FRAME_SAMPLES] > 0.0f);
