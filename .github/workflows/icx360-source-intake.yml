@@ -127,8 +127,7 @@ jobs:
         run: |
           set -euo pipefail
           asset_dir="$(cat "$RUNNER_TEMP/icx360-assets-source.txt")"
-          python3 ports/indie-cross-xbox360/tools/audit_source_content.py \\
-            "$asset_dir" "$RUNNER_TEMP/icx360-complete-source-inventory.json"
+          python3 ports/indie-cross-xbox360/tools/audit_source_content.py "$asset_dir" "$RUNNER_TEMP/icx360-complete-source-inventory.json"
 
       - name: Convert and stage assets for the Xbox 360 runtime
         shell: bash
