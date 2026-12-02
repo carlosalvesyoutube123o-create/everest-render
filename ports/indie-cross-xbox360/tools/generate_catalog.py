@@ -24,7 +24,12 @@ def generate(assets: Path, output: Path) -> list[str]:
             continue
         for chart in sorted(folder.glob("*.json")):
             match = SUFFIX.search(chart.stem)
-            if not match:
+            if match:
+                difficulty = DIFFICULTIES[match.group(1).lower()]
+            elif chart.stem.lower() == folder.name.lower():
+                # Some source builds ship a base chart without a difficulty suffix.
+                difficulty = "DEFAULT"
+            else:
                 continue
             try:
                 payload = json.loads(chart.read_text(encoding="utf-8"))
@@ -33,7 +38,7 @@ def generate(assets: Path, output: Path) -> list[str]:
             if not isinstance(payload, dict) or not isinstance(payload.get("song"), dict):
                 continue
             vocals = audio / "Voices.ogg"
-            display = f"{folder.name} [{DIFFICULTIES[match.group(1).lower()]}]"
+            display = f"{folder.name} [{difficulty}]"
             rows.append("|".join((
                 display, f"data/{folder.name}/{chart.name}",
                 f"{folder.name}/Inst.ogg",
