@@ -9,7 +9,7 @@ on:
 jobs:
   xbox360-xex:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 180
     steps:
       - name: Checkout project
         uses: actions/checkout@v4
