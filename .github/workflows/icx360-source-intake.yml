@@ -181,6 +181,8 @@ jobs:
               f"- Source assets: `{source}`",
               f"- Asset files staged: {manifest['summary']['files_copied'] + manifest['summary']['png_converted']}",
               f"- PNG textures converted: {manifest['summary']['png_converted']}",
+              f"- Oversized textures resized to Xenos limits: {manifest['summary'].get('textures_resized', 0)}",
+              f"- Atlas image paths repaired by filename matching: {manifest['summary'].get('image_references_repaired', 0)}",
               f"- Atlas XML references updated: {manifest['summary']['xml_references_rewritten']}",
               f"- Staged bytes: {manifest['summary']['total_bytes']}",
               f"- Song folders: {len(songs)}",
