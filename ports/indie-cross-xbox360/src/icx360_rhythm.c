@@ -144,7 +144,7 @@ void icx360_rhythm_reset(ICX360_Rhythm *game)
     game->combo = 0;
     game->misses = 0;
     game->hits = 0;
-    game->accuracy_milli = 100000;
+    game->accuracy_milli = 1000;
     game->paused = 0;
     game->last_judgement = ICX360_JUDGE_NONE;
 }
