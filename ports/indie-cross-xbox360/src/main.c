@@ -1,5 +1,6 @@
 #include <stdbool.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <string.h>
 
 #include "icx360_audio.h"
@@ -285,7 +286,8 @@ int main(void)
                     }
                 }
             } else if (song_ready && audio_ready) {
-                if (session.state == ICX360_SESSION_RESULTS && input.cancel_pressed &&
+                if ((session.state == ICX360_SESSION_RESULTS ||
+                     session.state == ICX360_SESSION_PAUSED) && input.cancel_pressed &&
                     catalog_ready) {
                     icx360_session_stop(&session);
                     song_ready = false;
