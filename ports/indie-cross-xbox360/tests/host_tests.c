@@ -184,7 +184,9 @@ static void test_rhythm_judgement(void)
     ICX360_Rhythm game;
     uint8_t pressed[4] = {0, 0, 0, 0};
 
+    notes[0].presentation_started = 1;
     assert(icx360_rhythm_init(&game, notes, 4));
+    assert(notes[0].presentation_started == 0);
     assert(game.accuracy_milli == 1000 && game.health_milli == 500);
     icx360_rhythm_update(&game, 1000, pressed);
     pressed[0] = 1;
@@ -211,7 +213,11 @@ static void test_rhythm_judgement(void)
     icx360_rhythm_update(&game, 0, pressed);
     assert(game.hits == 2 && game.last_judgement == ICX360_JUDGE_SICK);
 
+    for (size_t i = 0; i < 4; ++i)
+        notes[i].presentation_started = 1;
     icx360_rhythm_reset(&game);
+    for (size_t i = 0; i < 4; ++i)
+        assert(notes[i].presentation_started == 0);
     assert(game.score == 0 && game.combo == 0 && game.misses == 0);
     assert(game.song_time_ms == 0 && icx360_rhythm_remaining(&game) == 4);
     assert(game.accuracy_milli == 1000 && game.health_milli == 500);
