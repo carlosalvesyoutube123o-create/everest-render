@@ -51,7 +51,7 @@ The artifacts are temporary GitHub Actions artifacts and expire on 2026-12-16. T
 
 - [ ] Full original note-type and event behavior; source note IDs 0–13 are explicitly named and preserved, but their original gameplay effects are not yet implemented.
 - [x] Runtime support for independently configured opponent and player-three atlases; their chart notes dispatch lane singing animations on the source song clock when those atlases are configured.
-- [x] Explicit chart opponent IDs select verified Sans, Papyrus, Cuphead, Nightmare Cuphead, Sammy and Bendy atlases with their source directional prefixes.
+- [x] Explicit chart opponent IDs select verified Sans, Cuphead, Nightmare Cuphead, Sammy and Bendy atlases with source directional prefixes; Papyrus is loaded with its source idle animation.
 - [ ] Exact opponent/player-three choreography, offsets, separate receptor/presentation lanes and song-specific animation state machines.
 - [ ] Exact original health, scoring, judgement, miss and sustain rules across all songs.
 - [ ] Complete character definitions, offsets, animation state machines, opponent/player choreography and death/idle transitions.
