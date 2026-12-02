@@ -99,14 +99,16 @@ void icx360_sprite_renderer_draw(
 )
 {
     SpriteVertex vertices[SPRITE_VERTEX_COUNT];
-    const float left = (2.0f * x / renderer->screen_width) - 1.0f;
-    const float right = (2.0f * (x + width) / renderer->screen_width) - 1.0f;
-    const float top = 1.0f - (2.0f * y / renderer->screen_height);
-    const float bottom = 1.0f - (2.0f * (y + height) / renderer->screen_height);
+    float left, right, top, bottom;
 
     if (renderer == NULL || !renderer->ready || texture == NULL ||
         texture->texels == NULL || width <= 0.0f || height <= 0.0f)
         return;
+
+    left = (2.0f * x / renderer->screen_width) - 1.0f;
+    right = (2.0f * (x + width) / renderer->screen_width) - 1.0f;
+    top = 1.0f - (2.0f * y / renderer->screen_height);
+    bottom = 1.0f - (2.0f * (y + height) / renderer->screen_height);
 
     const SpriteVertex quad[SPRITE_VERTEX_COUNT] = {
         { left,  top,    0, 0, red, green, blue, alpha },
