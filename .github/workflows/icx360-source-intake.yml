@@ -13,6 +13,10 @@ on:
       - 'ports/indie-cross-xbox360/tools/audit_source_content.py'
       - 'ports/indie-cross-xbox360/tools/validate_all_source_charts.py'
 
+concurrency:
+  group: icx360-source-intake-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
