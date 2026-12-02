@@ -15,6 +15,8 @@ This is a native C/XSDK reimplementation scaffold. It does not run the original 
 - [x] Rhythm judgement core, score, combo, misses, accuracy and pause/reset.
 - [x] Basic OGG/Vorbis decoding, PCM mixing and XSDK audio adapter.
 - [x] Song loading and explicit song catalog manifest.
+- [x] Source-driven catalog generator for recognized chart difficulties, including unsuffixed base charts.
+- [x] Host tests for the generated catalog; all-difficulty source importer validation is wired into intake (full run pending).
 - [x] Basic four-lane gameplay visualization and HUD.
 - [x] Basic health meter, provisional health changes, Hurt Note penalty and game-over/retry state.
 - [x] Host tests for core input, assets, charts, rhythm, audio, atlas and session behavior.
