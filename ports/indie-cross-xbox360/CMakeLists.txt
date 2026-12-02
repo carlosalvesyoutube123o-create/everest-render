@@ -1,6 +1,12 @@
 cmake_minimum_required(VERSION 3.25)
 project(indie_cross_xbox360 C)
 
+set(ICX360_CHART_LIBRARY "preload" CACHE STRING "Logical asset library for the chart")
+set(ICX360_CHART_PATH "" CACHE STRING "Chart JSON path relative to its library assets")
+set(ICX360_AUDIO_LIBRARY "preload" CACHE STRING "Logical asset library for song audio")
+set(ICX360_INST_PATH "" CACHE STRING "Instrumental OGG path relative to its library assets")
+set(ICX360_VOICES_PATH "" CACHE STRING "Optional vocals OGG path relative to its library assets")
+
 add_executable(indie_cross_xbox360
     src/main.c
     src/icx360_input.c
@@ -18,6 +24,13 @@ add_executable(indie_cross_xbox360
 )
 
 target_include_directories(indie_cross_xbox360 PRIVATE include)
+target_compile_definitions(indie_cross_xbox360 PRIVATE
+    ICX360_CHART_LIBRARY="${ICX360_CHART_LIBRARY}"
+    ICX360_CHART_PATH="${ICX360_CHART_PATH}"
+    ICX360_AUDIO_LIBRARY="${ICX360_AUDIO_LIBRARY}"
+    ICX360_INST_PATH="${ICX360_INST_PATH}"
+    ICX360_VOICES_PATH="${ICX360_VOICES_PATH}"
+)
 target_link_libraries(indie_cross_xbox360 PRIVATE m)
 set_target_properties(indie_cross_xbox360 PROPERTIES
     C_STANDARD 17
@@ -27,12 +40,10 @@ set_target_properties(indie_cross_xbox360 PROPERTIES
 
 target_compile_options(indie_cross_xbox360 PRIVATE -Wall -Wextra -Werror)
 
-# Compile the textured-quad shaders into Xenos shader containers.
 xsdk_add_shaders(indie_cross_xbox360
     shaders/indie_cross_xbox360.vert
     shaders/indie_cross_xbox360.frag
 )
 xsdk_add_xex(indie_cross_xbox360)
 
-# Keep upstream decoder warnings out of this project's -Werror policy.
 set_source_files_properties(src/icx360_ogg.c PROPERTIES COMPILE_OPTIONS "-w")
