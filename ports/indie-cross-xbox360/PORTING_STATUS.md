@@ -2,7 +2,7 @@
 
 ## Source audit
 
-The upstream `Project.xml` identifies Indie Cross 1.5.0 as a 1280x720 HaxeFlixel/OpenFL project. It preloads the logical libraries `songs`, `shared`, `bendy`, `sans`, `cup`, `customSkins` and `achievements`, and has a separate hidden-content library.
+The upstream `Project.xml` identifies Indie Cross 1.5.0 as a 1280x720 HaxeFlixel/OpenFL project. Its assets include Adobe Animate/Sparrow-style `TextureAtlas` XML files with `SubTexture` entries and optional trimmed-frame offsets.
 
 The current port layer does not compile or execute Haxe. It establishes the native target and documents the interfaces that must be replaced before gameplay can run.
 
@@ -14,9 +14,8 @@ The current port layer does not compile or execute Haxe. It establishes the nati
 | `Controls.hx` | Flixel keyboard/gamepad actions | Map XSDK controller state to Flixel-style pressed/held/released events |
 | `Paths.hx` | OpenFL logical asset libraries | Use `icx360_asset_resolve` and preserve the original library/path identity |
 | `SoundSystem.hx` | OpenFL Sound, SoundChannel, SoundTransform | Decode OGG and implement playback position, looping, volume and pause over XSDK audio |
-| `GPUFunctions.hx` | OpenFL Context3D textures and BitmapData | Convert PNG to ICXR, upload Xenos textures and draw textured quads; smooth alpha blending, sprite batching and cache disposal remain |
+| `GPUFunctions.hx` | OpenFL Context3D textures and BitmapData | Convert PNG to ICXR, upload Xenos textures, parse atlas frames and draw textured quads; alpha blending and batching remain |
 | `VideoHandler.hx` | VLC MP4 playback and Flixel callbacks | Implement a supported video path or a faithful frame-sequence fallback |
-| `SpecsDetector.hx` | Windows API, Linux procfs, OpenFL capabilities | Replace PC hardware checks with target capability checks |
 | Discord / LuaJIT / systools | Native desktop integrations | Audit call sites and replace, isolate or disable only where gameplay does not depend on them |
 
 ## Milestones
@@ -27,11 +26,11 @@ The current port layer does not compile or execute Haxe. It establishes the nati
 - [x] Host-side unit tests for input and asset path handling.
 - [x] PNG conversion to RGBA and Xenos texture upload loader.
 - [x] Textured quad renderer, texture sampling and binary alpha cutout.
+- [x] Sparrow/Adobe Animate atlas XML parsing, trimmed-frame metadata and prefix animations.
+- [ ] Connect atlas UV rectangles and trim offsets to sprite draw calls.
 - [ ] Smooth alpha blending, sprite batching, camera and clipping.
 - [ ] OGG decode, 48 kHz mixer, voices/music synchronization and beat clock.
-- [ ] XML atlas and animation parsing.
-- [ ] Haxe gameplay/runtime bridge or native gameplay implementation.
-- [ ] Menus, song selection, chart parsing, scoring and character states.
+- [ ] Character definitions, menus, song selection, chart parsing, scoring and gameplay states.
 - [ ] Video/cutscene compatibility.
 - [ ] Full game integration and hardware validation.
 
