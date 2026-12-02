@@ -53,6 +53,7 @@ typedef struct {
     uint8_t state;
     uint8_t kind;
     uint8_t source_note_type; /* Indie Cross encoded note type (raw note data / data_jump). */
+    uint8_t presentation_started; /* Non-player choreography dispatched by the song clock. */
 } ICX360_Note;
 
 typedef enum {
