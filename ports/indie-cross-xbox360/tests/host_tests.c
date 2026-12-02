@@ -321,6 +321,7 @@ static void test_streaming_audio_voice(void)
 
     assert(icx360_pcm_ring_init(&ring, storage, 8));
     assert(icx360_pcm_ring_write(&ring, pcm, 6) == 6);
+    icx360_pcm_ring_mark_eof(&ring);
     icx360_audio_mixer_init(&mixer);
     assert(icx360_audio_stream_voice_set(&mixer, 0, &ring, 48000, 1.0f));
     icx360_audio_voice_play(&mixer, 0, 1);
