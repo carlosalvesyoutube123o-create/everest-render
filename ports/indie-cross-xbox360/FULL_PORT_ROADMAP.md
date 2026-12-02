@@ -5,7 +5,7 @@ The acceptance target is feature parity with one explicitly selected original In
 ## Phase 0 — Lock the source version and inventory
 - [ ] Record exact game version/build and source revision.
 - [ ] Inventory every song, chart, event, script, character, animation atlas, stage, menu, dialogue, cutscene, sound and music track.
-- [ ] Build a machine-readable manifest with file path, type, owning week/song/state and dependency.
+- [x] Build a machine-readable inventory of song folders and chart files; per-file dependency/owner mapping remains open.
 - [ ] Identify third-party dependencies and replace or reimplement unsupported platform APIs.
 - [ ] Record content/license boundaries; keep copyrighted game assets separate from the port code.
 
@@ -54,7 +54,7 @@ The acceptance target is feature parity with one explicitly selected original In
 ## Phase 6 — Content integration and validation
 - [ ] Import the full authorized source asset set for the chosen version.
 - [ ] Validate every manifest path and detect missing/unused files.
-- [ ] Validate every chart and event file; report unsupported fields rather than silently dropping them.
+- [ ] Validate every chart and event file; chart importer validation has been added to source intake, but the complete all-chart run and event-file coverage are still pending.
 - [ ] Run one automated smoke test per song and one regression test per special mechanic.
 - [ ] Compare gameplay, visuals and audio against the source release.
 - [ ] Test long sessions, memory pressure, pause/resume, repeated retries and menu navigation.
