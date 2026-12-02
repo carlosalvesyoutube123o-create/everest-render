@@ -93,9 +93,9 @@ int icx360_song_start(ICX360_Song *song, ICX360_AudioMixer *mixer)
     return 1;
 }
 
-void icx360_song_update(
+void icx360_song_update_input(
     ICX360_Song *song, ICX360_AudioMixer *mixer,
-    const uint8_t lane_pressed[4]
+    const uint8_t lane_pressed[4], const uint8_t lane_held[4]
 )
 {
     uint64_t now, elapsed;
@@ -105,7 +105,16 @@ void icx360_song_update(
     elapsed = now - song->last_audio_time_ms;
     song->last_audio_time_ms = now;
     if (elapsed > UINT32_MAX) elapsed = UINT32_MAX;
-    icx360_rhythm_update(&song->rhythm, (uint32_t)elapsed, lane_pressed);
+    icx360_rhythm_update_input(&song->rhythm, (uint32_t)elapsed,
+                               lane_pressed, lane_held);
+}
+
+void icx360_song_update(
+    ICX360_Song *song, ICX360_AudioMixer *mixer,
+    const uint8_t lane_pressed[4]
+)
+{
+    icx360_song_update_input(song, mixer, lane_pressed, lane_pressed);
 }
 
 void icx360_song_pause(ICX360_Song *song, ICX360_AudioMixer *mixer, int paused)

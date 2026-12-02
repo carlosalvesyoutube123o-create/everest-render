@@ -11,6 +11,7 @@ typedef struct {
     bool right;
 
     bool lane_pressed[4];
+    bool lane_held[4];
     bool lane_released[4];
 
     bool confirm_pressed;
@@ -23,9 +24,7 @@ typedef struct {
 /*
  * Maps the Xbox 360 gamepad to Indie Cross' four-lane rhythm input.
  * Lane order is LEFT, DOWN, UP, RIGHT.
- *
- * D-pad and the left stick provide navigation; X/A/Y/B are the
- * matching four rhythm lanes. A is also the menu confirm button.
+ * D-pad and the left stick provide navigation; X/A/Y/B are the lanes.
  */
 void icx360_input_update(
     ICX360_Input *out,

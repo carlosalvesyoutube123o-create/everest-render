@@ -62,6 +62,7 @@ void icx360_input_update(
     for (unsigned i = 0; i < 4; ++i) {
         if (lanes[i])
             lane_mask |= (uint8_t)(1u << i);
+        out->lane_held[i] = lanes[i];
         out->lane_pressed[i] = pressed(lanes[i], (previous_lanes & (1u << i)) != 0);
         out->lane_released[i] = released(lanes[i], (previous_lanes & (1u << i)) != 0);
     }

@@ -58,8 +58,11 @@ void icx360_session_update(ICX360_Session *session, const ICX360_Input *input)
             session->state = ICX360_SESSION_PAUSED;
             break;
         }
-        icx360_song_update(session->song, session->mixer,
-                           (const uint8_t *)input->lane_pressed);
+        icx360_song_update_input(
+            session->song, session->mixer,
+            (const uint8_t *)input->lane_pressed,
+            (const uint8_t *)input->lane_held
+        );
         if (icx360_rhythm_remaining(&session->song->rhythm) == 0)
             session->state = ICX360_SESSION_RESULTS;
         break;

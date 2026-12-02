@@ -19,6 +19,8 @@ static void test_input_edges(void)
     assert(input.lane_pressed[1]);
     assert(input.lane_pressed[2]);
     assert(input.lane_pressed[3]);
+    assert(input.lane_held[0] && input.lane_held[1] &&
+           input.lane_held[2] && input.lane_held[3]);
     assert(input.confirm_pressed);
 
     icx360_input_update(&input, 0x4000u | 0x1000u | 0x8000u | 0x2000u, 0, 0);
@@ -33,6 +35,8 @@ static void test_input_edges(void)
     assert(input.lane_released[1]);
     assert(input.lane_released[2]);
     assert(input.lane_released[3]);
+    assert(!input.lane_held[0] && !input.lane_held[1] &&
+           !input.lane_held[2] && !input.lane_held[3]);
 }
 
 static void test_menu_and_analog(void)
@@ -143,6 +147,46 @@ static void test_rhythm_judgement(void)
     assert(game.accuracy_milli == 1000);
 }
 
+
+static void test_sustain_notes(void)
+{
+    ICX360_Note notes[] = {
+        { .time_ms = 1000, .sustain_ms = 200, .lane = 0 },
+        { .time_ms = 1400, .sustain_ms = 200, .lane = 1 }
+    };
+    ICX360_Rhythm game;
+    uint8_t pressed[4] = {0, 0, 0, 0};
+    uint8_t held[4] = {0, 0, 0, 0};
+
+    assert(icx360_rhythm_init(&game, notes, 2));
+    icx360_rhythm_update_input(&game, 1000, pressed, held);
+    pressed[0] = 1;
+    held[0] = 1;
+    icx360_rhythm_update_input(&game, 0, pressed, held);
+    assert(notes[0].state == ICX360_NOTE_HOLDING);
+    assert(game.hits == 1 && icx360_rhythm_remaining(&game) == 2);
+
+    pressed[0] = 0;
+    icx360_rhythm_update_input(&game, 100, pressed, held);
+    assert(notes[0].state == ICX360_NOTE_HOLDING);
+    icx360_rhythm_update_input(&game, 100, pressed, held);
+    assert(notes[0].state == ICX360_NOTE_HIT);
+    assert(game.misses == 0 && icx360_rhythm_remaining(&game) == 1);
+
+    icx360_rhythm_update_input(&game, 300, pressed, held);
+    pressed[1] = 1;
+    held[1] = 1;
+    icx360_rhythm_update_input(&game, 0, pressed, held);
+    assert(notes[1].state == ICX360_NOTE_HOLDING);
+    pressed[1] = 0;
+    held[1] = 0;
+    icx360_rhythm_update_input(&game, 50, pressed, held);
+    assert(notes[1].state == ICX360_NOTE_MISSED);
+    assert(game.misses == 1 && game.combo == 0);
+    assert(icx360_rhythm_remaining(&game) == 0);
+    assert(game.accuracy_milli == 500);
+}
+
 static void test_original_chart_import(void)
 {
     static const char json[] =
@@ -188,6 +232,7 @@ static void test_session_flow(void)
     song.started = 1;
     mixer.mixed_frames = 4800;
     input.lane_pressed[0] = true;
+    input.lane_held[0] = true;
     icx360_session_update(&session, &input);
     assert(song.rhythm.hits == 1);
     assert(session.state == ICX360_SESSION_PLAYING);
@@ -205,6 +250,7 @@ static void test_session_flow(void)
     mixer.mixed_frames = 9600;
     memset(&input, 0, sizeof(input));
     input.lane_pressed[1] = true;
+    input.lane_held[1] = true;
     icx360_session_update(&session, &input);
     assert(song.rhythm.hits == 2);
     assert(session.state == ICX360_SESSION_RESULTS);
@@ -245,6 +291,7 @@ int main(void)
     test_asset_paths();
     test_atlas_and_animation();
     test_rhythm_judgement();
+    test_sustain_notes();
     test_original_chart_import();
     test_audio_mixer();
     test_session_flow();

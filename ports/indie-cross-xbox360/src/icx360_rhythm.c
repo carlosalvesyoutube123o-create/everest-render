@@ -57,7 +57,8 @@ static void register_miss(ICX360_Rhythm *game, ICX360_Note *note)
 
 static void register_hit(ICX360_Rhythm *game, ICX360_Note *note, uint32_t delta)
 {
-    note->state = ICX360_NOTE_HIT;
+    note->state = note->sustain_ms > 0 ?
+        ICX360_NOTE_HOLDING : ICX360_NOTE_HIT;
     game->hits++;
     game->combo++;
     if (delta <= game->sick_window_ms) {
@@ -72,16 +73,37 @@ static void register_hit(ICX360_Rhythm *game, ICX360_Note *note, uint32_t delta)
     }
 }
 
-void icx360_rhythm_update(
+static void update_holds(
+    ICX360_Rhythm *game, const uint8_t lane_held[4]
+)
+{
+    for (size_t i = 0; i < game->note_count; ++i) {
+        ICX360_Note *note = &game->notes[i];
+        int64_t end_time;
+        if (note->state != ICX360_NOTE_HOLDING)
+            continue;
+        end_time = (int64_t)note->time_ms + note->sustain_ms;
+        if (game->song_time_ms >= end_time) {
+            note->state = ICX360_NOTE_HIT;
+            game->score += 50;
+        } else if (lane_held == NULL || !lane_held[note->lane]) {
+            register_miss(game, note);
+        }
+    }
+}
+
+void icx360_rhythm_update_input(
     ICX360_Rhythm *game,
     uint32_t elapsed_ms,
-    const uint8_t lane_pressed[4]
+    const uint8_t lane_pressed[4],
+    const uint8_t lane_held[4]
 )
 {
     if (game == NULL || game->notes == NULL || game->paused)
         return;
 
     game->song_time_ms += elapsed_ms;
+    update_holds(game, lane_held);
     refresh_next(game);
 
     for (size_t lane = 0; lane < 4; ++lane) {
@@ -126,6 +148,15 @@ void icx360_rhythm_update(
     refresh_accuracy(game);
 }
 
+void icx360_rhythm_update(
+    ICX360_Rhythm *game,
+    uint32_t elapsed_ms,
+    const uint8_t lane_pressed[4]
+)
+{
+    icx360_rhythm_update_input(game, elapsed_ms, lane_pressed, lane_pressed);
+}
+
 void icx360_rhythm_pause(ICX360_Rhythm *game, int paused)
 {
     if (game != NULL)
@@ -151,7 +182,13 @@ void icx360_rhythm_reset(ICX360_Rhythm *game)
 
 uint32_t icx360_rhythm_remaining(const ICX360_Rhythm *game)
 {
+    uint32_t remaining = 0;
     if (game == NULL)
         return 0;
-    return (uint32_t)(game->note_count - game->next_note);
+    for (size_t i = 0; i < game->note_count; ++i) {
+        if (game->notes[i].state == ICX360_NOTE_PENDING ||
+            game->notes[i].state == ICX360_NOTE_HOLDING)
+            ++remaining;
+    }
+    return remaining;
 }

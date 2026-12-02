@@ -8,6 +8,7 @@
 
 typedef enum {
     ICX360_NOTE_PENDING = 0,
+    ICX360_NOTE_HOLDING,
     ICX360_NOTE_HIT,
     ICX360_NOTE_MISSED
 } ICX360_NoteState;
@@ -49,6 +50,13 @@ int icx360_rhythm_init(
     ICX360_Note *notes,
     size_t note_count
 );
+void icx360_rhythm_update_input(
+    ICX360_Rhythm *game,
+    uint32_t elapsed_ms,
+    const uint8_t lane_pressed[4],
+    const uint8_t lane_held[4]
+);
+/* Compatibility helper: a pressed lane is treated as held for this update. */
 void icx360_rhythm_update(
     ICX360_Rhythm *game,
     uint32_t elapsed_ms,

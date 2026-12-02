@@ -18,8 +18,6 @@ typedef struct {
     uint8_t paused;
 } ICX360_Song;
 
-/* Paths are OpenFL logical asset paths, e.g. data/bonedoggle/bonedoggle.json
-   and bonedoggle/Inst.ogg in the songs library. Voices may be NULL. */
 int icx360_song_load(
     ICX360_Song *song,
     const char *chart_library, const char *chart_path,
@@ -27,8 +25,15 @@ int icx360_song_load(
     const char *voices_path
 );
 int icx360_song_start(ICX360_Song *song, ICX360_AudioMixer *mixer);
-void icx360_song_update(ICX360_Song *song, ICX360_AudioMixer *mixer,
-                        const uint8_t lane_pressed[4]);
+void icx360_song_update_input(
+    ICX360_Song *song, ICX360_AudioMixer *mixer,
+    const uint8_t lane_pressed[4], const uint8_t lane_held[4]
+);
+/* Compatibility helper for callers without hold-state input. */
+void icx360_song_update(
+    ICX360_Song *song, ICX360_AudioMixer *mixer,
+    const uint8_t lane_pressed[4]
+);
 void icx360_song_pause(ICX360_Song *song, ICX360_AudioMixer *mixer, int paused);
 void icx360_song_unload(ICX360_Song *song, ICX360_AudioMixer *mixer);
 
