@@ -16,3 +16,5 @@ cc -std=c17 -Wall -Wextra -Werror \
   -o "$OUT"
 
 "$OUT"
+
+cc -std=c17 -w -I"$ROOT/include" -c "$ROOT/src/icx360_ogg.c" -o /tmp/icx360-ogg.o
