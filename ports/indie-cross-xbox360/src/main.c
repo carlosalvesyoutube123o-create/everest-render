@@ -161,6 +161,7 @@ static bool character_ready;
 static const char *current_player_xml;
 static uint64_t last_character_time_ms;
 static uint32_t last_character_hit_serial;
+static uint32_t last_character_miss_serial;
 static XsdkTexture white_texture;
 static bool renderer_ready;
 static bool texture_ready;
@@ -577,6 +578,24 @@ int main(void)
                     &player_character, ICX360_CHARACTER_ANIMATION, 100, 1);
             if (character_ready && song.rhythm.hit_serial == 0)
                 last_character_hit_serial = 0;
+            if (character_ready && song.rhythm.miss_serial == 0)
+                last_character_miss_serial = 0;
+            if (character_ready && song.rhythm.miss_serial != 0 &&
+                song.rhythm.miss_serial != last_character_miss_serial) {
+                static const char *miss_prefixes[4] = {
+                    "BF NOTE LEFT MISS instance ",
+                    "BF NOTE DOWN MISS instance ",
+                    "BF NOTE UP MISS instance ",
+                    "BF NOTE RIGHT MISS instance "
+                };
+                const unsigned lane = song.rhythm.last_miss_lane;
+                last_character_miss_serial = song.rhythm.miss_serial;
+                if (lane < 4 && song.rhythm.last_miss_kind != ICX360_NOTE_NO_ANIMATION &&
+                    !icx360_character_set_animation(
+                        &player_character, miss_prefixes[lane], 100, 0))
+                    (void)icx360_character_set_animation(
+                        &player_character, ICX360_CHARACTER_ANIMATION, 100, 1);
+            }
             if (character_ready && song.rhythm.hit_serial != 0 &&
                 song.rhythm.hit_serial != last_character_hit_serial) {
                 static const char *sing_prefixes[4] = {
