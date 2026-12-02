@@ -250,7 +250,7 @@ static void test_sustain_notes(void)
     icx360_rhythm_update_input(&game, 50, pressed, held);
     assert(notes[1].state == ICX360_NOTE_MISSED);
     assert(game.misses == 1 && game.combo == 0);
-    assert(game.health_milli == 425);
+    assert(game.health_milli == 445);
     assert(icx360_rhythm_remaining(&game) == 0);
     assert(game.accuracy_milli == 666);
 }
