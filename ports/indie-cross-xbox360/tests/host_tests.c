@@ -273,7 +273,7 @@ static void test_original_chart_import(void)
     assert(notes[2].kind == ICX360_NOTE_HURT);
     assert(notes[3].time_ms == 1700 && notes[3].lane == 3);
     assert(notes[4].time_ms == 1800 && notes[4].lane == 0);
-    assert(notes[1].sustain_ms == 250 && notes[3].sustain_ms == 100);
+    assert(notes[1].sustain_ms == 250 && notes[4].sustain_ms == 100);
 }
 
 
