@@ -291,7 +291,7 @@ static void test_original_chart_import(void)
 
     /* A valid JSON prefix with trailing non-JSON bytes must be rejected. */
     {
-        static const char trailing[] = "{\\"song\\":{\\"notes\\":[]}}garbage";
+        static const char trailing[] = "{\"song\":{\"notes\":[]}}garbage";
         size_t rejected_count = 99;
         assert(!icx360_chart_parse(trailing, sizeof(trailing) - 1,
             8, notes, 8, &rejected_count, &info));
