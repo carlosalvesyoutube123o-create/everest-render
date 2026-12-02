@@ -145,6 +145,32 @@ static int token_true(const char *src, const JsonToken *t)
         memcmp(src + t->start, "true", 4) == 0;
 }
 
+static int token_is_null(const char *src, const JsonToken *t)
+{
+    return t->type == JT_PRIMITIVE && t->end - t->start == 4 &&
+        memcmp(src + t->start, "null", 4) == 0;
+}
+
+static int optional_string(
+    const char *src, const JsonToken *tokens, size_t count, size_t object,
+    const char *key, char *out, size_t capacity
+)
+{
+    size_t token = object_get(src, tokens, count, object, key);
+    size_t length;
+    out[0] = '\0';
+    if (token == SIZE_MAX || token_is_null(src, &tokens[token]))
+        return 1;
+    if (tokens[token].type != JT_STRING)
+        return 0;
+    length = tokens[token].end - tokens[token].start;
+    if (length >= capacity)
+        return 0;
+    memcpy(out, src + tokens[token].start, length);
+    out[length] = '\0';
+    return 1;
+}
+
 static int compare_notes(const void *a, const void *b)
 {
     const ICX360_Note *na = a, *nb = b;
@@ -162,9 +188,11 @@ int icx360_chart_parse(
     JsonToken *tokens;
     JsonParser parser;
     size_t root, song, sections, i, used = 0, section_count = 0;
-    size_t bpm_token;
+    size_t bpm_token, speed_token;
     int ok = 1;
     float bpm = 100.0f;
+    float scroll_speed = 1.0f;
+    ICX360_ChartInfo chart_info = {0};
 
     if (json == NULL || note_count == NULL || json_size == 0 ||
         (data_jump != 8u && data_jump != 12u) ||
@@ -190,6 +218,25 @@ int icx360_chart_parse(
         double n = token_number(json, &tokens[bpm_token], &ok);
         if (!ok || n <= 0 || n > 1000) { free(tokens); return 0; }
         bpm = (float)n;
+    }
+    speed_token = object_get(json, tokens, parser.count, song, "speed");
+    if (speed_token != SIZE_MAX) {
+        double n = token_number(json, &tokens[speed_token], &ok);
+        if (!ok || n <= 0 || n > 20) { free(tokens); return 0; }
+        scroll_speed = (float)n;
+    }
+    if (!optional_string(json, tokens, parser.count, song, "player1",
+            chart_info.player1, sizeof(chart_info.player1)) ||
+        !optional_string(json, tokens, parser.count, song, "player2",
+            chart_info.player2, sizeof(chart_info.player2)) ||
+        !optional_string(json, tokens, parser.count, song, "player3",
+            chart_info.player3, sizeof(chart_info.player3)) ||
+        !optional_string(json, tokens, parser.count, song, "stage",
+            chart_info.stage, sizeof(chart_info.stage)) ||
+        !optional_string(json, tokens, parser.count, song, "noteStyle",
+            chart_info.note_style, sizeof(chart_info.note_style))) {
+        free(tokens);
+        return 0;
     }
 
     i = sections + 1;
@@ -278,7 +325,12 @@ int icx360_chart_parse(
 
     qsort(notes, used, sizeof(*notes), compare_notes);
     *note_count = used;
-    if (info != NULL) *info = (ICX360_ChartInfo){ bpm, (uint32_t)section_count, used, data_jump };
+    chart_info.initial_bpm = bpm;
+    chart_info.scroll_speed = scroll_speed;
+    chart_info.section_count = (uint32_t)section_count;
+    chart_info.note_count = used;
+    chart_info.data_jump = data_jump;
+    if (info != NULL) *info = chart_info;
     free(tokens);
     return 1;
 }
