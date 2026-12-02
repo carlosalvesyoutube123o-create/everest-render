@@ -16,7 +16,8 @@ The upstream project is a HaxeFlixel/OpenFL game. This native C port is a replac
 - [x] Six-channel 48 kHz PCM mixer and XSDK audio queue adapter.
 - [x] Incremental OGG/Vorbis decoding, bounded PCM rings and song streaming controller.
 - [x] Original FNF-style JSON chart importer.
-- [x] Session state controller for ready, playing, paused, results and restart.
+- [x] Session state controller for ready, playing, paused, results and restart, including audio stop at chart completion.
+- [x] Pause and results overlays with resume, retry and catalog-return prompts.
 - [x] Main-loop wiring for configured chart/audio paths, session input, audio device pumping and shutdown.
 - [x] Basic four-lane gameplay visualization: lane columns, receptors, falling notes and sustain bars using the Xenos textured-quad renderer.
 - [x] Optional character atlas loader with bounded Sparrow XML reads, ICXR texture upload, prefix animations, and four-direction sing animation hooks.

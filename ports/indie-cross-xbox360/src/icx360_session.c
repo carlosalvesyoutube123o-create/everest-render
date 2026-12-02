@@ -63,8 +63,13 @@ void icx360_session_update(ICX360_Session *session, const ICX360_Input *input)
             (const uint8_t *)input->lane_pressed,
             (const uint8_t *)input->lane_held
         );
-        if (icx360_rhythm_remaining(&session->song->rhythm) == 0)
+        if (icx360_rhythm_remaining(&session->song->rhythm) == 0) {
+            icx360_audio_voice_stop(session->mixer, 0);
+            icx360_audio_voice_stop(session->mixer, 1);
+            session->song->started = 0;
+            session->song->paused = 0;
             session->state = ICX360_SESSION_RESULTS;
+        }
         break;
 
     case ICX360_SESSION_PAUSED:

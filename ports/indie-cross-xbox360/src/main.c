@@ -354,7 +354,34 @@ int main(void)
             }
             if (song_ready && song.loaded)
                 icx360_hud_draw(&song.rhythm, width, draw_hud_pixel, NULL);
-            if (character_ready)
+            if (song_ready && session.state == ICX360_SESSION_PAUSED) {
+                draw_rect(0, 250.0f, (float)width, 230.0f, 0.015f,0.02f,0.04f,0.88f);
+                icx360_hud_draw_text(draw_hud_pixel, NULL, "PAUSED",
+                    (float)width*0.5f-100.0f, 285.0f, 4.0f, 1.0f,0.9f,0.3f,1.0f);
+                icx360_hud_draw_text(draw_hud_pixel, NULL, "A RESUME",
+                    (float)width*0.5f-90.0f, 365.0f, 2.0f, 1.0f,1.0f,1.0f,1.0f);
+                icx360_hud_draw_text(draw_hud_pixel, NULL, "B SONG MENU",
+                    (float)width*0.5f-120.0f, 415.0f, 2.0f, 0.6f,0.85f,1.0f,1.0f);
+            } else if (song_ready && session.state == ICX360_SESSION_RESULTS) {
+                char score_text[32], accuracy_text[32];
+                (void)snprintf(score_text, sizeof(score_text), "SCORE %ld",
+                               (long)song.rhythm.score);
+                (void)snprintf(accuracy_text, sizeof(accuracy_text), "ACCURACY %ld%%",
+                               (long)(song.rhythm.accuracy_milli/10));
+                draw_rect(0, 220.0f, (float)width, 290.0f, 0.015f,0.02f,0.04f,0.90f);
+                icx360_hud_draw_text(draw_hud_pixel, NULL, "SONG COMPLETE",
+                    (float)width*0.5f-210.0f, 245.0f, 3.0f, 0.35f,1.0f,0.6f,1.0f);
+                icx360_hud_draw_text(draw_hud_pixel, NULL, score_text,
+                    (float)width*0.5f-120.0f, 325.0f, 2.0f, 1.0f,1.0f,1.0f,1.0f);
+                icx360_hud_draw_text(draw_hud_pixel, NULL, accuracy_text,
+                    (float)width*0.5f-140.0f, 365.0f, 2.0f, 0.8f,0.9f,1.0f,1.0f);
+                icx360_hud_draw_text(draw_hud_pixel, NULL, "A RETRY",
+                    (float)width*0.5f-90.0f, 430.0f, 2.0f, 0.35f,1.0f,0.6f,1.0f);
+                if (catalog_ready)
+                    icx360_hud_draw_text(draw_hud_pixel, NULL, "B SONG MENU",
+                        (float)width*0.5f-120.0f, 470.0f, 2.0f, 0.6f,0.85f,1.0f,1.0f);
+            }
+            if (character_ready && song_ready)
                 icx360_character_draw(&player_character, &sprite_renderer);
             xsdk_present_end();
         }

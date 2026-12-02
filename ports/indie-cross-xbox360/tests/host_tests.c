@@ -320,6 +320,7 @@ static void test_session_flow(void)
     icx360_session_update(&session, &input);
     assert(song.rhythm.hits == 2);
     assert(session.state == ICX360_SESSION_RESULTS);
+    assert(!song.started && !song.paused);
 }
 
 static void test_ogg_stream_api(void)
