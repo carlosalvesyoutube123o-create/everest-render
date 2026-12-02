@@ -3,6 +3,7 @@
 
 #include <stdint.h>
 #include "xsdk/shader.h"
+#include "xsdk/gpu.h"
 #include "xsdk/texture.h"
 #include "icx360_atlas.h"
 
