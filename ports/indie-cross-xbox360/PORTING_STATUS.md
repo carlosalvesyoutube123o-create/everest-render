@@ -33,6 +33,8 @@ The artifacts are temporary GitHub Actions artifacts and expire on 2026-12-16. T
 - [x] Song catalog contains all 47 discovered chart variants with real line breaks, accurate difficulty labels and difficulty-specific audio when supplied.
 - [x] Menu navigation advances once per D-pad/stick press instead of repeating continuously while held.
 - [x] XEX workflow can assemble the executable and staged assets into one distributable package; candidate build and console validation remain pending.
+- [x] Package validator checks every manifest file, all catalog chart/audio paths, ICXR headers/dimensions and the XEX before upload.
+- [x] Host CI syntax-compiles the Xbox runtime entry point against minimal XSDK declarations, in addition to running platform-independent tests.
 - [x] Opponent/player-three notes remain in the visible timeline through the full judgement window, then resolve on the song clock without creating local-player misses or score.
 - [x] Rhythm judgement core, score, combo, misses, accuracy and pause/reset.
 - [x] Basic OGG/Vorbis decoding, PCM mixing and XSDK audio adapter.
