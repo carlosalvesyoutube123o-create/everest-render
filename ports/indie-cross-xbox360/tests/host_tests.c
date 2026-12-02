@@ -4,6 +4,7 @@
 #include "icx360_atlas.h"
 #include "icx360_input.h"
 #include "icx360_rhythm.h"
+#include "icx360_session.h"
 
 #include <assert.h>
 #include <stdio.h>
@@ -163,6 +164,52 @@ static void test_original_chart_import(void)
     assert(notes[1].sustain_ms == 250 && notes[3].sustain_ms == 100);
 }
 
+static void test_session_flow(void)
+{
+    ICX360_Note notes[] = {
+        { .time_ms = 100, .lane = 0 },
+        { .time_ms = 200, .lane = 1 }
+    };
+    ICX360_Song song = {0};
+    ICX360_AudioMixer mixer;
+    ICX360_Session session;
+    ICX360_Input input = {0};
+
+    icx360_audio_mixer_init(&mixer);
+    song.loaded = 1;
+    song.notes = notes;
+    song.note_count = 2;
+    assert(icx360_rhythm_init(&song.rhythm, notes, 2));
+    song.started = 1;
+    assert(icx360_session_init(&session, &song, &mixer));
+    assert(session.state == ICX360_SESSION_READY);
+
+    session.state = ICX360_SESSION_PLAYING;
+    song.started = 1;
+    mixer.mixed_frames = 4800;
+    input.lane_pressed[0] = true;
+    icx360_session_update(&session, &input);
+    assert(song.rhythm.hits == 1);
+    assert(session.state == ICX360_SESSION_PLAYING);
+
+    memset(&input, 0, sizeof(input));
+    input.pause_pressed = true;
+    icx360_session_update(&session, &input);
+    assert(session.state == ICX360_SESSION_PAUSED && song.paused);
+
+    memset(&input, 0, sizeof(input));
+    input.confirm_pressed = true;
+    icx360_session_update(&session, &input);
+    assert(session.state == ICX360_SESSION_PLAYING && !song.paused);
+
+    mixer.mixed_frames = 9600;
+    memset(&input, 0, sizeof(input));
+    input.lane_pressed[1] = true;
+    icx360_session_update(&session, &input);
+    assert(song.rhythm.hits == 2);
+    assert(session.state == ICX360_SESSION_RESULTS);
+}
+
 static void test_audio_mixer(void)
 {
     float samples[600];
@@ -200,6 +247,7 @@ int main(void)
     test_rhythm_judgement();
     test_original_chart_import();
     test_audio_mixer();
+    test_session_flow();
     puts("ICX360 host tests: PASS");
     return 0;
 }

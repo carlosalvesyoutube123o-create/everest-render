@@ -1,0 +1,97 @@
+#include "icx360_session.h"
+
+#include <string.h>
+
+int icx360_session_init(
+    ICX360_Session *session, ICX360_Song *song, ICX360_AudioMixer *mixer
+)
+{
+    if (session == NULL || song == NULL || mixer == NULL || !song->loaded)
+        return 0;
+    memset(session, 0, sizeof(*session));
+    session->song = song;
+    session->mixer = mixer;
+    session->state = ICX360_SESSION_READY;
+    return 1;
+}
+
+int icx360_session_start(ICX360_Session *session)
+{
+    if (session == NULL || session->song == NULL || session->mixer == NULL ||
+        !session->song->loaded)
+        return 0;
+    if (!icx360_song_start(session->song, session->mixer)) {
+        session->state = ICX360_SESSION_ERROR;
+        return 0;
+    }
+    session->state = ICX360_SESSION_PLAYING;
+    return 1;
+}
+
+void icx360_session_stop(ICX360_Session *session)
+{
+    if (session == NULL || session->song == NULL || session->mixer == NULL)
+        return;
+    icx360_song_unload(session->song, session->mixer);
+    session->state = ICX360_SESSION_EMPTY;
+}
+
+void icx360_session_update(ICX360_Session *session, const ICX360_Input *input)
+{
+    if (session == NULL || input == NULL || session->song == NULL ||
+        session->mixer == NULL)
+        return;
+
+    switch (session->state) {
+    case ICX360_SESSION_READY:
+        if (input->confirm_pressed)
+            (void)icx360_session_start(session);
+        break;
+
+    case ICX360_SESSION_PLAYING:
+        if (input->reset_pressed) {
+            (void)icx360_session_start(session);
+            break;
+        }
+        if (input->pause_pressed) {
+            icx360_song_pause(session->song, session->mixer, 1);
+            session->state = ICX360_SESSION_PAUSED;
+            break;
+        }
+        icx360_song_update(session->song, session->mixer,
+                           (const uint8_t *)input->lane_pressed);
+        if (icx360_rhythm_remaining(&session->song->rhythm) == 0)
+            session->state = ICX360_SESSION_RESULTS;
+        break;
+
+    case ICX360_SESSION_PAUSED:
+        if (input->cancel_pressed) {
+            icx360_audio_voice_stop(session->mixer, 0);
+            icx360_audio_voice_stop(session->mixer, 1);
+            session->song->started = 0;
+            session->song->paused = 0;
+            session->state = ICX360_SESSION_READY;
+        } else if (input->pause_pressed || input->confirm_pressed) {
+            icx360_song_pause(session->song, session->mixer, 0);
+            session->state = ICX360_SESSION_PLAYING;
+        }
+        break;
+
+    case ICX360_SESSION_RESULTS:
+        if (input->confirm_pressed)
+            (void)icx360_session_start(session);
+        else if (input->cancel_pressed) {
+            icx360_audio_voice_stop(session->mixer, 0);
+            icx360_audio_voice_stop(session->mixer, 1);
+            session->song->started = 0;
+            session->song->paused = 0;
+            session->state = ICX360_SESSION_READY;
+        }
+        break;
+
+    case ICX360_SESSION_EMPTY:
+    case ICX360_SESSION_ERROR:
+    default:
+        break;
+    }
+}

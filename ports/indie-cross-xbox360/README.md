@@ -39,3 +39,7 @@ The project includes the single-file stb_vorbis decoder (public domain / MIT; se
 ## Song loader and synchronization
 
 `icx360_song_load` resolves the chart and audio paths through the logical asset-library mapper, imports the original chart, initializes the rhythm state and decodes the instrumental plus optional vocal track. `icx360_song_start`, `icx360_song_update` and `icx360_song_pause` connect score timing to the audio mixer's rendered-frame clock. Callers still need to run the XSDK audio pump continuously and supply the exact original chart/audio paths; full-song loading currently uses memory-resident decoded PCM.
+
+## Gameplay session controller
+
+`icx360_session` binds a loaded song to the mixer and coordinates ready, playing, paused, results and error states. It routes four-lane input to the rhythm engine, pauses/resumes both audio voices, supports restart and returns to ready when cancelled from pause/results. It is a tested state controller; a rendered menu/HUD and the title loop still need to call it.

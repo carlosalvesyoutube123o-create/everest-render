@@ -19,3 +19,4 @@ cc -std=c17 -Wall -Wextra -Werror \
 
 cc -std=c17 -w -I"$ROOT/include" -c "$ROOT/src/icx360_ogg.c" -o /tmp/icx360-ogg.o
 cc -std=c17 -Wall -Wextra -Werror -I"$ROOT/include" -c "$ROOT/src/icx360_song.c" -o /tmp/icx360-song.o
+cc -std=c17 -Wall -Wextra -Werror -I"$ROOT/include" -c "$ROOT/src/icx360_session.c" -o /tmp/icx360-session.o
