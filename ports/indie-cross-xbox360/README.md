@@ -35,3 +35,7 @@ The native audio layer mixes up to eight interleaved stereo floating-point PCM v
 ## OGG/Vorbis decoding
 
 The project includes the single-file stb_vorbis decoder (public domain / MIT; see `third_party/STB-LICENSE.txt`). `icx360_ogg_load` decodes an OGG file to stereo float PCM, and `icx360_ogg_play` attaches it to the mixer. This currently decodes the complete file into memory; streaming is still needed for large songs and the original Indie Cross Inst/Voices paths have not yet been wired into a song-selection/gameplay state.
+
+## Song loader and synchronization
+
+`icx360_song_load` resolves the chart and audio paths through the logical asset-library mapper, imports the original chart, initializes the rhythm state and decodes the instrumental plus optional vocal track. `icx360_song_start`, `icx360_song_update` and `icx360_song_pause` connect score timing to the audio mixer's rendered-frame clock. Callers still need to run the XSDK audio pump continuously and supply the exact original chart/audio paths; full-song loading currently uses memory-resident decoded PCM.

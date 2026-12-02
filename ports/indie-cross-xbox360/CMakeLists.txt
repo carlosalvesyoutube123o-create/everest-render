@@ -13,6 +13,7 @@ add_executable(indie_cross_xbox360
     src/icx360_audio.c
     src/icx360_audio_xsdk.c
     src/icx360_ogg.c
+    src/icx360_song.c
 )
 
 target_include_directories(indie_cross_xbox360 PRIVATE include)

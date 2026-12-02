@@ -33,7 +33,8 @@ The current port layer does not compile or execute Haxe. It establishes the nati
 - [x] Four-lane rhythm core: timing windows, judgement, score, combo, misses, accuracy, pause and reset (chart data supplied by caller).
 - [x] Six-channel 48 kHz PCM mixer with multiple voices, resampling, loop/pause/stop and XSDK audio queue adapter.
 - [x] OGG/Vorbis file decoding to stereo PCM and playback through the native mixer.
-- [ ] Streamed decoding for long tracks, original track discovery/asset wiring and song-clock integration with gameplay.
+- [x] Song loader connects chart JSON, instrumental OGG, optional vocal OGG, rhythm state and audio-clock timing.
+- [ ] Streamed decoding for long tracks, song-selection UI and special chart mechanics.
 - [x] Original Psych/FNF song JSON chart importer for the player's four lanes.
 - [ ] Character definitions, menus, song selection and gameplay presentation.
 - [ ] Video/cutscene compatibility.
