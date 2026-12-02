@@ -288,6 +288,15 @@ static void test_original_chart_import(void)
     assert(notes[6].time_ms == 1800 && notes[6].lane == 0);
     assert(notes[7].time_ms == 1900 && notes[7].owner == ICX360_NOTE_OWNER_OPPONENT);
     assert(notes[1].sustain_ms == 250 && notes[6].sustain_ms == 100);
+
+    /* A valid JSON prefix with trailing non-JSON bytes must be rejected. */
+    {
+        static const char trailing[] = "{\\"song\\":{\\"notes\\":[]}}garbage";
+        size_t rejected_count = 99;
+        assert(!icx360_chart_parse(trailing, sizeof(trailing) - 1,
+            8, notes, 8, &rejected_count, &info));
+        assert(rejected_count == 0);
+    }
 }
 
 
