@@ -31,3 +31,7 @@ The platform-independent rhythm core accepts a sorted array of four-lane notes i
 ## Audio output layer
 
 The native audio layer mixes up to eight interleaved stereo floating-point PCM voices at 48 kHz into XSDK's six-channel, 256-sample audio frames. It supports linear resampling, volume, looping, pause and stop, and exposes a device pump for the XSDK audio queue. The mixer and transport controls have host tests. It is not an OGG/Vorbis decoder: compressed original tracks still need a codec and file-loading integration, so this does not yet play the game's original music.
+
+## OGG/Vorbis decoding
+
+The project includes the single-file stb_vorbis decoder (public domain / MIT; see `third_party/STB-LICENSE.txt`). `icx360_ogg_load` decodes an OGG file to stereo float PCM, and `icx360_ogg_play` attaches it to the mixer. This currently decodes the complete file into memory; streaming is still needed for large songs and the original Indie Cross Inst/Voices paths have not yet been wired into a song-selection/gameplay state.
