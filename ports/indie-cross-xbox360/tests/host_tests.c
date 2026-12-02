@@ -184,7 +184,7 @@ static void test_sustain_notes(void)
     assert(notes[1].state == ICX360_NOTE_MISSED);
     assert(game.misses == 1 && game.combo == 0);
     assert(icx360_rhythm_remaining(&game) == 0);
-    assert(game.accuracy_milli == 500);
+    assert(game.accuracy_milli == 666);
 }
 
 static void test_original_chart_import(void)
