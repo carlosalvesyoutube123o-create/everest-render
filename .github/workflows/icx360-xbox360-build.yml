@@ -124,6 +124,7 @@ jobs:
           mkdir -p "$package"
           cp build/icx360/indie_cross_xbox360.xex "$package/"
           cp -a "$RUNNER_TEMP/icx360-game-root/." "$package/"
+          python3 ports/indie-cross-xbox360/tools/validate_game_package.py "$package"
           (cd "$package" && zip -qr "$RUNNER_TEMP/indie-cross-xbox360-package.zip" .)
           ls -lh "$RUNNER_TEMP/indie-cross-xbox360-package.zip"
 
