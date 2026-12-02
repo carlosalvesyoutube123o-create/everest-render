@@ -145,6 +145,13 @@ typedef struct {
 
 static const ICX360_CharacterProfile opponent_profiles[] = {
     {
+        "papyrus",
+        "images/characters/Papyrus.xml",
+        "images/characters/Papyrus.icxrgba",
+        "Idle instance ",
+        { NULL, NULL, NULL, NULL }
+    },
+    {
         "sans",
         "images/characters/Sans.xml",
         "images/characters/Sans.icxrgba",
