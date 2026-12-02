@@ -202,6 +202,39 @@ jobs:
           PY
           (cd "$staged" && zip -qr "$RUNNER_TEMP/indie-cross-xbox360-assets.zip" .)
 
+      - name: Split staged pack into downloadable parts under 512 MB
+        shell: bash
+        run: |
+          set -euo pipefail
+          split -b 350M --numeric-suffixes=0 --suffix-length=2 \
+            "$RUNNER_TEMP/indie-cross-xbox360-assets.zip" \
+            "$RUNNER_TEMP/indie-cross-xbox360-assets.zip.part-"
+          ls -lh "$RUNNER_TEMP"/indie-cross-xbox360-assets.zip.part-*
+
+      - name: Upload asset pack part 00
+        uses: actions/upload-artifact@v4
+        with:
+          name: indie-cross-xbox360-assets-part-00
+          path: ${{ runner.temp }}/indie-cross-xbox360-assets.zip.part-00
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload asset pack part 01
+        uses: actions/upload-artifact@v4
+        with:
+          name: indie-cross-xbox360-assets-part-01
+          path: ${{ runner.temp }}/indie-cross-xbox360-assets.zip.part-01
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload asset pack part 02
+        uses: actions/upload-artifact@v4
+        with:
+          name: indie-cross-xbox360-assets-part-02
+          path: ${{ runner.temp }}/indie-cross-xbox360-assets.zip.part-02
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Upload validated staged asset pack and report
         uses: actions/upload-artifact@v4
         with:
