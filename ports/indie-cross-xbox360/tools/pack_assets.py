@@ -103,7 +103,7 @@ def converted_atlas_xml(data: bytes, scale_x: float = 1.0, scale_y: float = 1.0)
             scaled = round(int(value) * factor)
             if name in {"width", "height", "frameWidth", "frameHeight"}:
                 scaled = max(1, scaled)
-            return prefix + quote + str(scaled) + quote + suffix
+            return prefix + quote + str(scaled) + suffix
 
         return GEOMETRY_ATTRIBUTE.sub(scale_attribute, tag)
 
