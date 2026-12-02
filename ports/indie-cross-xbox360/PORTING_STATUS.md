@@ -36,7 +36,9 @@ The current port layer does not compile or execute Haxe. It establishes the nati
 - [x] Six-channel 48 kHz PCM mixer with multiple voices, resampling, loop/pause/stop, XSDK audio queue adapter and channel-planar output.
 - [x] OGG/Vorbis file decoding to stereo PCM and playback through the native mixer.
 - [x] Song loader connects chart JSON, instrumental OGG, optional vocal OGG, rhythm state and audio-clock timing.
-- [ ] Streamed decoding for long tracks, song-selection UI and special chart mechanics.
+- [x] Incremental OGG/Vorbis decoder API with bounded 1024-frame reads and caller-owned stereo buffers.
+- [ ] Wire incremental OGG reads into the live audio mixer/song controller; song loading still uses the legacy full-track path.
+- [ ] Song-selection UI and special chart mechanics.
 - [x] Original Psych/FNF song JSON chart importer for the player's four lanes.
 - [x] Gameplay session state controller for ready, playing, paused, results, restart and return-to-ready flows, including waiting for active sustain notes to resolve.
 - [ ] Character definitions, rendered menus, song selection and gameplay presentation.

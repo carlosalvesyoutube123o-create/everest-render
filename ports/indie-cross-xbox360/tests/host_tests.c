@@ -3,6 +3,7 @@
 #include "icx360_chart.h"
 #include "icx360_atlas.h"
 #include "icx360_input.h"
+#include "icx360_ogg.h"
 #include "icx360_rhythm.h"
 #include "icx360_session.h"
 
@@ -256,6 +257,17 @@ static void test_session_flow(void)
     assert(session.state == ICX360_SESSION_RESULTS);
 }
 
+static void test_ogg_stream_api(void)
+{
+    ICX360_OggStream stream = {0};
+    float pcm[ICX360_OGG_STREAM_MAX_FRAMES * 2u];
+    assert(!icx360_ogg_stream_open(&stream, "/definitely/not/a/real/song.ogg"));
+    assert(stream.decoder == NULL);
+    assert(icx360_ogg_stream_read(&stream, pcm, 1) == 0);
+    assert(icx360_ogg_stream_read(&stream, pcm, ICX360_OGG_STREAM_MAX_FRAMES + 1u) == 0);
+    icx360_ogg_stream_close(&stream);
+}
+
 static void test_audio_mixer(void)
 {
     float samples[600];
@@ -294,6 +306,7 @@ int main(void)
     test_sustain_notes();
     test_original_chart_import();
     test_audio_mixer();
+    test_ogg_stream_api();
     test_session_flow();
     puts("ICX360 host tests: PASS");
     return 0;
