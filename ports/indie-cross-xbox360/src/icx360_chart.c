@@ -238,11 +238,13 @@ int icx360_chart_parse(
                     player3_note = 1;
                 }
 
-                /* The rhythm runtime currently simulates the local player only.
-                   Keep opponent/player-three notes out of scoring, but decode
-                   ownership before filtering so encoded custom notes survive. */
-                if (must_press && !player3_note) {
+                /* Preserve all three source lanes. Only PLAYER notes are
+                   judged locally; opponent and player-three notes drive their
+                   own presentation timelines in the runtime. */
+                {
                     uint8_t kind = ICX360_NOTE_NORMAL;
+                    uint8_t owner = player3_note ? ICX360_NOTE_OWNER_PLAYER3 :
+                        (must_press ? ICX360_NOTE_OWNER_PLAYER : ICX360_NOTE_OWNER_OPPONENT);
                     if (type_t < arr_end && tokens[type_t].type == JT_STRING) {
                         if (token_equals(json, &tokens[type_t], "Hurt Note"))
                             kind = ICX360_NOTE_HURT;
@@ -258,6 +260,7 @@ int icx360_chart_parse(
                         .time_ms = (uint32_t)(time + 0.5),
                         .sustain_ms = (uint32_t)(sustain + 0.5),
                         .lane = (uint8_t)(raw_note_data % 4u),
+                        .owner = owner,
                         .state = ICX360_NOTE_PENDING,
                         .kind = kind,
                         .source_note_type = source_note_type
