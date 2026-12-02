@@ -195,6 +195,7 @@ static void test_rhythm_judgement(void)
     assert(game.accuracy_milli == 1000);
     assert(game.hit_serial == 1 && game.last_hit_lane == 0);
     assert(game.last_hit_kind == ICX360_NOTE_NORMAL);
+    assert(game.last_hit_source_type == 0);
 
     pressed[0] = 0;
     icx360_rhythm_update(&game, 336, pressed);
