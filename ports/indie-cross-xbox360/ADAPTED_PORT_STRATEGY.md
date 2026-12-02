@@ -1,36 +1,37 @@
 # Adapted-base strategy — Indie Cross Xbox 360
 
-## Decision
+## Selected adaptation reference
 
-Use the existing Indie Cross Psych Engine adaptation as a behavioral reference for the Xbox 360 port, while retaining the user's supplied original build as the authoritative source for assets, songs, charts, and version identity.
+Repository inspected: https://github.com/MorenoTheCappuccinoChugger/Indie-Cross-Psych-Port
 
-This is an adaptation of the porting approach, not a claim that a PC/Android Psych Engine build can be compiled directly into an Xbox 360 XEX.
+It contains separate Psych Engine mod data for characters, stages, songs, custom events, custom note types, scripts, achievements, and videos. The tree includes examples such as Bendy/Cuphead character definitions, DodgeEvent, Ink Note, Parry Note, and song-specific scripts.
 
-## Why this route
+## Important compatibility and licensing decision
 
-- The current Xbox 360 branch is a native C/XSDK runtime and does not execute Haxe/OpenFL/Flixel or Psych Engine code.
-- A Psych Engine-based Indie Cross edition provides a useful reference for mod-specific chart conventions, scripts, custom note types, events, and mechanics.
-- Replacing the Xbox 360 runtime with the Psych Engine runtime would not solve the Xbox 360 platform requirement.
-- The original user-provided archive remains the source of truth; alternate-edition assets must not silently replace it.
+This repository is a Psych Engine mod pack, not a standalone Xbox 360 game or an Xbox 360 executable. Its GitHub metadata does not declare a license. Therefore its code and assets must not be copied into this project or redistributed unless the rights holder grants permission.
 
-## Integration rules
+Use it as a feature/reference checklist only. The user's supplied original Indie Cross archive remains the authoritative source for game content. This avoids silently replacing the requested edition with an incompatible or unauthorized build.
 
-1. Keep all work on `indie-cross-prep` and inside `ports/indie-cross-xbox360/`.
-2. Do not touch the separate XEX project or unrelated branches.
-3. Treat third-party ports as references unless their license and redistribution permissions are verified.
-4. Port behavior into native Xbox 360 C modules; do not copy an entire third-party engine or redistribute its bundled assets.
-5. Preserve the original songs, charts, difficulties, characters, stages, and presentation wherever they exist in the user's archive.
-6. Record any source-version mismatch instead of silently substituting content.
+## Xbox 360 implementation route
 
-## Work sequence
+The existing native C/XSDK runtime remains the target. Psych Engine/Haxe/Lua features must be reimplemented as native modules; the Psych Engine runtime itself cannot simply be compiled into an XEX.
 
-- Finish and inspect the current original-archive asset conversion and full chart/difficulty audit.
-- Compare source chart events, custom note types, scripts, and special mechanics against the adaptation reference.
-- Build a per-song compatibility matrix with missing/implemented behavior.
-- Implement missing behavior in isolated native runtime modules with host tests.
-- Integrate menus, characters, stages, cutscenes, audio, and progression.
-- Run release builds only after automated acceptance checks; then test on real Xbox 360 hardware.
+Required integration order:
+1. Finish source archive conversion and inspect the resulting artifact/report.
+2. Compare all original charts, note types, events, song scripts, character definitions, stages, menus, and videos against the native runtime.
+3. Implement missing note/event handlers and per-song state machines.
+4. Implement complete character/stage animation and camera systems.
+5. Implement story/freeplay menus, progression, dialogue/cutscenes, results, save data, and settings.
+6. Package the XEX together with its required converted data tree.
+7. Run regression tests, build the release candidate, and validate on real Xbox 360 hardware.
 
-## Current limitation
+## Isolation and release rules
 
-The current intake workflow is still converting/staging assets. No final XEX is being produced by this change, and this strategy document does not mean the game is complete or hardware-validated.
+- Work only on `indie-cross-prep` and under `ports/indie-cross-xbox360/`.
+- Do not modify the user's separate XEX project or unrelated branches.
+- Do not publish the original archive or third-party assets as a redistributable bundle.
+- Do not call the project complete until all original content and mechanics are implemented and tested on hardware.
+
+## Current status
+
+The current native runtime is still incomplete. The source-intake workflow has reconstructed and validated the user's archive and the 19 expected Hard charts; the latest run was still converting/staging assets at last check. No final XEX or hardware-validated complete game exists yet.
