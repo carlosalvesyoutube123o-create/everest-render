@@ -29,6 +29,24 @@
 #ifndef ICX360_CHARACTER_ANIMATION
 #define ICX360_CHARACTER_ANIMATION "idle"
 #endif
+#ifndef ICX360_OPPONENT_XML
+#define ICX360_OPPONENT_XML ""
+#endif
+#ifndef ICX360_OPPONENT_TEXTURE
+#define ICX360_OPPONENT_TEXTURE ""
+#endif
+#ifndef ICX360_OPPONENT_ANIMATION
+#define ICX360_OPPONENT_ANIMATION "idle"
+#endif
+#ifndef ICX360_PLAYER3_XML
+#define ICX360_PLAYER3_XML ""
+#endif
+#ifndef ICX360_PLAYER3_TEXTURE
+#define ICX360_PLAYER3_TEXTURE ""
+#endif
+#ifndef ICX360_PLAYER3_ANIMATION
+#define ICX360_PLAYER3_ANIMATION "idle"
+#endif
 #ifndef ICX360_CHART_LIBRARY
 #define ICX360_CHART_LIBRARY ""
 #endif
@@ -68,6 +86,10 @@ static ICX360_Session session;
 static ICX360_Input input;
 static ICX360_SpriteRenderer sprite_renderer;
 static ICX360_Character player_character;
+static ICX360_Character opponent_character;
+static ICX360_Character player3_character;
+static bool opponent_ready;
+static bool player3_ready;
 static ICX360_Catalog song_catalog;
 static bool character_ready;
 static uint64_t last_character_time_ms;
@@ -238,6 +260,28 @@ int main(void)
         }
     }
 
+    if (ICX360_OPPONENT_XML[0] != '\0'' && ICX360_OPPONENT_TEXTURE[0] != '\0') {
+        if (icx360_character_load(&opponent_character, ICX360_CHARACTER_LIBRARY,
+                ICX360_OPPONENT_XML, ICX360_OPPONENT_TEXTURE,
+                ICX360_OPPONENT_ANIMATION, 790.0f, 260.0f, 1.0f)) {
+            opponent_ready = true;
+            xsdk_log_write("Opponent character atlas loaded.");
+        } else {
+            xsdk_log_write("Opponent atlas failed to load.");
+        }
+    }
+
+    if (ICX360_PLAYER3_XML[0] != '\0' && ICX360_PLAYER3_TEXTURE[0] != '\0') {
+        if (icx360_character_load(&player3_character, ICX360_CHARACTER_LIBRARY,
+                ICX360_PLAYER3_XML, ICX360_PLAYER3_TEXTURE,
+                ICX360_PLAYER3_ANIMATION, 790.0f, 390.0f, 0.8f)) {
+            player3_ready = true;
+            xsdk_log_write("Player-three character atlas loaded.");
+        } else {
+            xsdk_log_write("Player-three atlas failed to load.");
+        }
+    }
+
     if (ICX360_CATALOG_PATH[0] != '\0') {
         if (icx360_catalog_load(&song_catalog, ICX360_CATALOG_LIBRARY, ICX360_CATALOG_PATH)) {
             catalog_ready = true;
@@ -321,13 +365,42 @@ int main(void)
             }
         }
 
-        if (character_ready && song_ready && song.loaded) {
+        if ((character_ready || opponent_ready || player3_ready) &&
+            song_ready && song.loaded) {
             const uint64_t now = song.rhythm.song_time_ms;
+            /* Dispatch opponent/player-three choreography once, at the
+               original chart timestamp, independently of local input. */
+            for (size_t i = 0; i < song.note_count; ++i) {
+                ICX360_Note *note = &song.notes[i];
+                ICX360_Character *target = NULL;
+                static const char *sing[4] = {
+                    "singLEFT", "singDOWN", "singUP", "singRIGHT"
+                };
+                if (note->owner == ICX360_NOTE_OWNER_OPPONENT && opponent_ready)
+                    target = &opponent_character;
+                else if (note->owner == ICX360_NOTE_OWNER_PLAYER3 && player3_ready)
+                    target = &player3_character;
+                if (target == NULL || note->presentation_started ||
+                    now < note->time_ms) continue;
+                note->presentation_started = 1;
+                if (note->kind != ICX360_NOTE_NO_ANIMATION)
+                    (void)icx360_character_set_animation(target, sing[note->lane], 100, 0);
+            }
             const uint64_t elapsed = now >= last_character_time_ms
                 ? now - last_character_time_ms : 0;
             if (elapsed > 0 && elapsed <= UINT32_MAX)
                 icx360_character_update(&player_character, (uint32_t)elapsed);
             last_character_time_ms = now;
+            if (opponent_ready) {
+                icx360_character_update(&opponent_character, (uint32_t)(elapsed > UINT32_MAX ? UINT32_MAX : elapsed));
+                if (opponent_character.animation.finished)
+                    (void)icx360_character_set_animation(&opponent_character, ICX360_OPPONENT_ANIMATION, 100, 1);
+            }
+            if (player3_ready) {
+                icx360_character_update(&player3_character, (uint32_t)(elapsed > UINT32_MAX ? UINT32_MAX : elapsed));
+                if (player3_character.animation.finished)
+                    (void)icx360_character_set_animation(&player3_character, ICX360_PLAYER3_ANIMATION, 100, 1);
+            }
             if (player_character.animation.finished)
                 (void)icx360_character_set_animation(
                     &player_character, ICX360_CHARACTER_ANIMATION, 100, 1);
@@ -434,6 +507,10 @@ int main(void)
                     icx360_hud_draw_text(draw_hud_pixel, NULL, "B SONG MENU",
                         (float)width*0.5f-120.0f, 470.0f, 2.0f, 0.6f,0.85f,1.0f,1.0f);
             }
+            if (opponent_ready && song_ready)
+                icx360_character_draw(&opponent_character, &sprite_renderer);
+            if (player3_ready && song_ready)
+                icx360_character_draw(&player3_character, &sprite_renderer);
             if (character_ready && song_ready)
                 icx360_character_draw(&player_character, &sprite_renderer);
             xsdk_present_end();
@@ -448,6 +525,10 @@ int main(void)
         icx360_song_unload(&song, NULL);
     if (character_ready)
         icx360_character_unload(&player_character);
+    if (opponent_ready)
+        icx360_character_unload(&opponent_character);
+    if (player3_ready)
+        icx360_character_unload(&player3_character);
     if (texture_ready)
         icx360_texture_unload(&white_texture);
     if (renderer_ready)
