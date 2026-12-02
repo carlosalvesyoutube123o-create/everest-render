@@ -8,6 +8,10 @@ mkdir -p "$OBJ"
 
 CFLAGS="-std=c17 -Wall -Wextra -Werror -I$ROOT/include"
 
+# Compile the target entry point against minimal XSDK declarations so syntax
+# and warning regressions in main.c are caught by the host workflow as well.
+cc $CFLAGS -I"$ROOT/tests/stubs" -fsyntax-only "$ROOT/src/main.c"
+
 cc $CFLAGS -c "$ROOT/tests/host_tests.c" -o "$OBJ/tests.o"
 cc $CFLAGS -c "$ROOT/src/icx360_hud.c" -o "$OBJ/hud.o"
 cc $CFLAGS -c "$ROOT/src/icx360_catalog.c" -o "$OBJ/catalog.o"
