@@ -162,7 +162,7 @@ int icx360_atlas_parse(
             while (name_end < close && name_char(*name_end))
                 ++name_end;
             tag_name_length = (size_t)(name_end - name_start);
-            if (tag_name_length == 9 &&
+            if (tag_name_length == 10 &&
                 memcmp(name_start, "SubTexture", 9) == 0) {
                 memset(&frame, 0, sizeof(frame));
                 if (!attribute(name_end, close, "name", name, sizeof(name)) ||
