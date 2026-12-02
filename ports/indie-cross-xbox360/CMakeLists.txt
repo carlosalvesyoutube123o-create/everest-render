@@ -5,6 +5,7 @@ add_executable(indie_cross_xbox360
     src/main.c
     src/icx360_input.c
     src/icx360_assets.c
+    src/icx360_texture.c
 )
 
 target_include_directories(indie_cross_xbox360 PRIVATE include)

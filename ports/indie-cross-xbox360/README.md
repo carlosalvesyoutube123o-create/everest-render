@@ -1,52 +1,19 @@
-# Indie Cross — Xbox 360 port workbench
+# Indie Cross — Xbox 360 native port scaffold
 
-This directory is a **native platform bring-up layer**, not yet the complete Indie Cross game.
+This directory is an experimental native platform layer for an eventual Xbox 360 homebrew port. It is **not yet a playable port** and does not contain a generated XEX.
 
-The source game is HaxeFlixel/OpenFL. Its current project uses a 1280x720 FlxGame, OpenFL audio, Context3D textures, VLC-backed MP4 playback, and several native desktop libraries. Xbox 360 is not an official OpenFL target, so the Windows executable cannot be converted into an XEX by renaming or repacking it.
+## Image asset pipeline
 
-## Current implementation
+The upstream game stores artwork as PNG. The target-side texture loader currently consumes a small pre-converted format so PNG decompression does not need to run on the console:
 
-- XSDK native title entry point and 720p frame presentation.
-- Xbox controller polling and normalized four-lane rhythm-game input.
-- Safe path translation for the logical OpenFL libraries used by Indie Cross.
-- A documented target asset layout that preserves original asset names and directory structure.
+1. On a computer with Python 3, convert each original PNG:
+   `python3 tools/png_to_icxr.py path/to/image.png path/to/image.icxrgba`
+2. Place the converted file in the same logical library location under the game's asset layout.
+3. Load it with `icx360_texture_load(&texture, "shared", "images/example.icxrgba")`.
+4. Release it with `icx360_texture_unload(&texture)`.
 
-## Not implemented yet
+The converter supports non-interlaced 8-bit PNG color types grayscale, grayscale+alpha, RGB, RGBA and indexed palette (including palette transparency). It uses only Python's standard library. The runtime loader validates the ICXR header, dimensions and exact payload length before creating an Xenos RGBA texture.
 
-- Haxe/HaxeFlixel runtime or gameplay-state bridge.
-- PNG decoding and Xenos texture upload.
-- OGG decoding, music/voice mixing and beat clock.
-- XML atlas parsing and Flixel animation/tween/camera behavior.
-- MP4 cutscene playback.
-- Full menus, songs, scoring and character logic.
+ICXR files contain a 12-byte header (`ICXR`, little-endian width, little-endian height), followed by tightly packed 8-bit RGBA pixels. The runtime currently caps each image at 4096x4096 and 64 MiB of pixel data.
 
-The current native title is a platform smoke-test scaffold. It is not advertised as a playable port.
-
-## Build integration
-
-This is an XSDK CMake title. Configure it with the XSDK toolchain file and build it with the XSDK toolchain installed. The resulting XEX is only the native bring-up scaffold until the missing game systems are ported.
-
-## Asset layout
-
-Copy the original, legally usable game assets into the following layout without renaming their files:
-
-```
-game:\assets\...                                  # preload/default
-game:\libraries\songs\assets\songs\...
-game:\libraries\shared\assets\shared\...
-game:\libraries\bendy\assets\bendy\...
-game:\libraries\sans\assets\sans\...
-game:\libraries\cup\assets\cup\...
-game:\libraries\customSkins\assets\customSkins\...
-game:\libraries\achievements\assets\achievements\...
-game:\libraries\hiddenContent\assets\hiddenContent\...
-```
-
-The path resolver in `src/icx360_assets.c` maps the original Haxe logical library names to this layout. Asset conversion is deliberately not automated yet: PNG, OGG, MP4 and XML need format-specific runtime support, not just file copying.
-
-## Original project
-
-- Source: https://github.com/brightfyregit/Indie-Cross-Public
-- Platform SDK: https://github.com/xenosworks/xsdk
-
-Keep the upstream source and its licence notices intact. This workbench is a separate port layer.
+This stage supplies texture decoding/upload only. A sprite shader, quad batch, blend modes, camera transforms, XML atlas animation and actual game states are still required.
