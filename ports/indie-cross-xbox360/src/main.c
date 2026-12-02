@@ -298,7 +298,6 @@ int main(void)
     bool audio_ready = false;
     bool song_ready = false;
     bool catalog_ready = false;
-    bool menu_left_before = false, menu_right_before = false;
     NTSTATUS status;
 
     memset(&input, 0, sizeof(input));
@@ -404,12 +403,10 @@ int main(void)
             if (input.exit_pressed)
                 running = false;
             if (catalog_ready && !song_ready) {
-                const bool left_edge = input.left && !menu_left_before;
-                const bool right_edge = input.right && !menu_right_before;
-                if (left_edge || input.down) icx360_catalog_move(&song_catalog, -1);
-                if (right_edge || input.up) icx360_catalog_move(&song_catalog, 1);
-                menu_left_before = input.left;
-                menu_right_before = input.right;
+                if (input.left_pressed || input.down_pressed)
+                    icx360_catalog_move(&song_catalog, -1);
+                else if (input.right_pressed || input.up_pressed)
+                    icx360_catalog_move(&song_catalog, 1);
                 if (input.confirm_pressed) {
                     const ICX360_CatalogEntry *entry = icx360_catalog_selected(&song_catalog);
                     if (entry != NULL && icx360_song_load(&song, ICX360_CATALOG_LIBRARY,
