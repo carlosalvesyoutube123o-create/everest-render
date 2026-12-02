@@ -23,6 +23,11 @@ jobs:
       - name: Checkout XSDK
         run: git clone --depth 1 https://github.com/xenosworks/xsdk.git "$HOME/xsdk"
 
+      - name: Use GNU mirror for toolchain sources
+        run: |
+          cd "$HOME/xsdk"
+          sed -i 's#https://ftp.gnu.org/gnu/#https://ftpmirror.gnu.org/#g' tools/toolchain/build.sh
+
       - name: Build PowerPC XSDK toolchain
         run: |
           cd "$HOME/xsdk"
