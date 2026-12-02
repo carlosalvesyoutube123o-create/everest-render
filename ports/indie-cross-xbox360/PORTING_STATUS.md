@@ -25,6 +25,7 @@ The current port layer does not compile or execute Haxe. It establishes the nati
 - [x] Logical asset-library path mapping and path traversal rejection.
 - [x] Host-side unit tests for input and asset path handling.
 - [x] PNG conversion to RGBA and Xenos texture upload loader.
+- [x] Recursive original asset staging tool with atlas image-reference rewriting and manifest.
 - [x] Textured quad renderer, texture sampling and smooth alpha blending.
 - [x] Sparrow/Adobe Animate atlas XML parsing, trimmed-frame metadata and prefix animations.
 - [x] Connect atlas UV rectangles and trim offsets to sprite draw calls.

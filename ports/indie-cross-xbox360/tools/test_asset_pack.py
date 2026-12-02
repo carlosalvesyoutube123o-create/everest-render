@@ -1,0 +1,46 @@
+import struct
+import tempfile
+import unittest
+import zlib
+from pathlib import Path
+
+from pack_assets import converted_atlas_xml, pack_assets
+
+
+def tiny_rgba_png() -> bytes:
+    raw = bytes((0, 255, 0, 0, 255))
+    def chunk(kind: bytes, payload: bytes) -> bytes:
+        return (struct.pack(">I", len(payload)) + kind + payload +
+                struct.pack(">I", zlib.crc32(kind + payload) & 0xffffffff))
+    return (b"\x89PNG\r\n\x1a\n" +
+            chunk(b"IHDR", struct.pack(">IIBBBBB", 1, 1, 8, 6, 0, 0, 0)) +
+            chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b""))
+
+
+class AssetPackTests(unittest.TestCase):
+    def test_atlas_reference_extension(self):
+        xml = b'<TextureAtlas imagePath="hero.png"><SubTexture name="idle"/></TextureAtlas>'
+        self.assertIn(b'imagePath="hero.icxrgba"', converted_atlas_xml(xml))
+
+    def test_pack_preserves_paths_and_converts_png(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            source = root / "assets"
+            output = root / "staged"
+            (source / "images").mkdir(parents=True)
+            (source / "images" / "hero.png").write_bytes(tiny_rgba_png())
+            (source / "images" / "hero.xml").write_text(
+                '<TextureAtlas imagePath="hero.png"/>', encoding="utf-8")
+            (source / "preload").mkdir()
+            (source / "preload" / "chart.json").write_text('{"song":{}}', encoding="utf-8")
+
+            summary = pack_assets(source, output)
+            self.assertEqual(summary["png_converted"], 1)
+            self.assertTrue((output / "images" / "hero.icxrgba").is_file())
+            self.assertTrue((output / "preload" / "chart.json").is_file())
+            self.assertIn(b"hero.icxrgba", (output / "images" / "hero.xml").read_bytes())
+            self.assertTrue((output / "icx360-assets-manifest.json").is_file())
+
+
+if __name__ == "__main__":
+    unittest.main()

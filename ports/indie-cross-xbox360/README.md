@@ -43,3 +43,11 @@ The project includes the single-file stb_vorbis decoder (public domain / MIT; se
 ## Gameplay session controller
 
 `icx360_session` binds a loaded song to the mixer and coordinates ready, playing, paused, results and error states. It routes four-lane input to the rhythm engine, pauses/resumes both audio voices, supports restart and returns to ready when cancelled from pause/results. It is a tested state controller; a rendered menu/HUD and the title loop still need to call it.
+
+## Original asset staging
+
+On a computer with Python 3, run:
+
+    python3 tools/pack_assets.py /path/to/Indie-Cross/assets ./icx360-game-assets
+
+The packer preserves relative paths for charts, OGG, MP4, XML and other source files, converts PNG textures to ICXR, rewrites atlas `imagePath` references, and writes an asset manifest. Copy the contents of the staging directory to `game:\\assets`. This prepares files; it does not make unimplemented game states playable.

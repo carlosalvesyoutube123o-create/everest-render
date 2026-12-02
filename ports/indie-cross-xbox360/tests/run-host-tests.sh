@@ -24,3 +24,5 @@ cc "$OBJ/tests.o" "$OBJ/input.o" "$OBJ/assets.o" "$OBJ/atlas.o" \
   "$OBJ/session.o" "$OBJ/ogg.o" -lm -o "$OUT"
 
 "$OUT"
+
+python3 -m unittest discover -s "$ROOT/tools" -p "test_*.py"

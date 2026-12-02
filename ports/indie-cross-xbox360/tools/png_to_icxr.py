@@ -121,6 +121,11 @@ def decode_png(data: bytes) -> tuple[int, int, bytes]:
     return width, height, bytes(rgba)
 
 
+def write_icxr(output: Path, width: int, height: int, rgba: bytes) -> None:
+    output.parent.mkdir(parents=True, exist_ok=True)
+    write_icxr(output, width, height, rgba)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("input", type=Path)
