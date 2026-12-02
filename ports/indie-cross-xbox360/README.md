@@ -16,6 +16,6 @@ The runtime loader validates the ICXR header and creates a Xenos RGBA texture.
 
 ## Sprite renderer
 
-The XSDK shader toolchain compiles the GLSL vertex and pixel shaders during CMake configuration. The C renderer draws a textured quad at pixel coordinates and samples it with linear filtering. The first pass uses binary alpha cutout; smooth alpha blending, atlas UV cropping and batching are not implemented yet.
+The XSDK shader toolchain compiles the GLSL vertex and pixel shaders during CMake configuration. The C renderer draws textured quads at pixel coordinates and can draw atlas subframes using their UV rectangles and trim offsets. It samples with linear filtering. Smooth alpha blending and batching are not implemented yet.
 
 The current title loop remains a platform smoke test until original asset paths, atlas rendering, state logic and audio are wired into it. No playable port or XEX is claimed.

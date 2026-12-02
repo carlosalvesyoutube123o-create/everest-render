@@ -27,7 +27,7 @@ The current port layer does not compile or execute Haxe. It establishes the nati
 - [x] PNG conversion to RGBA and Xenos texture upload loader.
 - [x] Textured quad renderer, texture sampling and binary alpha cutout.
 - [x] Sparrow/Adobe Animate atlas XML parsing, trimmed-frame metadata and prefix animations.
-- [ ] Connect atlas UV rectangles and trim offsets to sprite draw calls.
+- [x] Connect atlas UV rectangles and trim offsets to sprite draw calls.
 - [ ] Smooth alpha blending, sprite batching, camera and clipping.
 - [ ] OGG decode, 48 kHz mixer, voices/music synchronization and beat clock.
 - [ ] Character definitions, menus, song selection, chart parsing, scoring and gameplay states.
