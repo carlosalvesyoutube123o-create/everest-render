@@ -26,7 +26,7 @@ The artifacts are temporary GitHub Actions artifacts and expire on 2026-12-16. T
 - [x] PNG-to-ICXR conversion, texture upload and textured-quad renderer.
 - [x] Sparrow/Adobe Animate atlas parsing and basic prefix animation.
 - [x] FNF/Psych chart JSON parsing, four lanes, sustain lengths, sorting, and source ownership retention for player, opponent and player-three notes.
-- [x] Song-clock resolution for opponent/player-three notes so they do not create local-player misses or score.
+- [x] Opponent/player-three notes remain in the visible timeline through the full judgement window, then resolve on the song clock without creating local-player misses or score.
 - [x] Rhythm judgement core, score, combo, misses, accuracy and pause/reset.
 - [x] Basic OGG/Vorbis decoding, PCM mixing and XSDK audio adapter.
 - [x] Song loading and explicit song catalog manifest.
