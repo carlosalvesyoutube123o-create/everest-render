@@ -314,7 +314,8 @@ static void test_bonedoggle_chart_encoding(void)
     assert(notes[4].owner == ICX360_NOTE_OWNER_PLAYER);
     assert(notes[5].time_ms == 1500 && notes[5].owner == ICX360_NOTE_OWNER_PLAYER3);
     assert(notes[6].time_ms == 1600 && notes[6].owner == ICX360_NOTE_OWNER_OPPONENT);
-    assert(notes[2].source_note_type == 0);
+    assert(notes[4].source_note_type == 0);
+    assert(notes[6].source_note_type == 1);
 }
 
 static void test_all_indie_cross_source_note_ids(void)
