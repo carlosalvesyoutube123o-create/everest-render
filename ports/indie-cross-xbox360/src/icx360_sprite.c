@@ -1,0 +1,141 @@
+#include "icx360_sprite.h"
+
+#include "indie_cross_xbox360_shaders.h"
+#include "xsdk/gpu.h"
+#include "xsdk/kernel.h"
+
+#include <stddef.h>
+#include <string.h>
+
+enum {
+    SPRITE_VERTEX_COUNT = 6,
+    SPRITE_FLOATS_PER_VERTEX = 8,
+    SPRITE_BYTES = SPRITE_VERTEX_COUNT * SPRITE_FLOATS_PER_VERTEX * 4
+};
+
+typedef struct {
+    float x, y;
+    float u, v;
+    float r, g, b, a;
+} SpriteVertex;
+
+static const XsdkVertexElement sprite_layout[] = {
+    { .usage = XSDK_USAGE_POSITION, .format = XSDK_VERTEX_FLOAT2, .offset_bytes = 0 },
+    { .usage = XSDK_USAGE_TEXCOORD, .format = XSDK_VERTEX_FLOAT2, .offset_bytes = 8 },
+    { .usage = XSDK_USAGE_COLOR, .format = XSDK_VERTEX_FLOAT4, .offset_bytes = 16 }
+};
+
+int icx360_sprite_renderer_init(
+    ICX360_SpriteRenderer *renderer,
+    uint32_t screen_width,
+    uint32_t screen_height
+)
+{
+    NTSTATUS status;
+    const uint32_t stride = SPRITE_FLOATS_PER_VERTEX * 4u;
+
+    if (renderer == NULL || screen_width == 0 || screen_height == 0)
+        return 0;
+    memset(renderer, 0, sizeof(*renderer));
+    renderer->screen_width = screen_width;
+    renderer->screen_height = screen_height;
+    renderer->vertex_bytes = SPRITE_BYTES;
+
+    status = xsdk_shader_load(
+        &renderer->vertex_shader,
+        indie_cross_xbox360_vert.container,
+        indie_cross_xbox360_vert.container_bytes
+    );
+    if (!NT_SUCCESS(status))
+        goto fail;
+
+    status = xsdk_shader_load(
+        &renderer->pixel_shader,
+        indie_cross_xbox360_frag.container,
+        indie_cross_xbox360_frag.container_bytes
+    );
+    if (!NT_SUCCESS(status))
+        goto fail;
+
+    status = xsdk_shader_set_vertex_layout(
+        &renderer->vertex_shader,
+        sprite_layout,
+        sizeof(sprite_layout) / sizeof(sprite_layout[0]),
+        &stride
+    );
+    if (!NT_SUCCESS(status))
+        goto fail;
+
+    renderer->vertices = xsdk_gpu_alloc(renderer->vertex_bytes);
+    if (renderer->vertices == NULL)
+        goto fail;
+
+    const XsdkSampler sampler = {
+        .mag_filter = XSDK_FILTER_LINEAR,
+        .min_filter = XSDK_FILTER_LINEAR,
+        .mip_filter = XSDK_FILTER_POINT,
+        .address_u = XSDK_ADDRESS_CLAMP,
+        .address_v = XSDK_ADDRESS_CLAMP,
+        .max_anisotropy = 1,
+        .min_level = 0,
+        .level_count = 1,
+        .address_w = XSDK_ADDRESS_CLAMP,
+        .border = XSDK_BORDER_BLACK
+    };
+    xsdk_texture_sampler_state(&renderer->sampler, &sampler);
+    renderer->ready = 1;
+    return 1;
+
+fail:
+    icx360_sprite_renderer_shutdown(renderer);
+    return 0;
+}
+
+void icx360_sprite_renderer_draw(
+    ICX360_SpriteRenderer *renderer,
+    const XsdkTexture *texture,
+    float x, float y, float width, float height,
+    float red, float green, float blue, float alpha
+)
+{
+    SpriteVertex vertices[SPRITE_VERTEX_COUNT];
+    const float left = (2.0f * x / renderer->screen_width) - 1.0f;
+    const float right = (2.0f * (x + width) / renderer->screen_width) - 1.0f;
+    const float top = 1.0f - (2.0f * y / renderer->screen_height);
+    const float bottom = 1.0f - (2.0f * (y + height) / renderer->screen_height);
+
+    if (renderer == NULL || !renderer->ready || texture == NULL ||
+        texture->texels == NULL || width <= 0.0f || height <= 0.0f)
+        return;
+
+    const SpriteVertex quad[SPRITE_VERTEX_COUNT] = {
+        { left,  top,    0, 0, red, green, blue, alpha },
+        { right, top,    1, 0, red, green, blue, alpha },
+        { right, bottom, 1, 1, red, green, blue, alpha },
+        { left,  top,    0, 0, red, green, blue, alpha },
+        { right, bottom, 1, 1, red, green, blue, alpha },
+        { left,  bottom, 0, 1, red, green, blue, alpha }
+    };
+    memcpy(vertices, quad, sizeof(vertices));
+    for (uint32_t i = 0; i < sizeof(vertices) / sizeof(uint32_t); ++i)
+        renderer->vertices[i] = ((const uint32_t *)vertices)[i];
+
+    xsdk_gpu_invalidate(xsdk_gpu_address(renderer->vertices), renderer->vertex_bytes);
+    xsdk_gpu_set_shaders(&renderer->vertex_shader, &renderer->pixel_shader);
+    xsdk_gpu_set_texture(0, texture, &renderer->sampler);
+    xsdk_gpu_set_vertices(0, xsdk_gpu_address(renderer->vertices), renderer->vertex_bytes);
+    xsdk_gpu_draw(XSDK_PRIMITIVE_TRIANGLE_LIST, SPRITE_VERTEX_COUNT);
+}
+
+void icx360_sprite_renderer_shutdown(ICX360_SpriteRenderer *renderer)
+{
+    if (renderer == NULL)
+        return;
+    if (renderer->vertices != NULL)
+        xsdk_gpu_free(renderer->vertices);
+    if (renderer->pixel_shader.microcode != NULL)
+        xsdk_shader_free(&renderer->pixel_shader);
+    if (renderer->vertex_shader.microcode != NULL)
+        xsdk_shader_free(&renderer->vertex_shader);
+    memset(renderer, 0, sizeof(*renderer));
+}

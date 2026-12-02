@@ -6,6 +6,7 @@ add_executable(indie_cross_xbox360
     src/icx360_input.c
     src/icx360_assets.c
     src/icx360_texture.c
+    src/icx360_sprite.c
 )
 
 target_include_directories(indie_cross_xbox360 PRIVATE include)
@@ -17,5 +18,9 @@ set_target_properties(indie_cross_xbox360 PROPERTIES
 
 target_compile_options(indie_cross_xbox360 PRIVATE -Wall -Wextra -Werror)
 
-# Provided by the XSDK CMake toolchain.
+# Compile the textured-quad shaders into Xenos shader containers.
+xsdk_add_shaders(indie_cross_xbox360
+    shaders/indie_cross_xbox360.vert
+    shaders/indie_cross_xbox360.frag
+)
 xsdk_add_xex(indie_cross_xbox360)

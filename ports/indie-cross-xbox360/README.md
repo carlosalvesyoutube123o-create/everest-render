@@ -4,16 +4,18 @@ This directory is an experimental native platform layer for an eventual Xbox 360
 
 ## Image asset pipeline
 
-The upstream game stores artwork as PNG. The target-side texture loader currently consumes a small pre-converted format so PNG decompression does not need to run on the console:
+The upstream game stores artwork as PNG. On a computer with Python 3, convert an original image:
+`python3 tools/png_to_icxr.py path/to/image.png path/to/image.icxrgba`
 
-1. On a computer with Python 3, convert each original PNG:
-   `python3 tools/png_to_icxr.py path/to/image.png path/to/image.icxrgba`
-2. Place the converted file in the same logical library location under the game's asset layout.
-3. Load it with `icx360_texture_load(&texture, "shared", "images/example.icxrgba")`.
-4. Release it with `icx360_texture_unload(&texture)`.
+Place the converted file in the matching logical library path. The runtime loader validates the ICXR header and creates an Xenos RGBA texture.
 
-The converter supports non-interlaced 8-bit PNG color types grayscale, grayscale+alpha, RGB, RGBA and indexed palette (including palette transparency). It uses only Python's standard library. The runtime loader validates the ICXR header, dimensions and exact payload length before creating an Xenos RGBA texture.
+## Sprite renderer
 
-ICXR files contain a 12-byte header (`ICXR`, little-endian width, little-endian height), followed by tightly packed 8-bit RGBA pixels. The runtime currently caps each image at 4096x4096 and 64 MiB of pixel data.
+The XSDK shader toolchain compiles the GLSL vertex and pixel shaders during CMake configuration. The C renderer draws a textured quad at pixel coordinates, samples the texture with linear filtering and clamps UV coordinates. The first pass uses binary alpha cutout (pixels below 50% alpha are discarded); full alpha blending and batching are not implemented yet.
 
-This stage supplies texture decoding/upload only. A sprite shader, quad batch, blend modes, camera transforms, XML atlas animation and actual game states are still required.
+Example integration after opening the GPU and presentation:
+`ICX360_SpriteRenderer renderer;`
+`icx360_sprite_renderer_init(&renderer, width, height);`
+`icx360_sprite_renderer_draw(&renderer, &texture, 100, 100, 256, 256, 1, 1, 1, 1);`
+
+The current title loop remains a platform smoke test until the original game's asset paths, atlases, state logic and audio are wired into it. This directory does not claim a playable port or a generated XEX.
