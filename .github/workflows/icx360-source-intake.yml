@@ -53,6 +53,15 @@ jobs:
           unzip -q "$archive" -d "$RUNNER_TEMP/icx360-extracted"
           echo "Reconstructed archive passed ZIP integrity validation."
 
+      - name: Inspect reconstructed archive contents
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "Top-level ZIP entries:"
+          unzip -Z1 "$RUNNER_TEMP/indie-cross-build.zip" | head -120
+          echo "Extracted files:"
+          find "$RUNNER_TEMP/icx360-extracted" -maxdepth 3 -type f -printf '%p (%s bytes)\\n' | head -120
+
       - name: Locate and verify the original game assets
         shell: bash
         run: |
