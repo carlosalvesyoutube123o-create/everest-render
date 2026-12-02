@@ -160,14 +160,37 @@ static void draw_gameplay(uint32_t width, uint32_t height)
         x = start_x + note->lane * (lane_width + gap) + note_inset;
         y = receptor_y - (float)delta * pixels_per_ms;
         sustain_height = (float)note->sustain_ms * pixels_per_ms;
-        if (sustain_height > 0.0f)
-            draw_rect(x + note_width * 0.34f, y - sustain_height,
-                      note_width * 0.32f, sustain_height,
-                      colors[note->lane][0], colors[note->lane][1],
-                      colors[note->lane][2], 0.62f);
-        draw_rect(x, y - 11.0f, note_width, 22.0f,
-                  colors[note->lane][0], colors[note->lane][1],
-                  colors[note->lane][2], 1.0f);
+        {
+            float nr = colors[note->lane][0];
+            float ng = colors[note->lane][1];
+            float nb = colors[note->lane][2];
+            float marker = 0.0f;
+
+            /* Keep the source chart ownership visible: opponent and
+               third-character notes are not player inputs, but they must
+               remain distinguishable during their timing window. */
+            if (note->owner == ICX360_NOTE_OWNER_OPPONENT) {
+                nr = 1.0f; ng = 0.28f; nb = 0.24f;
+            } else if (note->owner == ICX360_NOTE_OWNER_PLAYER3) {
+                nr = 0.78f; ng = 0.42f; nb = 1.0f;
+            }
+
+            /* The original Indie Cross note IDs are preserved by the chart
+               importer. A narrow top marker communicates the special type
+               without pretending its gameplay effect is implemented yet. */
+            if (note->source_note_type != ICX360_SOURCE_NOTE_STANDARD)
+                marker = 4.0f + (float)(note->source_note_type % 3u) * 2.0f;
+
+            if (sustain_height > 0.0f)
+                draw_rect(x + note_width * 0.34f, y - sustain_height,
+                          note_width * 0.32f, sustain_height,
+                          nr, ng, nb, 0.62f);
+            draw_rect(x, y - 11.0f, note_width, 22.0f,
+                      nr, ng, nb, 1.0f);
+            if (marker > 0.0f)
+                draw_rect(x, y - 11.0f, note_width, marker,
+                          1.0f, 1.0f, 1.0f, 0.95f);
+        }
     }
 }
 
