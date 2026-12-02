@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import struct
 from pathlib import Path
 
@@ -84,6 +85,29 @@ def validate_package(root: Path, require_xex: bool = True) -> dict[str, int]:
             elif not (root / "libraries" / "songs" / "assets" / "songs" / vocals_path).is_file():
                 errors.append(f"missing vocals referenced by catalog: {vocals}")
 
+    atlas_references_checked = 0
+    image_path_pattern = re.compile(r"""\\bimagePath\\s*=\\s*(['"])(.*?)\\1""", re.IGNORECASE)
+    for xml_path in root.rglob("*.xml"):
+        try:
+            xml_text = xml_path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+        match = image_path_pattern.search(xml_text)
+        if match is None:
+            continue
+        atlas_references_checked += 1
+        relative_image = Path(match.group(2).replace("\\\\", "/"))
+        image_target = (xml_path.parent / relative_image).resolve()
+        try:
+            image_target.relative_to(root)
+        except ValueError:
+            errors.append(f"atlas image path escapes game root: {xml_path.relative_to(root)}")
+            continue
+        if not image_target.is_file():
+            errors.append(
+                f"missing atlas image referenced by {xml_path.relative_to(root)}: {relative_image}"
+            )
+
     checked_textures = 0
     for entry in manifest.get("files", []):
         relative = Path(str(entry.get("path", "")))
@@ -119,6 +143,7 @@ def validate_package(root: Path, require_xex: bool = True) -> dict[str, int]:
         "manifest_files_checked": checked_files,
         "catalog_entries": len(rows),
         "textures_checked": checked_textures,
+        "atlas_references_checked": atlas_references_checked,
         "missing_files": missing_files,
     }
 
