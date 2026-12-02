@@ -1,8 +1,8 @@
 # Third-party notices
 
-## xsdk triangle sample
+## xsdk cube sample
 
-The Xbox 360 graphics probe in `src/main.c` is adapted from the `samples/triangle` example in [xenosworks/xsdk](https://github.com/xenosworks/xsdk), used under the MIT License.
+The Xbox 360 graphics probe in `src/main.c` is adapted from the `samples/cube` example in [xenosworks/xsdk](https://github.com/xenosworks/xsdk), used under the MIT License. The earlier triangle probe was replaced by this cube milestone.
 
 Copyright (c) 2026 Mena
 
