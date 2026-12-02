@@ -180,5 +180,6 @@ jobs:
           path: |
             ${{ runner.temp }}/indie-cross-xbox360-assets.zip
             ${{ runner.temp }}/icx360-source-report.md
+            ${{ runner.temp }}/icx360-complete-source-inventory.json
           if-no-files-found: error
           retention-days: 14
