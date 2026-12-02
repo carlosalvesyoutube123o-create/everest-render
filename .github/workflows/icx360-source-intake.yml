@@ -1,0 +1,134 @@
+name: Indie Cross original asset intake
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - indie-cross-prep
+    paths:
+      - '.github/workflows/icx360-source-intake.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  intake-and-validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Checkout isolated Xbox 360 port
+        uses: actions/checkout@v4
+
+      - name: Download all 36 original archive parts
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/icx360-parts"
+          base="https://raw.githubusercontent.com/carlosalvesyoutube123o-create/Download/main"
+          for n in $(seq 1 36); do
+            part="$(printf '%03d' "$n")"
+            file="indie-cross-build.zip.t0.$part"
+            curl --fail --location --retry 4 --retry-delay 2 \
+              "$base/$file" -o "$RUNNER_TEMP/icx360-parts/$file"
+            actual="$(stat -c '%s' "$RUNNER_TEMP/icx360-parts/$file")"
+            if [ "$n" -lt 36 ]; then expected=25165824; else expected=13475431; fi
+            if [ "$actual" -ne "$expected" ]; then
+              echo "Wrong size for $file: expected $expected, got $actual" >&2
+              exit 1
+            fi
+            echo "Verified part $part ($actual bytes)"
+          done
+
+      - name: Reconstruct and validate original ZIP
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/indie-cross-build.zip"
+          cat "$RUNNER_TEMP"/icx360-parts/indie-cross-build.zip.t0.* > "$archive"
+          expected=894279271
+          actual="$(stat -c '%s' "$archive")"
+          test "$actual" -eq "$expected"
+          unzip -tq "$archive"
+          mkdir -p "$RUNNER_TEMP/icx360-extracted"
+          unzip -q "$archive" -d "$RUNNER_TEMP/icx360-extracted"
+          echo "Reconstructed archive passed ZIP integrity validation."
+
+      - name: Locate and verify the original game assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          asset_dir=""
+          while IFS= read -r -d '' candidate; do
+            if [ -d "$candidate/preload/data" ] && \
+               [ -d "$candidate/songs" ] && [ -d "$candidate/cup" ] && \
+               [ -d "$candidate/sans" ] && [ -d "$candidate/bendy" ]; then
+              asset_dir="$candidate"
+              break
+            fi
+          done < <(find "$RUNNER_TEMP/icx360-extracted" -type d -name assets -print0)
+          if [ -z "$asset_dir" ]; then
+            echo "Could not locate the expected Indie Cross assets tree." >&2
+            find "$RUNNER_TEMP/icx360-extracted" -maxdepth 4 -type d | head -200
+            exit 1
+          fi
+          echo "$asset_dir" > "$RUNNER_TEMP/icx360-assets-source.txt"
+          echo "Original assets directory: $asset_dir"
+          for song in bad-time bad-to-the-bone bonedoggle burning-in-hell despair \
+            devils-gambit final-stretch freaky-machine imminent-demise knockout \
+            last-reel nightmare-run ritual sansational satanic-funkin snake-eyes \
+            technicolor-tussle terrible-sin whoopee; do
+            test -s "$asset_dir/preload/data/$song/$song-hard.json"
+            test -s "$asset_dir/songs/$song/Inst.ogg"
+            test -s "$asset_dir/songs/$song/Voices.ogg"
+          done
+          echo "All 19 expected hard charts, instrumentals and vocal tracks were found."
+
+      - name: Convert and stage assets for the Xbox 360 runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          asset_dir="$(cat "$RUNNER_TEMP/icx360-assets-source.txt")"
+          staged="$RUNNER_TEMP/icx360-assets-staged"
+          python3 ports/indie-cross-xbox360/tools/pack_assets.py "$asset_dir" "$staged"
+          python3 - "$asset_dir" "$staged" "$RUNNER_TEMP/icx360-source-report.md" <<'PY'
+          import json, sys
+          from pathlib import Path
+          source, staged, report = map(Path, sys.argv[1:])
+          songs = sorted(p.name for p in (source / "songs").iterdir() if p.is_dir())
+          charts = sorted(p.name for p in (source / "preload" / "data").iterdir() if p.is_dir())
+          manifest = json.loads((staged / "icx360-assets-manifest.json").read_text())
+          lines = [
+              "# Indie Cross source intake report",
+              "",
+              f"- Source assets: `{source}`",
+              f"- Asset files staged: {manifest['summary']['files_copied'] + manifest['summary']['png_converted']}",
+              f"- PNG textures converted: {manifest['summary']['png_converted']}",
+              f"- Atlas XML references updated: {manifest['summary']['xml_references_rewritten']}",
+              f"- Staged bytes: {manifest['summary']['total_bytes']}",
+              f"- Song folders: {len(songs)}",
+              f"- Chart folders: {len(charts)}",
+              "",
+              "## Song folders",
+              *[f"- {name}" for name in songs],
+              "",
+              "## Validation",
+              "- All 36 archive part sizes matched the expected values.",
+              "- Reconstructed ZIP passed `unzip -tq`.",
+              "- All 19 expected hard charts, instrumentals and vocal tracks were found.",
+              "- PNG files were converted to ICXR; XML atlas image references were rewritten.",
+              "",
+              "This report validates source intake and asset staging only. It does not claim that all game mechanics have been ported or tested on Xbox 360."
+          ]
+          report.write_text("\n".join(lines) + "\n", encoding="utf-8")
+          PY
+          (cd "$staged" && zip -qr "$RUNNER_TEMP/indie-cross-xbox360-assets.zip" .)
+
+      - name: Upload validated staged asset pack and report
+        uses: actions/upload-artifact@v4
+        with:
+          name: indie-cross-xbox360-source-assets
+          path: |
+            ${{ runner.temp }}/indie-cross-xbox360-assets.zip
+            ${{ runner.temp }}/icx360-source-report.md
+          if-no-files-found: error
+          retention-days: 14
