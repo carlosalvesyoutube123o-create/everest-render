@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import posixpath
 import re
 import shutil
 import struct
@@ -91,7 +92,8 @@ def _scaled_icxr(path: Path) -> tuple[float, float, bool]:
     return 1.0, 1.0, False
 
 
-def converted_atlas_xml(data: bytes, scale_x: float = 1.0, scale_y: float = 1.0) -> bytes:
+def converted_atlas_xml(data: bytes, scale_x: float = 1.0, scale_y: float = 1.0,
+                        image_path_override: str | None = None) -> bytes:
     text = data.decode("utf-8")
 
     def scale_tag(match: re.Match[str]) -> str:
@@ -112,9 +114,10 @@ def converted_atlas_xml(data: bytes, scale_x: float = 1.0, scale_y: float = 1.0)
 
     def replace_image_path(match: re.Match[str]) -> str:
         prefix, quote, value, _ = match.groups()
-        image_path = Path(value)
+        image_path = Path(image_path_override) if image_path_override is not None else Path(value)
         if image_path.suffix.lower() == ".png":
-            value = image_path.with_suffix(".icxrgba").as_posix()
+            image_path = image_path.with_suffix(".icxrgba")
+        value = image_path.as_posix()
         return prefix + quote + value + quote
 
     return IMAGE_PATH.sub(replace_image_path, text).encode("utf-8")
@@ -135,22 +138,51 @@ def mapped_destination(relative: Path) -> Path | None:
     return Path("assets") / relative
 
 
-def _atlas_image_scale(xml_path: Path, data: bytes, source: Path,
-                       scales: dict[str, tuple[float, float]]) -> tuple[float, float]:
+def _normalize_image_name(value: str) -> str:
+    return re.sub(r"[^a-z0-9]", "", value.lower())
+
+
+def _atlas_image_details(
+    xml_path: Path,
+    data: bytes,
+    source: Path,
+    scales: dict[str, tuple[float, float]],
+) -> tuple[float, float, str | None]:
     try:
         text = data.decode("utf-8")
     except UnicodeDecodeError:
-        return 1.0, 1.0
+        return 1.0, 1.0, None
     match = IMAGE_PATH.search(text)
     if match is None:
-        return 1.0, 1.0
+        return 1.0, 1.0, None
+
     image_path = Path(match.group(3).replace("\\", "/"))
     candidate = (xml_path.parent / image_path).resolve()
+    override = None
+    if not candidate.is_file():
+        search_dir = (xml_path.parent / image_path.parent).resolve()
+        if not search_dir.is_dir():
+            return 1.0, 1.0, None
+        wanted = _normalize_image_name(image_path.stem)
+        matches = [
+            item for item in search_dir.iterdir()
+            if item.is_file()
+            and item.suffix.lower() in {".png", ".icxrgba"}
+            and _normalize_image_name(item.stem) == wanted
+        ]
+        if not matches:
+            return 1.0, 1.0, None
+        preferred = ".png" if image_path.suffix.lower() == ".png" else ".icxrgba"
+        matches.sort(key=lambda item: (item.suffix.lower() != preferred, item.name.lower()))
+        candidate = matches[0]
+        override = posixpath.relpath(candidate.as_posix(), xml_path.parent.as_posix())
+
     try:
         relative = candidate.relative_to(source).as_posix()
     except ValueError:
-        return 1.0, 1.0
-    return scales.get(relative, (1.0, 1.0))
+        return 1.0, 1.0, None
+    scale_x, scale_y = scales.get(relative, (1.0, 1.0))
+    return scale_x, scale_y, override
 
 
 def pack_assets(source: Path, destination: Path) -> dict[str, int]:
@@ -164,7 +196,7 @@ def pack_assets(source: Path, destination: Path) -> dict[str, int]:
     destination.mkdir(parents=True, exist_ok=True)
     files = [path for path in sorted(source.rglob("*"))
              if path.is_file() and not path.is_symlink()]
-    copied = converted = resized = xml_rewritten = skipped = total_bytes = 0
+    copied = converted = resized = xml_rewritten = image_references_repaired = skipped = total_bytes = 0
     manifest: list[dict[str, object]] = []
     scales: dict[str, tuple[float, float]] = {}
     image_paths = [p for p in files if p.suffix.lower() in {".png", ".icxrgba"}]
@@ -225,9 +257,15 @@ def pack_assets(source: Path, destination: Path) -> dict[str, int]:
 
         if path.suffix.lower() == ".xml":
             original = path.read_bytes()
-            scale_x, scale_y = _atlas_image_scale(path, original, source, scales)
-            payload = converted_atlas_xml(original, scale_x, scale_y)
+            scale_x, scale_y, image_path_override = _atlas_image_details(
+                path, original, source, scales
+            )
+            payload = converted_atlas_xml(
+                original, scale_x, scale_y, image_path_override
+            )
             target.write_bytes(payload)
+            if image_path_override is not None:
+                image_references_repaired += 1
             if payload != original:
                 xml_rewritten += 1
         else:
@@ -241,12 +279,14 @@ def pack_assets(source: Path, destination: Path) -> dict[str, int]:
             "bytes": size,
             "converted_from_png": False,
             "resized": False,
+            "image_reference_repaired": image_path_override is not None if path.suffix.lower() == ".xml" else False,
         })
 
     summary = {
         "files_copied": copied,
         "png_converted": converted,
         "textures_resized": resized,
+        "image_references_repaired": image_references_repaired,
         "xml_references_rewritten": xml_rewritten,
         "files_skipped": skipped,
         "total_bytes": total_bytes,
