@@ -308,6 +308,8 @@ int main(void)
             if (player_character.animation.finished)
                 (void)icx360_character_set_animation(
                     &player_character, ICX360_CHARACTER_ANIMATION, 100, 1);
+            if (song.rhythm.hit_serial == 0)
+                last_character_hit_serial = 0;
             if (song.rhythm.hit_serial != 0 &&
                 song.rhythm.hit_serial != last_character_hit_serial) {
                 static const char *sing_prefixes[4] = {
@@ -322,7 +324,11 @@ int main(void)
                     const char *prefix = song.rhythm.last_hit_kind == ICX360_NOTE_ALT_ANIMATION
                         ? alt_prefixes[lane] : sing_prefixes[lane];
                     if (!icx360_character_set_animation(
-                            &player_character, prefix, 100, 0))
+                            &player_character, prefix, 100, 0) &&
+                        (song.rhythm.last_hit_kind == ICX360_NOTE_ALT_ANIMATION
+                            ? !icx360_character_set_animation(
+                                &player_character, sing_prefixes[lane], 100, 0)
+                            : 1))
                         (void)icx360_character_set_animation(
                             &player_character, ICX360_CHARACTER_ANIMATION, 100, 1);
                 }
