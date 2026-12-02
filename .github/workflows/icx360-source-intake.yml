@@ -139,6 +139,19 @@ jobs:
           asset_dir="$(cat "$RUNNER_TEMP/icx360-assets-source.txt")"
           python3 ports/indie-cross-xbox360/tools/audit_source_content.py "$asset_dir" "$RUNNER_TEMP/icx360-complete-source-inventory.json"
 
+      - name: Reclaim temporary archive space without touching source assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The nested game assets live in icx360-inner; only disposable outer
+          # archive parts and the outer extraction are removed here.
+          rm -rf "$RUNNER_TEMP/icx360-parts"
+          rm -f "$RUNNER_TEMP/indie-cross-build.zip"
+          rm -rf "$RUNNER_TEMP/icx360-extracted"
+          python3 -m pip cache purge || true
+          df -h "$RUNNER_TEMP"
+          test -d "$RUNNER_TEMP/icx360-inner"
+
       - name: Install fast PNG decoder
         shell: bash
         run: |
