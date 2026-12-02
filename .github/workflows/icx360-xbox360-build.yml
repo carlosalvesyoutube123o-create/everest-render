@@ -1,13 +1,17 @@
-name: Indie Cross Xbox 360 XEX build
+name: Indie Cross Xbox 360 FINAL XEX build
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - indie-cross-xbox360-port
+    inputs:
+      confirm_final_release:
+        description: "Confirm that source assets, gameplay, menus, and release checks are complete"
+        required: true
+        type: boolean
+        default: false
 
 jobs:
   xbox360-xex:
+    if: ${{ inputs.confirm_final_release == true }}
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     steps:
@@ -59,10 +63,10 @@ jobs:
       - name: Compile Xbox 360 XEX
         run: cmake --build build/icx360 --parallel
 
-      - name: Upload XEX artifact
+      - name: Upload final XEX artifact
         uses: actions/upload-artifact@v4
         with:
-          name: indie-cross-xbox360-xex
+          name: indie-cross-xbox360-final-xex
           path: build/icx360/indie_cross_xbox360.xex
           if-no-files-found: error
           retention-days: 14
