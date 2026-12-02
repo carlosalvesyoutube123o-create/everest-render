@@ -13,7 +13,7 @@
 #include <stdint.h>
 #include <string.h>
 
-#include "cube_shaders.h"
+#include "minecraft_port_probe_shaders.h"
 #include "xsdk/gpu.h"
 #include "xsdk/kernel.h"
 #include "xsdk/log.h"
