@@ -47,6 +47,7 @@ int icx360_rhythm_init(
     game->hit_serial = 0;
     game->last_hit_lane = 0;
     game->last_hit_kind = ICX360_NOTE_NORMAL;
+    game->last_hit_source_type = 0;
     return 1;
 }
 
@@ -94,6 +95,7 @@ static void register_hit(ICX360_Rhythm *game, ICX360_Note *note, uint32_t delta)
     }
     game->last_hit_lane = note->lane;
     game->last_hit_kind = note->kind;
+    game->last_hit_source_type = note->source_note_type;
     ++game->hit_serial;
 }
 
