@@ -2,6 +2,9 @@ name: Indie Cross Xbox 360 XEX build
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - indie-cross-xbox360-port
 
 jobs:
   xbox360-xex:
