@@ -270,18 +270,20 @@ static void test_original_chart_import(void)
     size_t count = 0;
 
     assert(icx360_chart_parse(json, sizeof(json) - 1, 8, notes, 8, &count, &info));
-    assert(count == 6);
+    assert(count == 8);
     assert(info.section_count == 2 && info.initial_bpm == 150.0f);
     assert(info.data_jump == 8);
     assert(notes[0].time_ms == 1000 && notes[0].lane == 0);
     assert(notes[1].time_ms == 1200 && notes[1].lane == 3);
-    assert(notes[2].time_ms == 1500 && notes[2].lane == 1);
-    assert(notes[2].kind == ICX360_NOTE_HURT);
-    assert(notes[3].time_ms == 1600 && notes[3].lane == 0);
-    assert(notes[3].source_note_type == 1); /* blue bone */
-    assert(notes[4].time_ms == 1700 && notes[4].lane == 3);
-    assert(notes[5].time_ms == 1800 && notes[5].lane == 0);
-    assert(notes[1].sustain_ms == 250 && notes[5].sustain_ms == 100);
+    assert(notes[2].time_ms == 1400 && notes[2].owner == ICX360_NOTE_OWNER_OPPONENT);
+    assert(notes[3].time_ms == 1500 && notes[3].lane == 1);
+    assert(notes[3].kind == ICX360_NOTE_HURT);
+    assert(notes[4].time_ms == 1600 && notes[4].lane == 0);
+    assert(notes[4].source_note_type == 1); /* blue bone */
+    assert(notes[5].time_ms == 1700 && notes[5].lane == 3);
+    assert(notes[6].time_ms == 1800 && notes[6].lane == 0);
+    assert(notes[7].time_ms == 1900 && notes[7].owner == ICX360_NOTE_OWNER_OPPONENT);
+    assert(notes[1].sustain_ms == 250 && notes[6].sustain_ms == 100);
 }
 
 
@@ -301,12 +303,17 @@ static void test_bonedoggle_chart_encoding(void)
 
     assert(icx360_chart_parse(json, sizeof(json) - 1, 12, notes, 8, &count, &info));
     assert(info.data_jump == 12);
-    assert(count == 3);
+    assert(count == 7);
     assert(notes[0].time_ms == 1000 && notes[0].lane == 0);
-    assert(notes[0].source_note_type == 0);
+    assert(notes[0].owner == ICX360_NOTE_OWNER_PLAYER);
     assert(notes[1].time_ms == 1100 && notes[1].lane == 0);
     assert(notes[1].source_note_type == 1);
-    assert(notes[2].time_ms == 1400 && notes[2].lane == 0);
+    assert(notes[2].time_ms == 1200 && notes[2].owner == ICX360_NOTE_OWNER_OPPONENT);
+    assert(notes[3].time_ms == 1300 && notes[3].owner == ICX360_NOTE_OWNER_PLAYER3);
+    assert(notes[4].time_ms == 1400 && notes[4].lane == 0);
+    assert(notes[4].owner == ICX360_NOTE_OWNER_PLAYER);
+    assert(notes[5].time_ms == 1500 && notes[5].owner == ICX360_NOTE_OWNER_PLAYER3);
+    assert(notes[6].time_ms == 1600 && notes[6].owner == ICX360_NOTE_OWNER_OPPONENT);
     assert(notes[2].source_note_type == 0);
 }
 
@@ -353,6 +360,27 @@ static void test_all_indie_cross_source_note_ids(void)
         assert(notes[i].lane == 0);
         assert(notes[i].source_note_type == i);
     }
+}
+
+static void test_nonplayer_notes_do_not_score(void)
+{
+    ICX360_Note notes[] = {
+        { .time_ms = 100, .lane = 0, .owner = ICX360_NOTE_OWNER_OPPONENT },
+        { .time_ms = 200, .lane = 1, .owner = ICX360_NOTE_OWNER_PLAYER3 },
+        { .time_ms = 300, .lane = 2, .owner = ICX360_NOTE_OWNER_PLAYER }
+    };
+    ICX360_Rhythm game;
+    const uint8_t no_press[4] = {0,0,0,0};
+
+    assert(icx360_rhythm_init(&game, notes, 3));
+    assert(icx360_rhythm_remaining(&game) == 1);
+    icx360_rhythm_update(&game, 100, no_press);
+    assert(notes[0].state == ICX360_NOTE_HIT);
+    assert(notes[1].state == ICX360_NOTE_PENDING);
+    assert(game.misses == 0 && icx360_rhythm_remaining(&game) == 1);
+    icx360_rhythm_update(&game, 100, no_press);
+    assert(notes[1].state == ICX360_NOTE_HIT);
+    assert(game.misses == 0 && icx360_rhythm_remaining(&game) == 1);
 }
 
 static void test_hurt_note_penalty(void)
@@ -580,6 +608,7 @@ int main(void)
     test_original_chart_import();
     test_bonedoggle_chart_encoding();
     test_all_indie_cross_source_note_ids();
+    test_nonplayer_notes_do_not_score();
     test_hurt_note_penalty();
     test_special_note_animation_events();
     test_health_game_over();
