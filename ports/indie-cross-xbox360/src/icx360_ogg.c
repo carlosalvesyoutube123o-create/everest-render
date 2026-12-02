@@ -1,6 +1,6 @@
 #include "icx360_ogg.h"
 
-#include "stb_vorbis.h"
+#include "../third_party/stb_vorbis.c"
 
 #include <stdlib.h>
 #include <string.h>
