@@ -211,6 +211,8 @@ static void test_rhythm_judgement(void)
     pressed[0] = 0;
     icx360_rhythm_update(&game, 336, pressed);
     assert(game.misses == 1 && game.combo == 0);
+    assert(game.miss_serial == 1 && game.last_miss_lane == 1);
+    assert(game.last_miss_kind == ICX360_NOTE_NORMAL);
     assert(game.score == 340 && game.health_milli == 420);
 
     icx360_rhythm_pause(&game, 1);
@@ -232,6 +234,7 @@ static void test_rhythm_judgement(void)
     assert(game.accuracy_milli == 1000 && game.health_milli == 500);
     assert(game.hit_serial == 0);
     assert(game.last_hit_lane == 0);
+    assert(game.miss_serial == 0 && game.last_miss_lane == 0);
     assert(game.last_hit_kind == ICX360_NOTE_NORMAL);
     assert(game.last_hit_source_type == ICX360_SOURCE_NOTE_STANDARD);
 }
@@ -441,6 +444,8 @@ static void test_hurt_note_penalty(void)
     assert(game.hits == 0 && game.misses == 1 && game.combo == 0);
     assert(game.health_milli == 300);
     assert(game.last_judgement == ICX360_JUDGE_MISS);
+    assert(game.miss_serial == 1 && game.last_miss_lane == 2);
+    assert(game.last_miss_kind == ICX360_NOTE_HURT);
     assert(game.hit_serial == 0); /* Hurt Notes are penalties, not character hits. */
 }
 
@@ -480,10 +485,12 @@ static void test_health_game_over(void)
     for (unsigned i=0; i<5; ++i)
         icx360_rhythm_update(&game, i==0 ? 236 : 200, no_press);
     assert(game.misses==5 && game.health_milli==0 && game.game_over);
+    assert(game.miss_serial == 5);
     icx360_rhythm_update(&game, 1000, no_press);
     assert(game.song_time_ms==1036);
     icx360_rhythm_reset(&game);
     assert(game.health_milli==500 && !game.game_over);
+    assert(game.miss_serial == 0);
 }
 
 static void test_session_flow(void)
