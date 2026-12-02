@@ -6,6 +6,7 @@
 #include "icx360_audio_xsdk.h"
 #include "icx360_input.h"
 #include "icx360_session.h"
+#include "icx360_texture.h"
 #include "icx360_sprite.h"
 #include "xsdk/gpu.h"
 #include "xsdk/kernel.h"
