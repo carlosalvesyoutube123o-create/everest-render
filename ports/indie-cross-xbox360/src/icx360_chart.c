@@ -175,6 +175,10 @@ int icx360_chart_parse(
     if (tokens == NULL) return 0;
     parser = (JsonParser){ json, json_size, 0, 0, tokens, SIZE_MAX };
     if (!parse_value(&parser, SIZE_MAX)) { free(tokens); return 0; }
+    /* A chart must be exactly one JSON document; reject valid prefixes with
+       trailing garbage instead of silently accepting a concatenated file. */
+    skip_space(&parser);
+    if (parser.pos != parser.length) { free(tokens); return 0; }
     root = 0;
     if (tokens[root].type != JT_OBJECT) { free(tokens); return 0; }
     song = object_get(json, tokens, parser.count, root, "song");
