@@ -260,7 +260,7 @@ int main(void)
         }
     }
 
-    if (ICX360_OPPONENT_XML[0] != '\0'' && ICX360_OPPONENT_TEXTURE[0] != '\0') {
+    if (ICX360_OPPONENT_XML[0] != '\0' && ICX360_OPPONENT_TEXTURE[0] != '\0') {
         if (icx360_character_load(&opponent_character, ICX360_CHARACTER_LIBRARY,
                 ICX360_OPPONENT_XML, ICX360_OPPONENT_TEXTURE,
                 ICX360_OPPONENT_ANIMATION, 790.0f, 260.0f, 1.0f)) {
@@ -388,7 +388,7 @@ int main(void)
             }
             const uint64_t elapsed = now >= last_character_time_ms
                 ? now - last_character_time_ms : 0;
-            if (elapsed > 0 && elapsed <= UINT32_MAX)
+            if (character_ready && elapsed > 0 && elapsed <= UINT32_MAX)
                 icx360_character_update(&player_character, (uint32_t)elapsed);
             last_character_time_ms = now;
             if (opponent_ready) {
@@ -401,12 +401,12 @@ int main(void)
                 if (player3_character.animation.finished)
                     (void)icx360_character_set_animation(&player3_character, ICX360_PLAYER3_ANIMATION, 100, 1);
             }
-            if (player_character.animation.finished)
+            if (character_ready && player_character.animation.finished)
                 (void)icx360_character_set_animation(
                     &player_character, ICX360_CHARACTER_ANIMATION, 100, 1);
-            if (song.rhythm.hit_serial == 0)
+            if (character_ready && song.rhythm.hit_serial == 0)
                 last_character_hit_serial = 0;
-            if (song.rhythm.hit_serial != 0 &&
+            if (character_ready && song.rhythm.hit_serial != 0 &&
                 song.rhythm.hit_serial != last_character_hit_serial) {
                 static const char *sing_prefixes[4] = {
                     "singLEFT", "singDOWN", "singUP", "singRIGHT"
