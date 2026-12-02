@@ -11,6 +11,7 @@ This roadmap separates a successful Xbox 360 toolchain test from an actual game 
 - [x] Identify native libraries and verify AArch64 ELF metadata.
 - [x] Record the engine's Android runtime dependencies.
 - [ ] Decode binary Android manifest and inspect DEX loading paths.
+- [x] Map observed Android native dependencies to Xbox-side replacement work (see `analysis/PORTING_BOUNDARIES.md`).
 - [ ] Inventory shaders, material binaries, audio banks, and world data formats.
 
 Exit criterion: a reproducible dependency and asset-format report.
