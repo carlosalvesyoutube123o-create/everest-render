@@ -1,16 +1,6 @@
 name: Indie Cross Xbox 360 XEX build
 
 on:
-  push:
-    branches:
-      - indie-cross-xbox360-port
-    paths:
-      - "ports/indie-cross-xbox360/**"
-      - ".github/workflows/icx360-xbox360-build.yml"
-  pull_request:
-    paths:
-      - "ports/indie-cross-xbox360/**"
-      - ".github/workflows/icx360-xbox360-build.yml"
   workflow_dispatch:
 
 jobs:
@@ -34,7 +24,7 @@ jobs:
         run: |
           cd "$HOME/xsdk"
           PREFIX="$HOME/xsdk-gcc" WORK="$HOME/xsdk-gcc-work" \
-            JOBS="$(nproc)" tools/toolchain/build.sh
+            JOBS="$(nproc)" bash tools/toolchain/build.sh
 
       - name: Build Xenos shader compiler
         run: |
