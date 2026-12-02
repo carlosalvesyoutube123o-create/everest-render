@@ -97,7 +97,14 @@ static void draw_rect(float x, float y, float width, float height,
         );
 }
 
-static void draw_hud_pixel(void *context, float x, float y, float w, float h,\n                            float r, float g, float b, float a)\n{\n    (void)context;\n    draw_rect(x, y, w, h, r, g, b, a);\n}\n\nstatic void draw_gameplay(uint32_t width, uint32_t height)
+static void draw_hud_pixel(void *context, float x, float y, float w, float h,
+                            float r, float g, float b, float a)
+{
+    (void)context;
+    draw_rect(x, y, w, h, r, g, b, a);
+}
+
+static void draw_gameplay(uint32_t width, uint32_t height)
 {
     const float lane_width = (float)LANE_WIDTH;
     const float gap = (float)LANE_GAP;
@@ -273,7 +280,9 @@ int main(void)
                 break;
             }
             xsdk_gpu_resolve(front_buffer, width, height, CLEAR_ARGB);
-            draw_gameplay(width, height);\n            if (song_ready && song.loaded)\n                icx360_hud_draw(&song.rhythm, width, draw_hud_pixel, NULL);
+            draw_gameplay(width, height);
+            if (song_ready && song.loaded)
+                icx360_hud_draw(&song.rhythm, width, draw_hud_pixel, NULL);
             if (character_ready)
                 icx360_character_draw(&player_character, &sprite_renderer);
             xsdk_present_end();
