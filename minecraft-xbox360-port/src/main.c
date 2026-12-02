@@ -1,17 +1,19 @@
 /*
- * Xbox 360 graphics bring-up test for the Minecraft port project.
- * Based on the public xsdk triangle sample; not Minecraft.
+ * Xbox 360 textured-cube graphics milestone for the Minecraft port project.
+ * Adapted from xenosworks/xsdk samples/cube under its MIT license.
+ * This is a graphics test, not Minecraft.
  */
 
-// triangle: GLSL shaders built by xsdk_add_shaders, vertices in GPU memory, a draw, a resolve and a present. The
-// triangle's corners are red, green and blue, and the colours move round a corner once a second. It runs until Back,
-// or until the title is left through the Guide's Xbox Home.
+// voxel-probe: an indexed, textured voxel with depth, its matrix set in the vertex shader's constants every frame. The left
+// stick turns it; it starts with its red face to the front. It runs until Back, or until the title is left through the
+// Guide's Xbox Home.
 
+#include <math.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include <string.h>
 
-#include "triangle_shaders.h"
+#include "voxel_shaders.h"
 #include "xsdk/gpu.h"
 #include "xsdk/kernel.h"
 #include "xsdk/log.h"
@@ -27,145 +29,281 @@ enum {
 	// The Guide's first opening held a frame up 2.7 s (docs/HARDWARE.md, "The Guide, milestone 37").
 	BEGIN_TIMEOUT_MS = 5000,
 	FENCE_TIMEOUT_MS = 1000,
-	TURN_FRAMES = 60,
 	CLEAR_ARGB = 0xFF202020,
-	CORNERS = 3,
-	// x and y, then red, green and blue: triangle.vert's a_position and a_color.
-	VERTEX_FLOATS = 5,
+	FACES = 6,
+	VERTICES = FACES * 4,
+	INDICES = FACES * 6,
+	// Position, colour, then texture coordinates: voxel.vert's a_position, a_color and a_uv.
+	VERTEX_FLOATS = 8,
 	STRIDE_BYTES = VERTEX_FLOATS * 4,
-	COLOR_OFFSET_BYTES = 8,
-	VERTICES_BYTES = CORNERS * STRIDE_BYTES,
+	COLOR_OFFSET_BYTES = 12,
+	UV_OFFSET_BYTES = 24,
+	VERTICES_BYTES = VERTICES * STRIDE_BYTES,
+	INDICES_BYTES = INDICES * 2,
+	TEXTURE_SIZE = 64,
+	CHECK_TEXELS = 8,
 	MAX_WIDTH = 1280,
 };
 
-// Where each corner sits, -1 to 1 from the left of the screen to the right and from its bottom to its top.
-static const float corner_places[CORNERS][2] = { { 0.0f, 0.75f }, { -0.75f, -0.75f }, { 0.75f, -0.75f } };
-static const float corner_colours[CORNERS][3] = { { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 } };
+// Sticks at rest read a little off centre, so smaller readings count as none.
+static const int32_t STICK_DEAD_ZONE = 8000;
+static const float TURN_PER_FRAME = 0.05f;
+static const float CAMERA_DISTANCE = 3.0f;
+static const float FIELD_OF_VIEW = 1.0f;
+static const float NEAR = 0.1f;
+static const float FAR = 10.0f;
 
-// The vertex shader's inputs, by location: 0 is a position, 1 a colour (xenos-toolchain/docs/xsc.md, "Interface
-// conventions").
-static const XsdkVertexElement layout[] = {
-	{ .usage = XSDK_USAGE_POSITION, .format = XSDK_VERTEX_FLOAT2, .offset_bytes = 0 },
-	{ .usage = XSDK_USAGE_COLOR, .format = XSDK_VERTEX_FLOAT3, .offset_bytes = COLOR_OFFSET_BYTES },
+// Each face's outward direction and the two directions across it, +x, -x, +y, -y, +z then -z, and its colour.
+static const float faces[FACES][3][3] = {
+	{ { 1, 0, 0 }, { 0, 0, -1 }, { 0, 1, 0 } },
+	{ { -1, 0, 0 }, { 0, 0, 1 }, { 0, 1, 0 } },
+	{ { 0, 1, 0 }, { 1, 0, 0 }, { 0, 0, -1 } },
+	{ { 0, -1, 0 }, { 1, 0, 0 }, { 0, 0, 1 } },
+	{ { 0, 0, 1 }, { 1, 0, 0 }, { 0, 1, 0 } },
+	{ { 0, 0, -1 }, { -1, 0, 0 }, { 0, 1, 0 } },
+};
+static const float face_colours[FACES][3] = {
+	{ 0, 1, 0 },
+	{ 1, 1, 0 },
+	{ 0, 1, 1 },
+	{ 1, 0, 1 },
+	{ 1, 0, 0 },
+	{ 0, 0, 1 },
 };
 
-static void check_frame(uint32_t address, uint32_t width, uint32_t height, uint32_t turn, const char *name);
+// The vertex shader's inputs, by location: 0 a position, 1 a colour, 2 the first texture coordinates
+// (xenos-toolchain/docs/xsc.md, "Interface conventions").
+static const XsdkVertexElement layout[] = {
+	{ .usage = XSDK_USAGE_POSITION, .format = XSDK_VERTEX_FLOAT3, .offset_bytes = 0 },
+	{ .usage = XSDK_USAGE_COLOR, .format = XSDK_VERTEX_FLOAT3, .offset_bytes = COLOR_OFFSET_BYTES },
+	{ .usage = XSDK_USAGE_TEXCOORD, .format = XSDK_VERTEX_FLOAT2, .offset_bytes = UV_OFFSET_BYTES },
+};
+
+// Column-major, a column after another, as GLSL reads a mat4 from constants (xenos-toolchain/docs/xsc.md,
+// "Interface conventions").
+typedef struct {
+	float m[16];
+} Matrix;
+
+typedef struct {
+	XsdkShader vertex;
+	XsdkShader pixel;
+	XsdkTexture texture;
+	XsdkSamplerState sampler;
+	XsdkDepthStencilState depth;
+	volatile uint32_t *vertices;
+	volatile uint32_t *indices;
+} Voxel;
+
+static void check_frame(uint32_t address, uint32_t width, uint32_t height);
 static void log_checks(void);
 
-// Corner i takes colour (i + turn) % 3.
-static void write_vertices(volatile uint32_t *vertices, uint32_t turn)
+// Writes words into GPU memory with volatile 32-bit stores (docs/PITFALLS.md), then drops the GPU's cached copy.
+static void write_gpu(volatile uint32_t *memory, const void *data, uint32_t size_bytes)
 {
-	float corners[CORNERS][VERTEX_FLOATS];
-	for (uint32_t i = 0; i < CORNERS; i++) {
-		const float *const colour = corner_colours[(i + turn) % CORNERS];
-		const float corner[VERTEX_FLOATS] = { corner_places[i][0], corner_places[i][1], colour[0], colour[1],
-			colour[2] };
-		memcpy(corners[i], corner, sizeof corner);
+	for (uint32_t i = 0; i < size_bytes / 4; i++) {
+		uint32_t word;
+		memcpy(&word, (const uint8_t *)data + i * 4, 4);
+		memory[i] = word;
 	}
-	uint32_t words[VERTICES_BYTES / 4];
-	memcpy(words, corners, sizeof corners);
-	// GPU memory takes volatile 32-bit stores (docs/PITFALLS.md).
-	for (uint32_t i = 0; i < VERTICES_BYTES / 4; i++)
-		vertices[i] = words[i];
-#ifdef SAMPLE_BREAK
-	// Broken on purpose: the GPU's vertex cache keeps the colours it read before.
-#else
-	// The GPU's caches may hold what the memory held before.
-	xsdk_gpu_invalidate(xsdk_gpu_address(vertices), VERTICES_BYTES);
-#endif
+	xsdk_gpu_invalidate(xsdk_gpu_address(memory), size_bytes);
 }
 
-static void draw(const XsdkShader *vertex, const XsdkShader *pixel, uint32_t vertices, uint32_t address, uint32_t width,
-	uint32_t height)
+// Four corners a face, with the texture across each; two triangles a face. Indices are big-endian, as the CPU is.
+static bool make_mesh(Voxel *voxel)
 {
+	float vertices[VERTICES][VERTEX_FLOATS];
+	uint16_t indices[INDICES];
+	for (uint32_t f = 0; f < FACES; f++) {
+		for (uint32_t c = 0; c < 4; c++) {
+			const float across = c & 1 ? 1.0f : -1.0f;
+			const float up = c & 2 ? 1.0f : -1.0f;
+			float *const v = vertices[f * 4 + c];
+			for (uint32_t axis = 0; axis < 3; axis++) {
+				v[axis] = 0.5f * (faces[f][0][axis] + across * faces[f][1][axis] + up * faces[f][2][axis]);
+				v[3 + axis] = face_colours[f][axis];
+			}
+			v[6] = c & 1 ? 1.0f : 0.0f;
+			v[7] = c & 2 ? 0.0f : 1.0f;
+		}
+		const uint16_t base = (uint16_t)(f * 4);
+		const uint16_t quad[6] = { base, base + 1, base + 2, base + 2, base + 1, base + 3 };
+		memcpy(&indices[f * 6], quad, sizeof quad);
+	}
+	cube->vertices = xsdk_gpu_alloc(VERTICES_BYTES);
+	cube->indices = xsdk_gpu_alloc(INDICES_BYTES);
+	if (!cube->vertices || !cube->indices) {
+		xsdk_log_write("voxel-probe: xsdk_gpu_alloc failed");
+		return false;
+	}
+	write_gpu(cube->vertices, vertices, VERTICES_BYTES);
+	write_gpu(cube->indices, indices, INDICES_BYTES);
+	return true;
+}
+
+// White and grey checks, 0xAARRGGBB as the CPU holds them.
+static bool make_texture(Voxel *voxel)
+{
+	const NTSTATUS status =
+		xsdk_texture_create(&cube->texture, XSDK_FORMAT_A8R8G8B8, TEXTURE_SIZE, TEXTURE_SIZE, 1, true);
+	if (!NT_SUCCESS(status)) {
+		xsdk_log_write("voxel-probe: xsdk_texture_create failed: 0x%08X", (unsigned)status);
+		return false;
+	}
+	static uint32_t texels[TEXTURE_SIZE][TEXTURE_SIZE];
+	for (uint32_t y = 0; y < TEXTURE_SIZE; y++)
+		for (uint32_t x = 0; x < TEXTURE_SIZE; x++)
+			texels[y][x] = (x / CHECK_TEXELS + y / CHECK_TEXELS) % 2 ? 0xFF808080 : 0xFFFFFFFF;
+	xsdk_texture_upload(&cube->texture, 0, texels, sizeof texels[0]);
+	xsdk_gpu_invalidate(cube->texture.address, cube->texture.size_bytes);
+	const XsdkSampler sampler = { .mag_filter = XSDK_FILTER_LINEAR,
+		.min_filter = XSDK_FILTER_LINEAR,
+		.mip_filter = XSDK_FILTER_POINT,
+		.address_u = XSDK_ADDRESS_WRAP,
+		.address_v = XSDK_ADDRESS_WRAP };
+	xsdk_texture_sampler_state(&cube->sampler, &sampler);
+	return true;
+}
+
+static bool make_cube(Voxel *voxel)
+{
+	NTSTATUS status = xsdk_shader_load(&cube->vertex, voxel_vert.container, voxel_vert.container_bytes);
+	if (NT_SUCCESS(status))
+		status = xsdk_shader_load(&cube->pixel, voxel_frag.container, voxel_frag.container_bytes);
+	if (NT_SUCCESS(status))
+		status = xsdk_shader_set_vertex_layout(
+			&cube->vertex, layout, sizeof layout / sizeof layout[0], (const uint32_t[]){ STRIDE_BYTES });
+	if (!NT_SUCCESS(status)) {
+		xsdk_log_write("voxel-probe: loading the shaders failed: 0x%08X", (unsigned)status);
+		return false;
+	}
+	const XsdkDepthStencil depth = {
+#ifdef SAMPLE_BREAK
+		// Broken on purpose: no depth test, so the faces drawn last show through those in front.
+		.depth_test = false,
+#else
+		.depth_test = true,
+#endif
+		.depth_write = true,
+		.depth_compare = XSDK_COMPARE_LESS_EQUAL,
+	};
+	xsdk_gpu_depth_stencil_state(&cube->depth, &depth);
+	return make_mesh(voxel) && make_texture(voxel);
+}
+
+static Matrix multiply(const Matrix *a, const Matrix *b)
+{
+	Matrix product;
+	for (uint32_t column = 0; column < 4; column++) {
+		for (uint32_t row = 0; row < 4; row++) {
+			float sum = 0.0f;
+			for (uint32_t k = 0; k < 4; k++)
+				sum += a->m[k * 4 + row] * b->m[column * 4 + k];
+			product.m[column * 4 + row] = sum;
+		}
+	}
+	return product;
+}
+
+// The voxel turned by yaw about y and pitch about x, moved away from the eye, then in perspective: depth from 0 at NEAR
+// to 1 at FAR, and y up, as Xenos takes clip space.
+static Matrix voxel_matrix(float yaw, float pitch, float aspect)
+{
+	const float f = 1.0f / tanf(FIELD_OF_VIEW / 2.0f);
+	const float fx = f / aspect;
+	const float fz = FAR / (NEAR - FAR);
+	const Matrix perspective = { { fx, 0, 0, 0, 0, f, 0, 0, 0, 0, fz, -1, 0, 0, NEAR * fz, 0 } };
+	const Matrix away = { { 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, -CAMERA_DISTANCE, 1 } };
+	const float cp = cosf(pitch);
+	const float sp = sinf(pitch);
+	const Matrix turn_x = { { 1, 0, 0, 0, 0, cp, sp, 0, 0, -sp, cp, 0, 0, 0, 0, 1 } };
+	const float cy = cosf(yaw);
+	const float sy = sinf(yaw);
+	const Matrix turn_y = { { cy, 0, -sy, 0, 0, 1, 0, 0, sy, 0, cy, 0, 0, 0, 0, 1 } };
+	const Matrix turned = multiply(&turn_x, &turn_y);
+	const Matrix placed = multiply(&away, &turned);
+	return multiply(&perspective, &placed);
+}
+
+static float stick(int16_t value)
+{
+	return value > STICK_DEAD_ZONE || value < -STICK_DEAD_ZONE ? value / 32768.0f : 0.0f;
+}
+
+static void draw(const Voxel *voxel, const Matrix *matrix, uint32_t address, uint32_t width, uint32_t height)
+{
+	// A resolve leaves no target, depth test, shaders or texture slot 0 behind, so each frame sets them again.
 	xsdk_gpu_set_target(width, height);
-	xsdk_gpu_set_shaders(vertex, pixel);
-	xsdk_built_shader_set_literals(&triangle_vert);
-	xsdk_built_shader_set_literals(&triangle_frag);
-	xsdk_gpu_set_vertices(0, vertices, VERTICES_BYTES);
-	xsdk_gpu_draw(XSDK_PRIMITIVE_TRIANGLE_LIST, CORNERS);
-	// Copies the frame into the front buffer, then clears eDRAM for the next one.
+	xsdk_gpu_set_depth_stencil(&cube->depth);
+	xsdk_gpu_set_shaders(&cube->vertex, &cube->pixel);
+	xsdk_built_shader_set_literals(&voxel_vert);
+	xsdk_built_shader_set_literals(&voxel_frag);
+	xsdk_gpu_set_vertex_constants(CUBE_VERT_PUSH, matrix->m, CUBE_VERT_PUSH_REGISTERS);
+	xsdk_gpu_set_texture(CUBE_FRAG_SAMPLER_0_0, &cube->texture, &cube->sampler);
+	xsdk_gpu_set_vertices(0, xsdk_gpu_address(cube->vertices), VERTICES_BYTES);
+	xsdk_gpu_draw_indexed(XSDK_PRIMITIVE_TRIANGLE_LIST, xsdk_gpu_address(cube->indices), INDICES, false);
+	// Copies the frame into the front buffer, then clears eDRAM's colour to CLEAR_ARGB and its depth to far.
 	xsdk_gpu_resolve(address, width, height, CLEAR_ARGB);
 }
 
-static void run(
-	const XsdkShader *vertex, const XsdkShader *pixel, volatile uint32_t *vertices, uint32_t width, uint32_t height)
+static void run(const Voxel *voxel, uint32_t width, uint32_t height)
 {
-	uint32_t turn = 0;
-	write_vertices(vertices, turn);
+	float yaw = 0.0f;
+	float pitch = 0.0f;
 	for (uint32_t frame = 0;; frame++) {
 		INPUT_STATE input = { 0 };
 		if (XamInputGetState(0, 0, &input) == ERROR_SUCCESS && input.gamepad.buttons & INPUT_GAMEPAD_BACK)
 			break;
-		if (frame % TURN_FRAMES == 0 && frame > 0) {
-			// The GPU mustn't read the vertices while they change: wait until it has drawn every frame queued.
-			const NTSTATUS status = xsdk_gpu_wait(xsdk_gpu_fence(), FENCE_TIMEOUT_MS);
-			if (!NT_SUCCESS(status))
-				xsdk_log_write("triangle: xsdk_gpu_wait failed: 0x%08X", (unsigned)status);
-			write_vertices(vertices, ++turn);
-		}
+		yaw += TURN_PER_FRAME * stick(input.gamepad.thumb_lx);
+		pitch -= TURN_PER_FRAME * stick(input.gamepad.thumb_ly);
 		uint32_t address;
 		const NTSTATUS status = xsdk_present_begin(&address, BEGIN_TIMEOUT_MS);
 		if (!NT_SUCCESS(status)) {
-			xsdk_log_write("triangle: xsdk_present_begin failed: 0x%08X", (unsigned)status);
+			xsdk_log_write("voxel-probe: xsdk_present_begin failed: 0x%08X", (unsigned)status);
 			return;
 		}
-		draw(vertex, pixel, xsdk_gpu_address(vertices), address, width, height);
-		// Frame 0's background is whatever eDRAM held, so the checks start at frame 1.
+		const Matrix matrix = voxel_matrix(yaw, pitch, (float)width / (float)height);
+		draw(voxel, &matrix, address, width, height);
+		// Frame 0's colour and depth are whatever eDRAM held, so the check is at frame 1.
 		if (frame == 1)
-			check_frame(address, width, height, turn, "triangle: the first frame shows red, green and blue corners");
-		if (frame == TURN_FRAMES)
-			check_frame(
-				address, width, height, turn, "triangle: the first frame after the colours moved shows them moved");
+			check_frame(address, width, height);
 		xsdk_present_end();
 	}
 }
 
 int main(void)
 {
-	xsdk_log_write("triangle: a triangle whose colours move round once a second; press Back to end");
+	xsdk_log_write("voxel-probe: turn the voxel with the left stick; press Back to end");
 	const NTSTATUS splash = xsdk_splash_show(SPLASH_MS);
 	if (!NT_SUCCESS(splash))
-		xsdk_log_write("triangle: xsdk_splash_show failed: 0x%08X", (unsigned)splash);
+		xsdk_log_write("voxel-probe: xsdk_splash_show failed: 0x%08X", (unsigned)splash);
 	NTSTATUS status = xsdk_gpu_open();
 	if (!NT_SUCCESS(status)) {
-		xsdk_log_write("triangle: xsdk_gpu_open failed: 0x%08X", (unsigned)status);
+		xsdk_log_write("voxel-probe: xsdk_gpu_open failed: 0x%08X", (unsigned)status);
 		return 1;
 	}
-	XsdkShader vertex = { .microcode = NULL };
-	XsdkShader pixel = { .microcode = NULL };
-	status = xsdk_shader_load(&vertex, triangle_vert.container, triangle_vert.container_bytes);
-	if (NT_SUCCESS(status))
-		status = xsdk_shader_load(&pixel, triangle_frag.container, triangle_frag.container_bytes);
-	if (NT_SUCCESS(status))
-		status = xsdk_shader_set_vertex_layout(
-			&vertex, layout, sizeof layout / sizeof layout[0], (const uint32_t[]){ STRIDE_BYTES });
-	if (!NT_SUCCESS(status)) {
-		xsdk_log_write("triangle: loading the shaders failed: 0x%08X", (unsigned)status);
+	// The title's exit frees GPU memory and gives the GPU back, should anything below fail.
+	static Voxel cube;
+	if (!make_cube(&voxel))
 		return 1;
-	}
-	volatile uint32_t *const vertices = xsdk_gpu_alloc(VERTICES_BYTES);
-	if (!vertices) {
-		xsdk_log_write("triangle: xsdk_gpu_alloc failed");
-		return 1;
-	}
 	uint32_t width = 0;
 	uint32_t height = 0;
 	status = xsdk_present_open(XSDK_DISPLAY_720P, BUFFERS, SWAP_INTERVAL, &width, &height);
 	if (!NT_SUCCESS(status)) {
-		// The title's exit frees GPU memory and gives the GPU back.
-		xsdk_log_write("triangle: xsdk_present_open failed: 0x%08X", (unsigned)status);
+		xsdk_log_write("voxel-probe: xsdk_present_open failed: 0x%08X", (unsigned)status);
 		return 1;
 	}
-	run(&vertex, &pixel, vertices, width, height);
+	run(&voxel, width, height);
 	xsdk_present_close();
-	xsdk_gpu_free(vertices);
-	xsdk_shader_free(&pixel);
-	xsdk_shader_free(&vertex);
+	xsdk_texture_free(&voxel.texture);
+	xsdk_gpu_free(voxel.indices);
+	xsdk_gpu_free(voxel.vertices);
+	xsdk_shader_free(&voxel.pixel);
+	xsdk_shader_free(&voxel.vertex);
 	status = xsdk_gpu_close();
 	if (!NT_SUCCESS(status))
-		xsdk_log_write("triangle: xsdk_gpu_close failed: 0x%08X", (unsigned)status);
-	xsdk_log_write("triangle: done");
+		xsdk_log_write("voxel-probe: xsdk_gpu_close failed: 0x%08X", (unsigned)status);
+	xsdk_log_write("voxel-probe: done");
 	log_checks();
 	return 0;
 }
@@ -173,9 +311,9 @@ int main(void)
 // The checks: what the title can tell of itself from the log, as it can't see the screen.
 
 enum {
-	// Near a corner its own colour's channel is above this, and the other two below the low mark.
-	CHANNEL_HIGH = 0xC0,
-	CHANNEL_LOW = 0x40,
+	// The red face times a white or grey check, and nothing of the faces behind it.
+	RED_LOW = 0x60,
+	OTHER_HIGH = 0x30,
 	OUTSIDE_X = 20,
 	OUTSIDE_Y = 20,
 };
@@ -208,47 +346,20 @@ static uint32_t frame_pixel(uint32_t address, uint32_t width, uint32_t height, u
 	return __builtin_bswap32(row[x]);
 }
 
-// A pixel 15% of the way from corner i to the middle, where nine tenths of the colour is the corner's.
-static uint32_t corner_pixel(uint32_t address, uint32_t width, uint32_t height, uint32_t i)
-{
-	float middle[2] = { 0.0f, 0.0f };
-	for (uint32_t c = 0; c < CORNERS; c++) {
-		middle[0] += corner_places[c][0] / CORNERS;
-		middle[1] += corner_places[c][1] / CORNERS;
-	}
-	const float x = corner_places[i][0] + 0.15f * (middle[0] - corner_places[i][0]);
-	const float y = corner_places[i][1] + 0.15f * (middle[1] - corner_places[i][1]);
-	return frame_pixel(
-		address, width, height, (uint32_t)((x + 1.0f) / 2.0f * width), (uint32_t)((1.0f - y) / 2.0f * height));
-}
-
-static bool corner_holds(uint32_t pixel, const float *colour)
-{
-	for (uint32_t c = 0; c < 3; c++) {
-		const uint32_t channel = pixel >> (16 - 8 * c) & 0xFF;
-		if (colour[c] > 0.5f ? channel < CHANNEL_HIGH : channel > CHANNEL_LOW)
-			return false;
-	}
-	return true;
-}
-
-// Once the GPU has finished the frame, each corner holds its colour for this turn and the background the clear colour.
-static void check_frame(uint32_t address, uint32_t width, uint32_t height, uint32_t turn, const char *name)
+// Once the GPU has finished the frame, the middle of the screen shows the red front face, though the blue back face is
+// drawn after it, and a corner the clear colour.
+static void check_frame(uint32_t address, uint32_t width, uint32_t height)
 {
 	const NTSTATUS status = xsdk_gpu_wait(xsdk_gpu_fence(), FENCE_TIMEOUT_MS);
 	if (!NT_SUCCESS(status))
-		xsdk_log_write("triangle: xsdk_gpu_wait failed: 0x%08X", (unsigned)status);
+		xsdk_log_write("voxel-probe: xsdk_gpu_wait failed: 0x%08X", (unsigned)status);
+	const uint32_t middle = frame_pixel(address, width, height, width / 2, height / 2);
 	const uint32_t outside = frame_pixel(address, width, height, OUTSIDE_X, OUTSIDE_Y);
-	bool held = NT_SUCCESS(status) && outside == CLEAR_ARGB;
-	if (outside != CLEAR_ARGB)
-		xsdk_log_write("triangle: pixel (%u, %u) held %08X, not the clear colour %08X", (unsigned)OUTSIDE_X,
-			(unsigned)OUTSIDE_Y, (unsigned)outside, (unsigned)CLEAR_ARGB);
-	for (uint32_t i = 0; i < CORNERS; i++) {
-		const uint32_t pixel = corner_pixel(address, width, height, i);
-		if (!corner_holds(pixel, corner_colours[(i + turn) % CORNERS])) {
-			xsdk_log_write("triangle: turn %u: corner %u held %08X", (unsigned)turn, (unsigned)i, (unsigned)pixel);
-			held = false;
-		}
-	}
-	check(name, held);
+	xsdk_log_write(
+		"voxel-probe: the middle of the first frame held %08X, its corner %08X", (unsigned)middle, (unsigned)outside);
+	const bool red =
+		(middle >> 16 & 0xFF) > RED_LOW && (middle >> 8 & 0xFF) < OTHER_HIGH && (middle & 0xFF) < OTHER_HIGH;
+	check("voxel-probe: the first frame shows the red front face in the middle, in front of the blue back face",
+		NT_SUCCESS(status) && red);
+	check("voxel-probe: the first frame's corner holds the clear colour", NT_SUCCESS(status) && outside == CLEAR_ARGB);
 }
