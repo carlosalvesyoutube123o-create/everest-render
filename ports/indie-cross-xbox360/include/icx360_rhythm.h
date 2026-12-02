@@ -54,6 +54,9 @@ typedef struct {
     uint8_t paused;
     uint8_t game_over;
     ICX360_Judgement last_judgement;
+    uint32_t hit_serial;
+    uint8_t last_hit_lane;
+    uint8_t last_hit_kind;
 } ICX360_Rhythm;
 
 int icx360_rhythm_init(
