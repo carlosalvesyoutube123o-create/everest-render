@@ -3,20 +3,24 @@ set -eu
 
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 OUT="/tmp/icx360-host-tests"
+OBJ="/tmp/icx360-host-objects"
+mkdir -p "$OBJ"
 
-cc -std=c17 -Wall -Wextra -Werror \
-  -I"$ROOT/include" \
-  "$ROOT/tests/host_tests.c" \
-  "$ROOT/src/icx360_input.c" \
-  "$ROOT/src/icx360_assets.c" \
-  "$ROOT/src/icx360_atlas.c" \
-  "$ROOT/src/icx360_rhythm.c" \
-  "$ROOT/src/icx360_chart.c" \
-  "$ROOT/src/icx360_audio.c" \
-  -o "$OUT"
+CFLAGS="-std=c17 -Wall -Wextra -Werror -I$ROOT/include"
+
+cc $CFLAGS -c "$ROOT/tests/host_tests.c" -o "$OBJ/tests.o"
+cc $CFLAGS -c "$ROOT/src/icx360_input.c" -o "$OBJ/input.o"
+cc $CFLAGS -c "$ROOT/src/icx360_assets.c" -o "$OBJ/assets.o"
+cc $CFLAGS -c "$ROOT/src/icx360_atlas.c" -o "$OBJ/atlas.o"
+cc $CFLAGS -c "$ROOT/src/icx360_rhythm.c" -o "$OBJ/rhythm.o"
+cc $CFLAGS -c "$ROOT/src/icx360_chart.c" -o "$OBJ/chart.o"
+cc $CFLAGS -c "$ROOT/src/icx360_audio.c" -o "$OBJ/audio.o"
+cc $CFLAGS -c "$ROOT/src/icx360_song.c" -o "$OBJ/song.o"
+cc $CFLAGS -c "$ROOT/src/icx360_session.c" -o "$OBJ/session.o"
+cc -std=c17 -w -I"$ROOT/include" -c "$ROOT/src/icx360_ogg.c" -o "$OBJ/ogg.o"
+
+cc "$OBJ/tests.o" "$OBJ/input.o" "$OBJ/assets.o" "$OBJ/atlas.o" \
+  "$OBJ/rhythm.o" "$OBJ/chart.o" "$OBJ/audio.o" "$OBJ/song.o" \
+  "$OBJ/session.o" "$OBJ/ogg.o" -o "$OUT"
 
 "$OUT"
-
-cc -std=c17 -w -I"$ROOT/include" -c "$ROOT/src/icx360_ogg.c" -o /tmp/icx360-ogg.o
-cc -std=c17 -Wall -Wextra -Werror -I"$ROOT/include" -c "$ROOT/src/icx360_song.c" -o /tmp/icx360-song.o
-cc -std=c17 -Wall -Wextra -Werror -I"$ROOT/include" -c "$ROOT/src/icx360_session.c" -o /tmp/icx360-session.o
