@@ -1,0 +1,20 @@
+cmake_minimum_required(VERSION 3.25)
+project(indie_cross_xbox360 C)
+
+add_executable(indie_cross_xbox360
+    src/main.c
+    src/icx360_input.c
+    src/icx360_assets.c
+)
+
+target_include_directories(indie_cross_xbox360 PRIVATE include)
+set_target_properties(indie_cross_xbox360 PROPERTIES
+    C_STANDARD 17
+    C_STANDARD_REQUIRED ON
+    C_EXTENSIONS ON
+)
+
+target_compile_options(indie_cross_xbox360 PRIVATE -Wall -Wextra -Werror)
+
+# Provided by the XSDK CMake toolchain.
+xsdk_add_xex(indie_cross_xbox360)
