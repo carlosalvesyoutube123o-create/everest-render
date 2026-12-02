@@ -86,7 +86,7 @@ def validate_package(root: Path, require_xex: bool = True) -> dict[str, int]:
                 errors.append(f"missing vocals referenced by catalog: {vocals}")
 
     atlas_references_checked = 0
-    image_path_pattern = re.compile(r"""\\bimagePath\\s*=\\s*(['"])(.*?)\\1""", re.IGNORECASE)
+    image_path_pattern = re.compile(r"""\bimagePath\s*=\s*(['"])(.*?)\1""", re.IGNORECASE)
     for xml_path in root.rglob("*.xml"):
         try:
             xml_text = xml_path.read_text(encoding="utf-8")
@@ -96,7 +96,7 @@ def validate_package(root: Path, require_xex: bool = True) -> dict[str, int]:
         if match is None:
             continue
         atlas_references_checked += 1
-        relative_image = Path(match.group(2).replace("\\\\", "/"))
+        relative_image = Path(match.group(2).replace("\\", "/"))
         image_target = (xml_path.parent / relative_image).resolve()
         try:
             image_target.relative_to(root)
