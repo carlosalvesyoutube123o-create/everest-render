@@ -123,7 +123,7 @@ def decode_png(data: bytes) -> tuple[int, int, bytes]:
 
 def write_icxr(output: Path, width: int, height: int, rgba: bytes) -> None:
     output.parent.mkdir(parents=True, exist_ok=True)
-    write_icxr(output, width, height, rgba)
+    output.write_bytes(b"ICXR" + struct.pack("<II", width, height) + rgba)
 
 
 def main() -> None:
@@ -133,7 +133,7 @@ def main() -> None:
     args = parser.parse_args()
     output = args.output or args.input.with_suffix(".icxrgba")
     width, height, rgba = decode_png(args.input.read_bytes())
-    output.write_bytes(b"ICXR" + struct.pack("<II", width, height) + rgba)
+    write_icxr(output, width, height, rgba)
     print(f"{args.input} -> {output} ({width}x{height}, {len(rgba)} RGBA bytes)")
 
 
