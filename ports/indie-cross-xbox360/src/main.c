@@ -286,7 +286,8 @@ int main(void)
                 }
             } else if (song_ready && audio_ready) {
                 if ((session.state == ICX360_SESSION_RESULTS ||
-                     session.state == ICX360_SESSION_PAUSED) && input.cancel_pressed &&
+                     session.state == ICX360_SESSION_PAUSED ||
+                     session.state == ICX360_SESSION_GAME_OVER) && input.cancel_pressed &&
                     catalog_ready) {
                     icx360_session_stop(&session);
                     song_ready = false;
@@ -351,8 +352,15 @@ int main(void)
             } else {
                 draw_gameplay(width, height);
             }
-            if (song_ready && song.loaded)
+            if (song_ready && song.loaded) {
+                float health_width = 360.0f * (float)song.rhythm.health_milli / 1000.0f;
                 icx360_hud_draw(&song.rhythm, width, draw_hud_pixel, NULL);
+                draw_rect(((float)width-360.0f)*0.5f, 82.0f, 360.0f, 12.0f, 0.12f,0.14f,0.19f,0.95f);
+                if (health_width > 0.0f)
+                    draw_rect(((float)width-360.0f)*0.5f, 82.0f, health_width, 12.0f,
+                        song.rhythm.health_milli > 250 ? 0.25f : 1.0f,
+                        song.rhythm.health_milli > 250 ? 0.90f : 0.20f, 0.35f, 1.0f);
+            }
             if (song_ready && session.state == ICX360_SESSION_PAUSED) {
                 draw_rect(0, 250.0f, (float)width, 230.0f, 0.015f,0.02f,0.04f,0.88f);
                 icx360_hud_draw_text(draw_hud_pixel, NULL, "PAUSED",
@@ -361,6 +369,15 @@ int main(void)
                     (float)width*0.5f-90.0f, 365.0f, 2.0f, 1.0f,1.0f,1.0f,1.0f);
                 icx360_hud_draw_text(draw_hud_pixel, NULL, "B SONG MENU",
                     (float)width*0.5f-120.0f, 415.0f, 2.0f, 0.6f,0.85f,1.0f,1.0f);
+            } else if (song_ready && session.state == ICX360_SESSION_GAME_OVER) {
+                draw_rect(0, 220.0f, (float)width, 290.0f, 0.015f,0.02f,0.04f,0.92f);
+                icx360_hud_draw_text(draw_hud_pixel, NULL, "GAME OVER",
+                    (float)width*0.5f-135.0f, 265.0f, 4.0f, 1.0f,0.35f,0.40f,1.0f);
+                icx360_hud_draw_text(draw_hud_pixel, NULL, "A RETRY",
+                    (float)width*0.5f-90.0f, 370.0f, 2.0f, 0.35f,1.0f,0.6f,1.0f);
+                if (catalog_ready)
+                    icx360_hud_draw_text(draw_hud_pixel, NULL, "B SONG MENU",
+                        (float)width*0.5f-120.0f, 420.0f, 2.0f, 0.6f,0.85f,1.0f,1.0f);
             } else if (song_ready && session.state == ICX360_SESSION_RESULTS) {
                 char score_text[32], accuracy_text[32];
                 (void)snprintf(score_text, sizeof(score_text), "SCORE %ld",

@@ -185,18 +185,19 @@ static void test_rhythm_judgement(void)
     uint8_t pressed[4] = {0, 0, 0, 0};
 
     assert(icx360_rhythm_init(&game, notes, 4));
-    assert(game.accuracy_milli == 1000);
+    assert(game.accuracy_milli == 1000 && game.health_milli == 500);
     icx360_rhythm_update(&game, 1000, pressed);
     pressed[0] = 1;
     icx360_rhythm_update(&game, 0, pressed);
     assert(game.hits == 1 && game.combo == 1 && game.score == 350);
+    assert(game.health_milli == 520);
     assert(game.last_judgement == ICX360_JUDGE_SICK);
     assert(game.accuracy_milli == 1000);
 
     pressed[0] = 0;
     icx360_rhythm_update(&game, 336, pressed);
     assert(game.misses == 1 && game.combo == 0);
-    assert(game.score == 340);
+    assert(game.score == 340 && game.health_milli == 420);
 
     icx360_rhythm_pause(&game, 1);
     icx360_rhythm_update(&game, 500, pressed);
@@ -210,7 +211,7 @@ static void test_rhythm_judgement(void)
     icx360_rhythm_reset(&game);
     assert(game.score == 0 && game.combo == 0 && game.misses == 0);
     assert(game.song_time_ms == 0 && icx360_rhythm_remaining(&game) == 4);
-    assert(game.accuracy_milli == 1000);
+    assert(game.accuracy_milli == 1000 && game.health_milli == 500);
 }
 
 
@@ -249,6 +250,7 @@ static void test_sustain_notes(void)
     icx360_rhythm_update_input(&game, 50, pressed, held);
     assert(notes[1].state == ICX360_NOTE_MISSED);
     assert(game.misses == 1 && game.combo == 0);
+    assert(game.health_milli == 425);
     assert(icx360_rhythm_remaining(&game) == 0);
     assert(game.accuracy_milli == 666);
 }
@@ -289,7 +291,27 @@ static void test_hurt_note_penalty(void)
     icx360_rhythm_update(&game, 0, pressed);
     assert(notes[0].state == ICX360_NOTE_MISSED);
     assert(game.hits == 0 && game.misses == 1 && game.combo == 0);
+    assert(game.health_milli == 300);
     assert(game.last_judgement == ICX360_JUDGE_MISS);
+}
+
+static void test_health_game_over(void)
+{
+    ICX360_Note notes[] = {
+        { .time_ms=100, .lane=0 }, { .time_ms=300, .lane=1 },
+        { .time_ms=500, .lane=2 }, { .time_ms=700, .lane=3 },
+        { .time_ms=900, .lane=0 }
+    };
+    ICX360_Rhythm game;
+    const uint8_t no_press[4] = {0,0,0,0};
+    assert(icx360_rhythm_init(&game, notes, 5));
+    for (unsigned i=0; i<5; ++i)
+        icx360_rhythm_update(&game, i==0 ? 236 : 200, no_press);
+    assert(game.misses==5 && game.health_milli==0 && game.game_over);
+    icx360_rhythm_update(&game, 1000, no_press);
+    assert(game.song_time_ms==1036);
+    icx360_rhythm_reset(&game);
+    assert(game.health_milli==500 && !game.game_over);
 }
 
 static void test_session_flow(void)
@@ -457,6 +479,7 @@ int main(void)
     test_sustain_notes();
     test_original_chart_import();
     test_hurt_note_penalty();
+    test_health_game_over();
     test_audio_mixer();
     test_pcm_ring_buffer();
     test_streaming_audio_voice();

@@ -63,7 +63,13 @@ void icx360_session_update(ICX360_Session *session, const ICX360_Input *input)
             (const uint8_t *)input->lane_pressed,
             (const uint8_t *)input->lane_held
         );
-        if (icx360_rhythm_remaining(&session->song->rhythm) == 0) {
+        if (session->song->rhythm.game_over) {
+            icx360_audio_voice_stop(session->mixer, 0);
+            icx360_audio_voice_stop(session->mixer, 1);
+            session->song->started = 0;
+            session->song->paused = 0;
+            session->state = ICX360_SESSION_GAME_OVER;
+        } else if (icx360_rhythm_remaining(&session->song->rhythm) == 0) {
             icx360_audio_voice_stop(session->mixer, 0);
             icx360_audio_voice_stop(session->mixer, 1);
             session->song->started = 0;
@@ -97,6 +103,16 @@ void icx360_session_update(ICX360_Session *session, const ICX360_Input *input)
         }
         break;
 
+    case ICX360_SESSION_GAME_OVER:
+        if (input->confirm_pressed) (void)icx360_session_start(session);
+        else if (input->cancel_pressed) {
+            icx360_audio_voice_stop(session->mixer, 0);
+            icx360_audio_voice_stop(session->mixer, 1);
+            session->song->started = 0;
+            session->song->paused = 0;
+            session->state = ICX360_SESSION_READY;
+        }
+        break;
     case ICX360_SESSION_EMPTY:
     case ICX360_SESSION_ERROR:
     default:

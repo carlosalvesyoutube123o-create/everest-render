@@ -46,10 +46,12 @@ typedef struct {
     int32_t misses;
     int32_t hits;
     int32_t accuracy_milli;
+    int32_t health_milli; /* 0..1000; starts at 500 (50%). */
     uint32_t sick_window_ms;
     uint32_t good_window_ms;
     uint32_t bad_window_ms;
     uint8_t paused;
+    uint8_t game_over;
     ICX360_Judgement last_judgement;
 } ICX360_Rhythm;
 

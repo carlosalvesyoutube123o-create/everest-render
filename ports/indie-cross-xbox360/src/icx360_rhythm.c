@@ -52,6 +52,9 @@ static void register_miss(ICX360_Rhythm *game, ICX360_Note *note)
     game->misses++;
     game->combo = 0;
     game->score -= 10;
+    game->health_milli -= 100;
+    if (game->health_milli < 0) game->health_milli = 0;
+    if (game->health_milli == 0) game->game_over = 1;
     game->last_judgement = ICX360_JUDGE_MISS;
 }
 
@@ -59,9 +62,18 @@ static void register_hit(ICX360_Rhythm *game, ICX360_Note *note, uint32_t delta)
 {
     /* Psych-style Hurt Notes punish contact instead of awarding a hit. */
     if (note->kind == ICX360_NOTE_HURT) {
-        register_miss(game, note);
+        note->state = ICX360_NOTE_MISSED;
+        game->misses++;
+        game->combo = 0;
+        game->score -= 50;
+        game->health_milli -= 200;
+        if (game->health_milli < 0) game->health_milli = 0;
+        if (game->health_milli == 0) game->game_over = 1;
+        game->last_judgement = ICX360_JUDGE_MISS;
         return;
     }
+    game->health_milli += 20;
+    if (game->health_milli > 1000) game->health_milli = 1000;
     note->state = note->sustain_ms > 0 ?
         ICX360_NOTE_HOLDING : ICX360_NOTE_HIT;
     game->hits++;
@@ -91,6 +103,8 @@ static void update_holds(
         if (game->song_time_ms >= end_time) {
             note->state = ICX360_NOTE_HIT;
             game->score += 50;
+            game->health_milli += 5;
+            if (game->health_milli > 1000) game->health_milli = 1000;
         } else if (lane_held == NULL || !lane_held[note->lane]) {
             register_miss(game, note);
         }
@@ -104,11 +118,12 @@ void icx360_rhythm_update_input(
     const uint8_t lane_held[4]
 )
 {
-    if (game == NULL || game->notes == NULL || game->paused)
+    if (game == NULL || game->notes == NULL || game->paused || game->game_over)
         return;
 
     game->song_time_ms += elapsed_ms;
     update_holds(game, lane_held);
+    if (game->game_over) { refresh_accuracy(game); return; }
     refresh_next(game);
 
     for (size_t lane = 0; lane < 4; ++lane) {
@@ -135,6 +150,7 @@ void icx360_rhythm_update_input(
             }
             if (best != NULL)
                 register_hit(game, best, best_delta);
+            if (game->game_over) break;
         }
     }
 
@@ -147,6 +163,7 @@ void icx360_rhythm_update_input(
             register_miss(game, note);
         else
             break;
+        if (game->game_over) break;
     }
 
     refresh_next(game);
@@ -181,7 +198,9 @@ void icx360_rhythm_reset(ICX360_Rhythm *game)
     game->misses = 0;
     game->hits = 0;
     game->accuracy_milli = 1000;
+    game->health_milli = 500;
     game->paused = 0;
+    game->game_over = 0;
     game->last_judgement = ICX360_JUDGE_NONE;
 }
 
