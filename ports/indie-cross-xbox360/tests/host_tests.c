@@ -2,7 +2,7 @@
 #include "icx360_audio.h"
 #include "icx360_chart.h"
 #include "icx360_atlas.h"
-#include "icx360_input.h"
+#include "icx360_input.h"\n#include "icx360_hud.h"
 #include "icx360_ogg.h"
 #include "icx360_rhythm.h"
 #include "icx360_session.h"
@@ -11,7 +11,7 @@
 #include <stdio.h>
 #include <string.h>
 
-static void test_input_edges(void)
+static unsigned hud_pixel_count;\nstatic void count_hud_pixel(void *ctx, float x, float y, float w, float h,\n                            float r, float g, float b, float a)\n{\n    (void)ctx; (void)x; (void)y; (void)w; (void)h;\n    (void)r; (void)g; (void)b; (void)a;\n    ++hud_pixel_count;\n}\n\nstatic void test_hud(void)\n{\n    ICX360_Rhythm rhythm = {0};\n    rhythm.score = 12345; rhythm.combo = 27; rhythm.misses = 3;\n    rhythm.accuracy_milli = 987; rhythm.last_judgement = ICX360_JUDGE_SICK;\n    hud_pixel_count = 0;\n    icx360_hud_draw(&rhythm, 1280, count_hud_pixel, NULL);\n    assert(hud_pixel_count > 100);\n    hud_pixel_count = 0;\n    icx360_hud_draw(NULL, 1280, count_hud_pixel, NULL);\n    assert(hud_pixel_count == 0);\n}\n\nstatic void test_input_edges(void)
 {
     ICX360_Input input = {0};
 
@@ -380,7 +380,7 @@ static void test_audio_mixer(void)
 
 int main(void)
 {
-    test_input_edges();
+    test_hud();\n    test_input_edges();
     test_menu_and_analog();
     test_asset_paths();
     test_atlas_and_animation();

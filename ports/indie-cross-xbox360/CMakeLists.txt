@@ -16,7 +16,7 @@ add_executable(indie_cross_xbox360
     src/icx360_input.c
     src/icx360_assets.c
     src/icx360_texture.c
-    src/icx360_sprite.c
+    src/icx360_sprite.c\n    src/icx360_hud.c
     src/icx360_character.c
     src/icx360_atlas.c
     src/icx360_rhythm.c
