@@ -8,7 +8,7 @@ This is a native C/XSDK reimplementation scaffold. It does not run the original 
 
 - [x] Reconstructed and validated the user's 36-part original archive.
 - [x] Located the original game asset tree.
-- [x] Validated all 19 discovered original chart files with the Xbox 360 importer.
+- [x] Validated all 47 discovered original chart JSON files with the Xbox 360 importer (19 song folders; the 19 hard charts were also checked explicitly).
 - [x] Generated the song/difficulty inventory.
 - [x] Converted and staged the asset pack for the native runtime.
 - [x] Split the staged pack into three downloadable artifacts, each below 512 MB.
@@ -29,15 +29,15 @@ The artifacts are temporary GitHub Actions artifacts and expire on 2026-12-16. T
 - [x] Rhythm judgement core, score, combo, misses, accuracy and pause/reset.
 - [x] Basic OGG/Vorbis decoding, PCM mixing and XSDK audio adapter.
 - [x] Song loading and explicit song catalog manifest.
-- [x] Source-driven catalog generator for recognized chart difficulties, including unsuffixed base charts.
-- [x] Host tests for the generated catalog and source chart importer.
+- [x] Source-driven catalog generator for all 47 discovered chart variants, including unsuffixed base charts and difficulty-specific audio fallback (for example, Last Reel Easy).
+- [x] Host tests for the generated catalog and source chart importer, including preservation of all 14 Indie Cross source note IDs for data_jump 8 and 12.
 - [x] Basic four-lane gameplay visualization and HUD.
 - [x] Basic health meter, provisional health changes, Hurt Note penalty and game-over/retry state.
 - [x] Host tests for core input, assets, charts, rhythm, audio, atlas and session behavior.
 
 ## Partially implemented / not faithful yet
 
-- [ ] Full original note-type and event behavior; only selected metadata and a basic Hurt Note penalty are represented.
+- [ ] Full original note-type and event behavior; source note IDs 0–13 are now explicitly named and preserved, but their original gameplay effects are not yet implemented.
 - [ ] Exact original health, scoring, judgement, miss and sustain rules across all songs.
 - [ ] Complete character definitions, offsets, animation state machines, opponent/player choreography and death/idle transitions.
 - [ ] Multiple characters on screen, stage layers, parallax, camera movement, zoom and scripted camera events.
