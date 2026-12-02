@@ -31,14 +31,14 @@ The current port layer does not compile or execute Haxe. It establishes the nati
 - [x] Connect atlas UV rectangles and trim offsets to sprite draw calls.
 - [x] Smooth alpha blending configured and applied on sprite draw calls.
 - [ ] Sprite batching, camera and clipping.
-- [x] Four-lane rhythm core: timing windows, judgement, score, combo, misses, accuracy, pause and reset (chart data supplied by caller).
+- [x] Four-lane rhythm core: timing windows, judgement, score, combo, misses, accuracy, pause and reset.
+- [x] Sustain-note input and runtime handling: held-state tracking, completion scoring and early-release misses.
 - [x] Six-channel 48 kHz PCM mixer with multiple voices, resampling, loop/pause/stop, XSDK audio queue adapter and channel-planar output.
 - [x] OGG/Vorbis file decoding to stereo PCM and playback through the native mixer.
 - [x] Song loader connects chart JSON, instrumental OGG, optional vocal OGG, rhythm state and audio-clock timing.
 - [ ] Streamed decoding for long tracks, song-selection UI and special chart mechanics.
 - [x] Original Psych/FNF song JSON chart importer for the player's four lanes.
-- [x] Gameplay session state controller for ready, playing, paused, results, restart and return-to-ready flows.
-- [x] Gameplay session state controller for ready, playing, paused, results, restart and return-to-ready flows.
+- [x] Gameplay session state controller for ready, playing, paused, results, restart and return-to-ready flows, including waiting for active sustain notes to resolve.
 - [ ] Character definitions, rendered menus, song selection and gameplay presentation.
 - [ ] Video/cutscene compatibility.
 - [ ] Full game integration and hardware validation.
