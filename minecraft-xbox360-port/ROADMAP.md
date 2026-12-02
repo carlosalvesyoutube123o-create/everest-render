@@ -20,7 +20,7 @@ Exit criterion: a reproducible dependency and asset-format report.
 
 - [x] Add a native Xenos GPU triangle probe and GLSL shader sources using the upstream xsdk sample API (superseded by the cube test below; build not yet verified).
 - [x] Add an indexed, depth-tested, textured 3D cube with a perspective matrix and controller rotation, based on the upstream xsdk cube sample (source added; build not yet verified).
-- [ ] Turn the cube renderer into a small block-grid terrain with per-block positions and faces.
+- [x] Replace the single cube with a 5×5 block-grid terrain, raised centre and per-block face geometry (source added; build not yet verified).
 - [ ] Build upstream xsdk toolchain on a supported Linux/WSL host.
 - [ ] Build the xsdk sample suite.
 - [ ] Run the display/input/audio samples on RGH/JTAG hardware.
@@ -31,8 +31,9 @@ Exit criterion: diagnostic title launches on real hardware and records passing c
 ## Stage 2 — engine feasibility prototype
 
 - [ ] Create a minimal native title with controller navigation.
-- [ ] Implement a simple chunk/mesh renderer with Xenos-compatible shaders.
-- [ ] Load a small, independently created test world and texture atlas.
+- [ ] Implement chunk meshing that omits hidden internal block faces, with Xenos-compatible shaders.
+- [x] Generate a small, independently created test landscape procedurally.
+- [ ] Load a saved test world and a dedicated block texture atlas.
 - [ ] Measure memory, GPU time, CPU time, and frame pacing.
 - [ ] Add storage and save/load tests.
 
