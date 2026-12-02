@@ -6,8 +6,16 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#define ICX360_CHART_ID_MAX 48
+
 typedef struct {
     float initial_bpm;
+    float scroll_speed;
+    char player1[ICX360_CHART_ID_MAX];
+    char player2[ICX360_CHART_ID_MAX];
+    char player3[ICX360_CHART_ID_MAX];
+    char stage[ICX360_CHART_ID_MAX];
+    char note_style[ICX360_CHART_ID_MAX];
     uint32_t section_count;
     size_t note_count;
     uint8_t data_jump;
