@@ -30,7 +30,7 @@ A real port requires a source-level port with appropriate rights, or a clean-roo
 
 ## Current deliverables
 
-- `src/main.c`, `cube.vert`, `cube.frag` and `CMakeLists.txt`: an original 5×5 voxel landscape with a raised centre, textured block faces, depth testing and controller-controlled rotation. The Xenos setup and rendering loop are adapted from the upstream xsdk MIT-licensed `samples/cube` example; see `THIRD_PARTY_NOTICES.md`. It is an early sandbox prototype, not Minecraft, and has not yet been compiled or tested on console hardware.
+- `src/main.c`, `cube.vert`, `cube.frag` and `CMakeLists.txt`: an original 5×5 voxel landscape with a raised centre, exposed-face mesh generation (hidden internal faces omitted), textured block faces, depth testing and controller-controlled rotation. The Xenos setup and rendering loop are adapted from the upstream xsdk MIT-licensed `samples/cube` example; see `THIRD_PARTY_NOTICES.md`. It is an early sandbox prototype, not Minecraft, and has not yet been compiled or tested on console hardware.
 - `analysis/APK_INSPECTION.md`: verified APK structure and native dependency report.
 - `analysis/PORTING_BOUNDARIES.md`: maps each observed Android dependency to the Xbox-side engineering work and test gates.
 - `tools/inspect_apk.py`: repeatable standard-library ZIP/ELF inspection script.
