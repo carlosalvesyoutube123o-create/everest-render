@@ -1,12 +1,10 @@
 /*
- * Xbox 360 textured-cube graphics milestone for the Minecraft port project.
- * Adapted from xenosworks/xsdk samples/cube under its MIT license.
- * This is a graphics test, not Minecraft.
+ * Original voxel-terrain milestone for the Xbox 360 Minecraft-port feasibility project.
+ * The Xenos setup and frame loop are adapted from xenosworks/xsdk samples/cube (MIT).
+ * This is an original sandbox prototype, not Minecraft.
  */
 
-// cube: an indexed, textured cube with depth, its matrix set in the vertex shader's constants every frame. The left
-// stick turns it; it starts with its red face to the front. It runs until Back, or until the title is left through the
-// Guide's Xbox Home.
+// terrain: a small 5x5 block landscape with a raised centre, indexed textured faces, depth and stick-controlled view.
 
 #include <math.h>
 #include <stdbool.h>
@@ -31,9 +29,13 @@ enum {
 	FENCE_TIMEOUT_MS = 1000,
 	CLEAR_ARGB = 0xFF202020,
 	FACES = 6,
-	VERTICES = FACES * 4,
-	INDICES = FACES * 6,
-	// Position, colour, then texture coordinates: cube.vert's a_position, a_color and a_uv.
+	GRID_X = 5,
+	GRID_Z = 5,
+	MAX_HEIGHT = 3,
+	MAX_BLOCKS = GRID_X * GRID_Z * MAX_HEIGHT,
+	VERTICES = MAX_BLOCKS * FACES * 4,
+	INDICES = MAX_BLOCKS * FACES * 6,
+	// Position, colour, then texture coordinates: terrain.vert's a_position, a_color and a_uv.
 	VERTEX_FLOATS = 8,
 	STRIDE_BYTES = VERTEX_FLOATS * 4,
 	COLOR_OFFSET_BYTES = 12,
@@ -48,8 +50,8 @@ enum {
 // Sticks at rest read a little off centre, so smaller readings count as none.
 static const int32_t STICK_DEAD_ZONE = 8000;
 static const float TURN_PER_FRAME = 0.05f;
-static const float CAMERA_DISTANCE = 3.0f;
-static const float FIELD_OF_VIEW = 1.0f;
+static const float CAMERA_DISTANCE = 10.0f;
+static const float FIELD_OF_VIEW = 1.15f;
 static const float NEAR = 0.1f;
 static const float FAR = 10.0f;
 
@@ -93,6 +95,8 @@ typedef struct {
 	XsdkDepthStencilState depth;
 	volatile uint32_t *vertices;
 	volatile uint32_t *indices;
+	uint32_t vertex_bytes;
+	uint32_t index_count;
 } Cube;
 
 static void check_frame(uint32_t address, uint32_t width, uint32_t height);
@@ -114,30 +118,49 @@ static bool make_mesh(Cube *cube)
 {
 	float vertices[VERTICES][VERTEX_FLOATS];
 	uint16_t indices[INDICES];
-	for (uint32_t f = 0; f < FACES; f++) {
-		for (uint32_t c = 0; c < 4; c++) {
+	uint32_t block_count = 0;
+	for (uint32_t z = 0; z < GRID_Z; z++) {
+		for (uint32_t x = 0; x < GRID_X; x++) {
+			const uint32_t hill = (x == 2 && z == 2) ? 2 : ((x == 2 || z == 2) && x > 0 && x < 4 && z > 0 && z < 4) ? 1 : 0;
+			const uint32_t height = 1 + hill;
+			for (uint32_t y = 0; y < height; y++, block_count++) {
+				for (uint32_t f = 0; f < FACES; f++) {
+					const uint32_t face_base = block_count * FACES * 4 + f * 4;
+					for (uint32_t c = 0; c < 4; c++) {
 			const float across = c & 1 ? 1.0f : -1.0f;
 			const float up = c & 2 ? 1.0f : -1.0f;
-			float *const v = vertices[f * 4 + c];
+			float *const v = vertices[face_base + c];
 			for (uint32_t axis = 0; axis < 3; axis++) {
-				v[axis] = 0.5f * (faces[f][0][axis] + across * faces[f][1][axis] + up * faces[f][2][axis]);
-				v[3 + axis] = face_colours[f][axis];
+				const float centre[3] = { (float)x - (GRID_X - 1) * 0.5f, (float)y - 0.5f, (float)z - (GRID_Z - 1) * 0.5f };
+						v[axis] = centre[axis] + 0.5f * (faces[f][0][axis] + across * faces[f][1][axis] + up * faces[f][2][axis]);
+						// Grass tops, soil sides and darker undersides make the test world readable.
+						if (f == 2) { v[3 + axis] = axis == 1 ? 0.35f : 0.12f; }
+						else if (f == 3) { v[3 + axis] = 0.28f; }
+						else { v[3 + axis] = axis == 0 ? 0.48f : (axis == 1 ? 0.30f : 0.16f); }
 			}
 			v[6] = c & 1 ? 1.0f : 0.0f;
 			v[7] = c & 2 ? 0.0f : 1.0f;
 		}
-		const uint16_t base = (uint16_t)(f * 4);
-		const uint16_t quad[6] = { base, base + 1, base + 2, base + 2, base + 1, base + 3 };
-		memcpy(&indices[f * 6], quad, sizeof quad);
+		const uint16_t base = (uint16_t)face_base;
+					const uint16_t quad[6] = { base, base + 1, base + 2, base + 2, base + 1, base + 3 };
+					memcpy(&indices[block_count * FACES * 6 + f * 6], quad, sizeof quad);
+				}
+			}
+		}
 	}
-	cube->vertices = xsdk_gpu_alloc(VERTICES_BYTES);
-	cube->indices = xsdk_gpu_alloc(INDICES_BYTES);
+	const uint32_t vertex_bytes = block_count * FACES * 4 * STRIDE_BYTES;
+	const uint32_t index_bytes = block_count * FACES * 6 * sizeof(uint16_t);
+	cube->vertices = xsdk_gpu_alloc(vertex_bytes);
+	cube->indices = xsdk_gpu_alloc(index_bytes);
 	if (!cube->vertices || !cube->indices) {
-		xsdk_log_write("cube: xsdk_gpu_alloc failed");
+		xsdk_log_write("terrain: xsdk_gpu_alloc failed");
 		return false;
 	}
-	write_gpu(cube->vertices, vertices, VERTICES_BYTES);
-	write_gpu(cube->indices, indices, INDICES_BYTES);
+	write_gpu(cube->vertices, vertices, vertex_bytes);
+	write_gpu(cube->indices, indices, index_bytes);
+	cube->vertex_bytes = vertex_bytes;
+	cube->index_count = index_bytes / sizeof(uint16_t);
+	// The draw path uses the exact occupied mesh lengths, not the maximum capacity.
 	return true;
 }
 
@@ -147,7 +170,7 @@ static bool make_texture(Cube *cube)
 	const NTSTATUS status =
 		xsdk_texture_create(&cube->texture, XSDK_FORMAT_A8R8G8B8, TEXTURE_SIZE, TEXTURE_SIZE, 1, true);
 	if (!NT_SUCCESS(status)) {
-		xsdk_log_write("cube: xsdk_texture_create failed: 0x%08X", (unsigned)status);
+		xsdk_log_write("terrain: xsdk_texture_create failed: 0x%08X", (unsigned)status);
 		return false;
 	}
 	static uint32_t texels[TEXTURE_SIZE][TEXTURE_SIZE];
@@ -240,8 +263,8 @@ static void draw(const Cube *cube, const Matrix *matrix, uint32_t address, uint3
 	xsdk_built_shader_set_literals(&cube_frag);
 	xsdk_gpu_set_vertex_constants(CUBE_VERT_PUSH, matrix->m, CUBE_VERT_PUSH_REGISTERS);
 	xsdk_gpu_set_texture(CUBE_FRAG_SAMPLER_0_0, &cube->texture, &cube->sampler);
-	xsdk_gpu_set_vertices(0, xsdk_gpu_address(cube->vertices), VERTICES_BYTES);
-	xsdk_gpu_draw_indexed(XSDK_PRIMITIVE_TRIANGLE_LIST, xsdk_gpu_address(cube->indices), INDICES, false);
+	xsdk_gpu_set_vertices(0, xsdk_gpu_address(cube->vertices), cube->vertex_bytes);
+	xsdk_gpu_draw_indexed(XSDK_PRIMITIVE_TRIANGLE_LIST, xsdk_gpu_address(cube->indices), cube->index_count, false);
 	// Copies the frame into the front buffer, then clears eDRAM's colour to CLEAR_ARGB and its depth to far.
 	xsdk_gpu_resolve(address, width, height, CLEAR_ARGB);
 }
@@ -273,7 +296,7 @@ static void run(const Cube *cube, uint32_t width, uint32_t height)
 
 int main(void)
 {
-	xsdk_log_write("cube: turn the cube with the left stick; press Back to end");
+	xsdk_log_write("terrain: rotate the voxel landscape with the left stick; press Back to end");
 	const NTSTATUS splash = xsdk_splash_show(SPLASH_MS);
 	if (!NT_SUCCESS(splash))
 		xsdk_log_write("cube: xsdk_splash_show failed: 0x%08X", (unsigned)splash);
