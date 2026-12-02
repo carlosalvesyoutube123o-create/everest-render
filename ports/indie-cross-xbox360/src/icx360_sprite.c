@@ -129,6 +129,54 @@ void icx360_sprite_renderer_draw(
     xsdk_gpu_draw(XSDK_PRIMITIVE_TRIANGLE_LIST, SPRITE_VERTEX_COUNT);
 }
 
+
+void icx360_sprite_renderer_draw_atlas(
+    ICX360_SpriteRenderer *renderer,
+    const XsdkTexture *texture,
+    const ICX360_AtlasFrame *frame,
+    float x, float y, float scale,
+    float red, float green, float blue, float alpha
+)
+{
+    SpriteVertex vertices[SPRITE_VERTEX_COUNT];
+    float left, right, top, bottom;
+    float u0, v0, u1, v1;
+    SpriteVertex quad[SPRITE_VERTEX_COUNT];
+
+    if (renderer == NULL || !renderer->ready || texture == NULL || frame == NULL ||
+        texture->texels == NULL || texture->width == 0 || texture->height == 0 ||
+        scale <= 0.0f || frame->x < 0 || frame->y < 0 ||
+        frame->width <= 0 || frame->height <= 0 ||
+        (uint32_t)(frame->x + frame->width) > texture->width ||
+        (uint32_t)(frame->y + frame->height) > texture->height)
+        return;
+
+    left = (2.0f * (x + frame->frame_x * scale) / renderer->screen_width) - 1.0f;
+    right = (2.0f * (x + (frame->frame_x + frame->width) * scale) / renderer->screen_width) - 1.0f;
+    top = 1.0f - (2.0f * (y + frame->frame_y * scale) / renderer->screen_height);
+    bottom = 1.0f - (2.0f * (y + (frame->frame_y + frame->height) * scale) / renderer->screen_height);
+    u0 = (float)frame->x / texture->width;
+    v0 = (float)frame->y / texture->height;
+    u1 = (float)(frame->x + frame->width) / texture->width;
+    v1 = (float)(frame->y + frame->height) / texture->height;
+
+    quad[0] = (SpriteVertex){ left, top, u0, v0, red, green, blue, alpha };
+    quad[1] = (SpriteVertex){ right, top, u1, v0, red, green, blue, alpha };
+    quad[2] = (SpriteVertex){ right, bottom, u1, v1, red, green, blue, alpha };
+    quad[3] = (SpriteVertex){ left, top, u0, v0, red, green, blue, alpha };
+    quad[4] = (SpriteVertex){ right, bottom, u1, v1, red, green, blue, alpha };
+    quad[5] = (SpriteVertex){ left, bottom, u0, v1, red, green, blue, alpha };
+    memcpy(vertices, quad, sizeof(vertices));
+
+    for (uint32_t i = 0; i < sizeof(vertices) / sizeof(uint32_t); ++i)
+        renderer->vertices[i] = ((const uint32_t *)vertices)[i];
+    xsdk_gpu_invalidate(xsdk_gpu_address(renderer->vertices), renderer->vertex_bytes);
+    xsdk_gpu_set_shaders(&renderer->vertex_shader, &renderer->pixel_shader);
+    xsdk_gpu_set_texture(0, texture, &renderer->sampler);
+    xsdk_gpu_set_vertices(0, xsdk_gpu_address(renderer->vertices), renderer->vertex_bytes);
+    xsdk_gpu_draw(XSDK_PRIMITIVE_TRIANGLE_LIST, SPRITE_VERTEX_COUNT);
+}
+
 void icx360_sprite_renderer_shutdown(ICX360_SpriteRenderer *renderer)
 {
     if (renderer == NULL)

@@ -4,6 +4,7 @@
 #include <stdint.h>
 #include "xsdk/shader.h"
 #include "xsdk/texture.h"
+#include "icx360_atlas.h"
 
 typedef struct {
     XsdkShader vertex_shader;
@@ -27,6 +28,7 @@ void icx360_sprite_renderer_draw(
     float x, float y, float width, float height,
     float red, float green, float blue, float alpha
 );
+void icx360_sprite_renderer_draw_atlas(ICX360_SpriteRenderer *renderer, const XsdkTexture *texture, const ICX360_AtlasFrame *frame, float x, float y, float scale, float red, float green, float blue, float alpha);
 void icx360_sprite_renderer_shutdown(ICX360_SpriteRenderer *renderer);
 
 #endif
