@@ -145,9 +145,9 @@ static void test_rhythm_judgement(void)
 static void test_original_chart_import(void)
 {
     static const char json[] =
-        "{\\"song\\":{\\"bpm\\":150,\\"notes\\":["
-        "{\\"mustHitSection\\":true,\\"sectionNotes\\":[[1000,0,0],[1200,3,250],[1400,4,0],[1600,8,0]]},"
-        "{\\"mustHitSection\\":false,\\"sectionNotes\\":[[1800,4,100],[1700,7,0],[1900,2,0]]}"
+        "{\"song\":{\"bpm\":150,\"notes\":["
+        "{\"mustHitSection\":true,\"sectionNotes\":[[1000,0,0],[1200,3,250],[1400,4,0],[1600,8,0]]},"
+        "{\"mustHitSection\":false,\"sectionNotes\":[[1800,4,100],[1700,7,0],[1900,2,0]]}"
         "]}}";
     ICX360_Note notes[8];
     ICX360_ChartInfo info;
