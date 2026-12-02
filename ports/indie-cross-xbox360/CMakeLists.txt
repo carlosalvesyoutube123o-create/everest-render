@@ -5,6 +5,12 @@ set(ICX360_CHARACTER_LIBRARY "shared" CACHE STRING "Logical asset library for th
 set(ICX360_CHARACTER_XML "images/characters/BoyFriend_DA.xml" CACHE STRING "Sparrow XML path relative to character library")
 set(ICX360_CHARACTER_TEXTURE "images/characters/BoyFriend_DA.icxrgba" CACHE STRING "Converted ICXR texture path relative to character library")
 set(ICX360_CHARACTER_ANIMATION "BF idle dance instance " CACHE STRING "Initial character animation prefix")
+set(ICX360_PLAYER_BFWINTER_XML "images/characters/BoyFriend_Assets_CHRISTMAS_VARIANT.xml" CACHE STRING "Winter Boyfriend Sparrow XML")
+set(ICX360_PLAYER_BFWINTER_TEXTURE "images/characters/BoyFriend_Assets_CHRISTMAS_VARIANT.icxrgba" CACHE STRING "Winter Boyfriend ICXR texture")
+set(ICX360_PLAYER_BFSANS_XML "images/characters/BoyFriend_SansWT.xml" CACHE STRING "Sans-week Boyfriend Sparrow XML")
+set(ICX360_PLAYER_BFSANS_TEXTURE "images/characters/BoyFriend_SansWT.icxrgba" CACHE STRING "Sans-week Boyfriend ICXR texture")
+set(ICX360_PLAYER_BFNIGHTMARE_XML "images/characters/BoyFriend_NM.xml" CACHE STRING "Nightmare Boyfriend Sparrow XML")
+set(ICX360_PLAYER_BFNIGHTMARE_TEXTURE "images/characters/BoyFriend_NM.icxrgba" CACHE STRING "Nightmare Boyfriend ICXR texture")
 set(ICX360_CHARACTER_LEFT_ANIMATION "BF NOTE LEFT instance " CACHE STRING "character left lane animation prefix")
 set(ICX360_CHARACTER_DOWN_ANIMATION "BF NOTE DOWN instance " CACHE STRING "character down lane animation prefix")
 set(ICX360_CHARACTER_UP_ANIMATION "BF NOTE UP instance " CACHE STRING "character up lane animation prefix")
@@ -60,6 +66,12 @@ target_compile_definitions(indie_cross_xbox360 PRIVATE
     ICX360_CHARACTER_XML="${ICX360_CHARACTER_XML}"
     ICX360_CHARACTER_TEXTURE="${ICX360_CHARACTER_TEXTURE}"
     ICX360_CHARACTER_ANIMATION="${ICX360_CHARACTER_ANIMATION}"
+    ICX360_PLAYER_BFWINTER_XML="${ICX360_PLAYER_BFWINTER_XML}"
+    ICX360_PLAYER_BFWINTER_TEXTURE="${ICX360_PLAYER_BFWINTER_TEXTURE}"
+    ICX360_PLAYER_BFSANS_XML="${ICX360_PLAYER_BFSANS_XML}"
+    ICX360_PLAYER_BFSANS_TEXTURE="${ICX360_PLAYER_BFSANS_TEXTURE}"
+    ICX360_PLAYER_BFNIGHTMARE_XML="${ICX360_PLAYER_BFNIGHTMARE_XML}"
+    ICX360_PLAYER_BFNIGHTMARE_TEXTURE="${ICX360_PLAYER_BFNIGHTMARE_TEXTURE}"
     ICX360_CHARACTER_LEFT_ANIMATION="${ICX360_CHARACTER_LEFT_ANIMATION}"
     ICX360_CHARACTER_DOWN_ANIMATION="${ICX360_CHARACTER_DOWN_ANIMATION}"
     ICX360_CHARACTER_UP_ANIMATION="${ICX360_CHARACTER_UP_ANIMATION}"
