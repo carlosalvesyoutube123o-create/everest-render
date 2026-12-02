@@ -38,7 +38,8 @@ The current port layer does not compile or execute Haxe. It establishes the nati
 - [ ] Streamed decoding for long tracks, song-selection UI and special chart mechanics.
 - [x] Original Psych/FNF song JSON chart importer for the player's four lanes.
 - [x] Gameplay session state controller for ready, playing, paused, results, restart and return-to-ready flows.
-- [ ] Character definitions, menus, song selection and gameplay presentation.
+- [x] Gameplay session state controller for ready, playing, paused, results, restart and return-to-ready flows.
+- [ ] Character definitions, rendered menus, song selection and gameplay presentation.
 - [ ] Video/cutscene compatibility.
 - [ ] Full game integration and hardware validation.
 
