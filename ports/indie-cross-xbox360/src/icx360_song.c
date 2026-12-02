@@ -59,13 +59,19 @@ int icx360_song_load(
         goto cleanup;
     if (!icx360_asset_resolve(resolved, sizeof(resolved),
         audio_library, instrumental_path) ||
-        !icx360_ogg_load(resolved, &song->instrumental))
+        !icx360_ogg_stream_open(&song->instrumental_stream, resolved))
+        goto cleanup;
+    if (!icx360_pcm_ring_init(&song->instrumental_ring,
+        song->instrumental_pcm, ICX360_SONG_STREAM_CAPACITY_FRAMES))
         goto cleanup;
     if (voices_path != NULL) {
-        if (!icx360_asset_resolve(resolved, sizeof(resolved),
-            audio_library, voices_path) ||
-            !icx360_ogg_load(resolved, &song->vocals))
+        if (!icx360_asset_resolve(resolved, sizeof(resolved), audio_library, voices_path) ||
+            !icx360_ogg_stream_open(&song->vocals_stream, resolved))
             goto cleanup;
+        if (!icx360_pcm_ring_init(&song->vocals_ring,
+            song->vocals_pcm, ICX360_SONG_STREAM_CAPACITY_FRAMES))
+            goto cleanup;
+        song->has_vocals = 1;
     }
     song->loaded = 1;
     ok = 1;
@@ -80,17 +86,60 @@ int icx360_song_start(ICX360_Song *song, ICX360_AudioMixer *mixer)
 {
     if (song == NULL || !song->loaded || mixer == NULL) return 0;
     icx360_rhythm_reset(&song->rhythm);
-    if (!icx360_ogg_play(mixer, 0, &song->instrumental, 1.0f, 0))
+    icx360_pcm_ring_clear(&song->instrumental_ring);
+    if (song->has_vocals) icx360_pcm_ring_clear(&song->vocals_ring);
+    song->instrumental_eof = 0;
+    song->vocals_eof = 0;
+    icx360_song_pump_audio(song);
+    if (!icx360_audio_stream_voice_set(mixer, 0, &song->instrumental_ring,
+        song->instrumental_stream.sample_rate, 1.0f))
         return 0;
-    if (song->vocals.samples != NULL &&
-        !icx360_ogg_play(mixer, 1, &song->vocals, 1.0f, 0)) {
+    if (song->has_vocals &&
+        !icx360_audio_stream_voice_set(mixer, 1, &song->vocals_ring,
+            song->vocals_stream.sample_rate, 1.0f)) {
         icx360_audio_voice_stop(mixer, 0);
         return 0;
     }
+    icx360_audio_voice_play(mixer, 0, 1);
+    if (song->has_vocals) icx360_audio_voice_play(mixer, 1, 1);
     song->last_audio_time_ms = icx360_audio_time_ms(mixer);
     song->started = 1;
     song->paused = 0;
     return 1;
+}
+
+void icx360_song_pump_audio(ICX360_Song *song)
+{
+    float decoded[ICX360_OGG_STREAM_MAX_FRAMES * 2u];
+    if (song == NULL || !song->loaded) return;
+
+    while (!song->instrumental_eof &&
+           icx360_pcm_ring_free(&song->instrumental_ring) >= ICX360_OGG_STREAM_MAX_FRAMES) {
+        size_t frames = icx360_ogg_stream_read(&song->instrumental_stream,
+            decoded, ICX360_OGG_STREAM_MAX_FRAMES);
+        if (frames == 0) {
+            song->instrumental_eof = 1;
+            icx360_pcm_ring_mark_eof(&song->instrumental_ring);
+            break;
+        }
+        if (icx360_pcm_ring_write(&song->instrumental_ring, decoded, frames) != frames)
+            break;
+    }
+
+    if (song->has_vocals) {
+        while (!song->vocals_eof &&
+               icx360_pcm_ring_free(&song->vocals_ring) >= ICX360_OGG_STREAM_MAX_FRAMES) {
+            size_t frames = icx360_ogg_stream_read(&song->vocals_stream,
+                decoded, ICX360_OGG_STREAM_MAX_FRAMES);
+            if (frames == 0) {
+                song->vocals_eof = 1;
+                icx360_pcm_ring_mark_eof(&song->vocals_ring);
+                break;
+            }
+            if (icx360_pcm_ring_write(&song->vocals_ring, decoded, frames) != frames)
+                break;
+        }
+    }
 }
 
 void icx360_song_update_input(
@@ -101,6 +150,7 @@ void icx360_song_update_input(
     uint64_t now, elapsed;
     if (song == NULL || mixer == NULL || !song->started || song->paused)
         return;
+    icx360_song_pump_audio(song);
     now = icx360_audio_time_ms(mixer);
     elapsed = now - song->last_audio_time_ms;
     song->last_audio_time_ms = now;
@@ -134,8 +184,8 @@ void icx360_song_unload(ICX360_Song *song, ICX360_AudioMixer *mixer)
         icx360_audio_voice_stop(mixer, 0);
         icx360_audio_voice_stop(mixer, 1);
     }
-    icx360_ogg_unload(&song->instrumental);
-    icx360_ogg_unload(&song->vocals);
+    icx360_ogg_stream_close(&song->instrumental_stream);
+    icx360_ogg_stream_close(&song->vocals_stream);
     free(song->notes);
     memset(song, 0, sizeof(*song));
 }

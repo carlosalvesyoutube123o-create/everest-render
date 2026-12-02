@@ -5,13 +5,22 @@
 #include "icx360_chart.h"
 #include "icx360_ogg.h"
 
+#define ICX360_SONG_STREAM_CAPACITY_FRAMES 8192u
+
 typedef struct {
     ICX360_Note *notes;
     size_t note_count;
     ICX360_ChartInfo chart_info;
     ICX360_Rhythm rhythm;
-    ICX360_OggTrack instrumental;
-    ICX360_OggTrack vocals;
+    ICX360_OggStream instrumental_stream;
+    ICX360_OggStream vocals_stream;
+    ICX360_PcmRing instrumental_ring;
+    ICX360_PcmRing vocals_ring;
+    float instrumental_pcm[ICX360_SONG_STREAM_CAPACITY_FRAMES * 2u];
+    float vocals_pcm[ICX360_SONG_STREAM_CAPACITY_FRAMES * 2u];
+    uint8_t has_vocals;
+    uint8_t instrumental_eof;
+    uint8_t vocals_eof;
     uint64_t last_audio_time_ms;
     uint8_t loaded;
     uint8_t started;
@@ -25,6 +34,8 @@ int icx360_song_load(
     const char *voices_path
 );
 int icx360_song_start(ICX360_Song *song, ICX360_AudioMixer *mixer);
+/* Decode bounded OGG chunks into PCM rings. Call on the game thread. */
+void icx360_song_pump_audio(ICX360_Song *song);
 void icx360_song_update_input(
     ICX360_Song *song, ICX360_AudioMixer *mixer,
     const uint8_t lane_pressed[4], const uint8_t lane_held[4]
