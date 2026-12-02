@@ -86,6 +86,8 @@ int icx360_song_start(ICX360_Song *song, ICX360_AudioMixer *mixer)
 {
     if (song == NULL || !song->loaded || mixer == NULL) return 0;
     icx360_rhythm_reset(&song->rhythm);
+    icx360_ogg_stream_rewind(&song->instrumental_stream);
+    if (song->has_vocals) icx360_ogg_stream_rewind(&song->vocals_stream);
     icx360_pcm_ring_clear(&song->instrumental_ring);
     if (song->has_vocals) icx360_pcm_ring_clear(&song->vocals_ring);
     song->instrumental_eof = 0;

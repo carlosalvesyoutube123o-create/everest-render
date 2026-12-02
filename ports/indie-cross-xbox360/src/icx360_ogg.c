@@ -77,6 +77,13 @@ size_t icx360_ogg_stream_read(
     return frames;
 }
 
+void icx360_ogg_stream_rewind(ICX360_OggStream *stream)
+{
+    if (stream == NULL || stream->decoder == NULL) return;
+    if (stb_vorbis_seek_start((stb_vorbis *)stream->decoder))
+        stream->eof = 0;
+}
+
 void icx360_ogg_stream_close(ICX360_OggStream *stream)
 {
     if (stream == NULL) return;

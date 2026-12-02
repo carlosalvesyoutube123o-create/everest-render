@@ -26,6 +26,7 @@ int icx360_ogg_stream_open(ICX360_OggStream *stream, const char *path);
 size_t icx360_ogg_stream_read(
     ICX360_OggStream *stream, float *stereo_out, size_t max_frames
 );
+void icx360_ogg_stream_rewind(ICX360_OggStream *stream);
 void icx360_ogg_stream_close(ICX360_OggStream *stream);
 
 /* Legacy full-track decoder retained until song/mixer streaming integration. */
