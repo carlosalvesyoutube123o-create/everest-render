@@ -25,6 +25,22 @@ static const XsdkVertexElement sprite_layout[] = {
     { .usage = XSDK_USAGE_COLOR, .format = XSDK_VERTEX_FLOAT4, .offset_bytes = 16 }
 };
 
+/* Copy the vertex bytes through uint32_t words before writing to the
+ * volatile GPU buffer. This avoids aliasing violations and keeps the
+ * upload count explicit: 6 vertices * 8 32-bit components each. */
+static void sprite_upload_vertices(
+    ICX360_SpriteRenderer *renderer,
+    const SpriteVertex vertices[SPRITE_VERTEX_COUNT]
+)
+{
+    uint32_t words[SPRITE_VERTEX_COUNT * SPRITE_FLOATS_PER_VERTEX];
+    const uint32_t word_count = SPRITE_VERTEX_COUNT * SPRITE_FLOATS_PER_VERTEX;
+
+    memcpy(words, vertices, sizeof(words));
+    for (uint32_t i = 0; i < word_count; ++i)
+        renderer->vertices[i] = words[i];
+}
+
 int icx360_sprite_renderer_init(
     ICX360_SpriteRenderer *renderer,
     uint32_t screen_width,
@@ -109,7 +125,6 @@ void icx360_sprite_renderer_draw(
     float red, float green, float blue, float alpha
 )
 {
-    SpriteVertex vertices[SPRITE_VERTEX_COUNT];
     float left, right, top, bottom;
 
     if (renderer == NULL || !renderer->ready || texture == NULL ||
@@ -129,9 +144,7 @@ void icx360_sprite_renderer_draw(
         { right, bottom, 1, 1, red, green, blue, alpha },
         { left,  bottom, 0, 1, red, green, blue, alpha }
     };
-    memcpy(vertices, quad, sizeof(vertices));
-    for (uint32_t i = 0; i < sizeof(vertices) / sizeof(uint32_t); ++i)
-        renderer->vertices[i] = ((const uint32_t *)vertices)[i];
+    sprite_upload_vertices(renderer, quad);
 
     xsdk_gpu_invalidate(xsdk_gpu_address(renderer->vertices), renderer->vertex_bytes);
     xsdk_gpu_set_blend(&renderer->blend);
@@ -150,7 +163,6 @@ void icx360_sprite_renderer_draw_atlas(
     float red, float green, float blue, float alpha
 )
 {
-    SpriteVertex vertices[SPRITE_VERTEX_COUNT];
     float left, right, top, bottom;
     float u0, v0, u1, v1;
     SpriteVertex quad[SPRITE_VERTEX_COUNT];
@@ -178,10 +190,7 @@ void icx360_sprite_renderer_draw_atlas(
     quad[3] = (SpriteVertex){ left, top, u0, v0, red, green, blue, alpha };
     quad[4] = (SpriteVertex){ right, bottom, u1, v1, red, green, blue, alpha };
     quad[5] = (SpriteVertex){ left, bottom, u0, v1, red, green, blue, alpha };
-    memcpy(vertices, quad, sizeof(vertices));
-
-    for (uint32_t i = 0; i < sizeof(vertices) / sizeof(uint32_t); ++i)
-        renderer->vertices[i] = ((const uint32_t *)vertices)[i];
+    sprite_upload_vertices(renderer, quad);
     xsdk_gpu_invalidate(xsdk_gpu_address(renderer->vertices), renderer->vertex_bytes);
     xsdk_gpu_set_blend(&renderer->blend);
     xsdk_gpu_set_shaders(&renderer->vertex_shader, &renderer->pixel_shader);
