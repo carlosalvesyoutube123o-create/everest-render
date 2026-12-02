@@ -27,3 +27,7 @@ The platform-independent rhythm core accepts a sorted array of four-lane notes i
 ## Original chart JSON importer
 
 `icx360_chart_parse` reads the original Psych/FNF `song.notes[].sectionNotes` layout, uses `mustHitSection` to select the local player's side, maps its four lanes, preserves sustain lengths, and sorts notes by timestamp. Opponent and extra mechanic lanes are skipped rather than misrepresented as player notes. BPM metadata and section count are returned separately. This parser is tested against a compact fixture; full-song files and special Indie Cross mechanics still require validation.
+
+## Audio output layer
+
+The native audio layer mixes up to eight interleaved stereo floating-point PCM voices at 48 kHz into XSDK's six-channel, 256-sample audio frames. It supports linear resampling, volume, looping, pause and stop, and exposes a device pump for the XSDK audio queue. The mixer and transport controls have host tests. It is not an OGG/Vorbis decoder: compressed original tracks still need a codec and file-loading integration, so this does not yet play the game's original music.

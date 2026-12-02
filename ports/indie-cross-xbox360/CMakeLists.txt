@@ -10,6 +10,8 @@ add_executable(indie_cross_xbox360
     src/icx360_atlas.c
     src/icx360_rhythm.c
     src/icx360_chart.c
+    src/icx360_audio.c
+    src/icx360_audio_xsdk.c
 )
 
 target_include_directories(indie_cross_xbox360 PRIVATE include)

@@ -1,4 +1,5 @@
 #include "icx360_assets.h"
+#include "icx360_audio.h"
 #include "icx360_chart.h"
 #include "icx360_atlas.h"
 #include "icx360_input.h"
@@ -162,6 +163,30 @@ static void test_original_chart_import(void)
     assert(notes[1].sustain_ms == 250 && notes[3].sustain_ms == 100);
 }
 
+static void test_audio_mixer(void)
+{
+    float samples[600];
+    float output[ICX360_AUDIO_FRAME_FLOATS];
+    ICX360_AudioMixer mixer;
+    for (size_t i = 0; i < 300; ++i) {
+        samples[i * 2] = 0.25f;
+        samples[i * 2 + 1] = -0.25f;
+    }
+    icx360_audio_mixer_init(&mixer);
+    assert(icx360_audio_voice_set(&mixer, 0, samples, 300, 48000, 1.0f, 0));
+    icx360_audio_voice_play(&mixer, 0, 1);
+    icx360_audio_mix_frame(&mixer, output);
+    assert(output[0] == 0.25f && output[1] == -0.25f);
+    assert(output[4] > 0.0f && output[5] < 0.0f);
+    assert(icx360_audio_time_ms(&mixer) == 5);
+    icx360_audio_voice_pause(&mixer, 0, 1);
+    icx360_audio_mix_frame(&mixer, output);
+    assert(output[0] == 0.0f);
+    icx360_audio_voice_play(&mixer, 0, 1);
+    icx360_audio_voice_stop(&mixer, 0);
+    assert(!mixer.voices[0].playing);
+}
+
 int main(void)
 {
     test_input_edges();
@@ -170,6 +195,7 @@ int main(void)
     test_atlas_and_animation();
     test_rhythm_judgement();
     test_original_chart_import();
+    test_audio_mixer();
     puts("ICX360 host tests: PASS");
     return 0;
 }
