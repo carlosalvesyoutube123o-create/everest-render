@@ -337,6 +337,22 @@ static void test_all_indie_cross_source_note_ids(void)
     assert(notes[11].source_note_type == ICX360_SOURCE_NOTE_BLUE_BOUNCE);
     assert(notes[12].source_note_type == ICX360_SOURCE_NOTE_ORANGE_BOUNCE);
     assert(notes[13].source_note_type == ICX360_SOURCE_NOTE_DEVIL_FIRE);
+
+    /* Bonedoggle uses data_jump=12; the same 14 source IDs must survive. */
+    static const char bonedoggle_json[] =
+        "{\"song\":{\"bpm\":120,\"notes\":["
+        "{\"mustHitSection\":true,\"sectionNotes\":["
+        "[100,0,0],[200,12,0],[300,24,0],[400,36,0],"
+        "[500,48,0],[600,60,0],[700,72,0],[800,84,0],"
+        "[900,96,0],[1000,108,0],[1100,120,0],[1200,132,0],"
+        "[1300,144,0],[1400,156,0]]}]}}";
+    assert(icx360_chart_parse(bonedoggle_json, sizeof(bonedoggle_json) - 1,
+                              12, notes, 16, &count, &info));
+    assert(count == 14 && info.data_jump == 12);
+    for (size_t i = 0; i < count; ++i) {
+        assert(notes[i].lane == 0);
+        assert(notes[i].source_note_type == i);
+    }
 }
 
 static void test_hurt_note_penalty(void)
