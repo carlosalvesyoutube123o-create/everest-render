@@ -183,6 +183,7 @@ void icx360_sprite_renderer_draw_atlas(
     for (uint32_t i = 0; i < sizeof(vertices) / sizeof(uint32_t); ++i)
         renderer->vertices[i] = ((const uint32_t *)vertices)[i];
     xsdk_gpu_invalidate(xsdk_gpu_address(renderer->vertices), renderer->vertex_bytes);
+    xsdk_gpu_set_blend(&renderer->blend);
     xsdk_gpu_set_shaders(&renderer->vertex_shader, &renderer->pixel_shader);
     xsdk_gpu_set_texture(0, texture, &renderer->sampler);
     xsdk_gpu_set_vertices(0, xsdk_gpu_address(renderer->vertices), renderer->vertex_bytes);
