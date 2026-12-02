@@ -26,6 +26,7 @@ typedef struct {
     uint8_t lane;
     uint8_t state;
     uint8_t kind;
+    uint8_t source_note_type; /* Indie Cross encoded note type (raw note data / data_jump). */
 } ICX360_Note;
 
 typedef enum {
