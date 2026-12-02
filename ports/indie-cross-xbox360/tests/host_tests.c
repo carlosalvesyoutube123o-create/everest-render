@@ -280,7 +280,7 @@ static void test_sustain_notes(void)
 static void test_original_chart_import(void)
 {
     static const char json[] =
-        "{\"song\":{\"bpm\":150,\"notes\":["
+        "{\"song\":{\"bpm\":150,\"speed\":3.5,\"player1\":\"bf\",\"player2\":\"sans\",\"player3\":null,\"stage\":\"stage\",\"noteStyle\":\"normal\",\"notes\":["
         "{\"mustHitSection\":true,\"sectionNotes\":[[1000,0,0],[1200,3,250],[1400,4,0],[1500,1,0,\"Hurt Note\"],[1600,8,0]]},"
         "{\"mustHitSection\":false,\"sectionNotes\":[[1800,4,100],[1700,7,0],[1900,2,0]]}"
         "]}}";
@@ -291,6 +291,12 @@ static void test_original_chart_import(void)
     assert(icx360_chart_parse(json, sizeof(json) - 1, 8, notes, 8, &count, &info));
     assert(count == 8);
     assert(info.section_count == 2 && info.initial_bpm == 150.0f);
+    assert(info.scroll_speed == 3.5f);
+    assert(strcmp(info.player1, "bf") == 0);
+    assert(strcmp(info.player2, "sans") == 0);
+    assert(info.player3[0] == '\\0');
+    assert(strcmp(info.stage, "stage") == 0);
+    assert(strcmp(info.note_style, "normal") == 0);
     assert(info.data_jump == 8);
     assert(notes[0].time_ms == 1000 && notes[0].lane == 0);
     assert(notes[1].time_ms == 1200 && notes[1].lane == 3);
