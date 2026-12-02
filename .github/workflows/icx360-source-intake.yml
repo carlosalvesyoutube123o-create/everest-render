@@ -11,6 +11,7 @@ on:
       - 'ports/indie-cross-xbox360/tools/generate_catalog.py'
       - 'ports/indie-cross-xbox360/tools/png_to_icxr.py'
       - 'ports/indie-cross-xbox360/tools/audit_source_content.py'
+      - 'ports/indie-cross-xbox360/tools/validate_all_source_charts.py'
 
 permissions:
   contents: read
@@ -125,6 +126,7 @@ jobs:
             "$RUNNER_TEMP/icx360-chart-validator" \
               "$asset_dir/data/$song/$song-hard.json" "$data_jump"
           done
+          python3 ports/indie-cross-xbox360/tools/validate_all_source_charts.py "$asset_dir" "$RUNNER_TEMP/icx360-chart-validator"
 
       - name: Inventory every original song and available difficulty
         shell: bash
