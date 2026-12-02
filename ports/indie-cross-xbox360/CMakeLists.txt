@@ -5,6 +5,12 @@ set(ICX360_CHARACTER_LIBRARY "preload" CACHE STRING "Logical asset library for t
 set(ICX360_CHARACTER_XML "" CACHE STRING "Sparrow XML path relative to character library")
 set(ICX360_CHARACTER_TEXTURE "" CACHE STRING "Converted ICXR texture path relative to character library")
 set(ICX360_CHARACTER_ANIMATION "idle" CACHE STRING "Initial character animation prefix")
+set(ICX360_OPPONENT_XML "" CACHE STRING "Opponent Sparrow XML path relative to character library")
+set(ICX360_OPPONENT_TEXTURE "" CACHE STRING "Opponent converted ICXR texture path")
+set(ICX360_OPPONENT_ANIMATION "idle" CACHE STRING "Opponent idle animation prefix")
+set(ICX360_PLAYER3_XML "" CACHE STRING "Third-character Sparrow XML path")
+set(ICX360_PLAYER3_TEXTURE "" CACHE STRING "Third-character converted ICXR texture path")
+set(ICX360_PLAYER3_ANIMATION "idle" CACHE STRING "Third-character idle animation prefix")
 set(ICX360_CHART_LIBRARY "preload" CACHE STRING "Logical asset library for the chart")
 set(ICX360_CHART_PATH "" CACHE STRING "Chart JSON path relative to its library assets")
 set(ICX360_AUDIO_LIBRARY "songs" CACHE STRING "Logical asset library for song audio")
@@ -38,6 +44,12 @@ target_compile_definitions(indie_cross_xbox360 PRIVATE
     ICX360_CHARACTER_XML="${ICX360_CHARACTER_XML}"
     ICX360_CHARACTER_TEXTURE="${ICX360_CHARACTER_TEXTURE}"
     ICX360_CHARACTER_ANIMATION="${ICX360_CHARACTER_ANIMATION}"
+    ICX360_OPPONENT_XML="${ICX360_OPPONENT_XML}"
+    ICX360_OPPONENT_TEXTURE="${ICX360_OPPONENT_TEXTURE}"
+    ICX360_OPPONENT_ANIMATION="${ICX360_OPPONENT_ANIMATION}"
+    ICX360_PLAYER3_XML="${ICX360_PLAYER3_XML}"
+    ICX360_PLAYER3_TEXTURE="${ICX360_PLAYER3_TEXTURE}"
+    ICX360_PLAYER3_ANIMATION="${ICX360_PLAYER3_ANIMATION}"
     ICX360_CHART_LIBRARY="${ICX360_CHART_LIBRARY}"
     ICX360_CHART_PATH="${ICX360_CHART_PATH}"
     ICX360_AUDIO_LIBRARY="${ICX360_AUDIO_LIBRARY}"
