@@ -299,7 +299,7 @@ static void test_pcm_ring_buffer(void)
     assert(output[4] == 0.5f && output[5] == -0.5f);
 
     assert(icx360_pcm_ring_read(&ring, output, 1) == 0);
-    assert(ring.underrun_frames == 1);
+    assert(ring.underrun_frames == 0); /* EOF silence is not an underrun. */
     icx360_pcm_ring_mark_eof(&ring);
     assert(icx360_pcm_ring_drained(&ring));
     assert(icx360_pcm_ring_write(&ring, input, 1) == 0);
