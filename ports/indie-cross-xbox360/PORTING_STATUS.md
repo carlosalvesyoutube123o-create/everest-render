@@ -4,6 +4,20 @@
 
 This is a native C/XSDK reimplementation scaffold. It does not run the original Haxe/OpenFL code. A successful XEX build is not a complete game port. No actual Xbox 360 gameplay validation has yet been recorded.
 
+## Source intake completed
+
+- [x] Reconstructed and validated the user's 36-part original archive.
+- [x] Located the original game asset tree.
+- [x] Validated all 19 discovered original chart files with the Xbox 360 importer.
+- [x] Generated the song/difficulty inventory.
+- [x] Converted and staged the asset pack for the native runtime.
+- [x] Split the staged pack into three downloadable artifacts, each below 512 MB.
+- [x] Uploaded the three asset-pack parts and the source report/inventory artifact.
+
+Latest successful intake run: https://github.com/carlosalvesyoutube123o-create/everest-render/actions/runs/46966922075
+
+The artifacts are temporary GitHub Actions artifacts and expire on 2026-12-16. They are staged source outputs, not an installed Xbox 360 game package. Asset integration, complete dependency auditing and on-console verification remain open.
+
 ## Implemented in the current branch
 
 - [x] Native XSDK entry point and presentation loop.
@@ -16,7 +30,7 @@ This is a native C/XSDK reimplementation scaffold. It does not run the original 
 - [x] Basic OGG/Vorbis decoding, PCM mixing and XSDK audio adapter.
 - [x] Song loading and explicit song catalog manifest.
 - [x] Source-driven catalog generator for recognized chart difficulties, including unsuffixed base charts.
-- [x] Host tests for the generated catalog; all-difficulty source importer validation is wired into intake (full run pending).
+- [x] Host tests for the generated catalog and source chart importer.
 - [x] Basic four-lane gameplay visualization and HUD.
 - [x] Basic health meter, provisional health changes, Hurt Note penalty and game-over/retry state.
 - [x] Host tests for core input, assets, charts, rhythm, audio, atlas and session behavior.
@@ -38,9 +52,9 @@ This is a native C/XSDK reimplementation scaffold. It does not run the original 
 ## Required before calling the port complete
 
 - [ ] Confirm the exact original Indie Cross version/build being ported.
-- [ ] Audit all songs, charts, events, scripts and assets from that version.
+- [ ] Audit every source chart's events, scripts and asset dependencies, plus all characters, stages, menus, dialogue, cutscenes, sound and music.
 - [ ] Map every source gameplay state and mechanic to an Xbox 360 implementation.
-- [ ] Integrate authorized original assets without publishing them as a separate redistributable bundle.
+- [ ] Integrate the staged source assets into the runtime package and verify every referenced file.
 - [ ] Implement and test all songs, stages, characters, menus, cutscenes and boss mechanics.
 - [ ] Run automated regression tests and target builds after each subsystem.
 - [ ] Test the complete game on real Xbox 360 hardware.
