@@ -1,6 +1,10 @@
 cmake_minimum_required(VERSION 3.25)
 project(indie_cross_xbox360 C)
 
+set(ICX360_CHARACTER_LIBRARY "preload" CACHE STRING "Logical asset library for the character atlas")
+set(ICX360_CHARACTER_XML "" CACHE STRING "Sparrow XML path relative to character library")
+set(ICX360_CHARACTER_TEXTURE "" CACHE STRING "Converted ICXR texture path relative to character library")
+set(ICX360_CHARACTER_ANIMATION "idle" CACHE STRING "Initial character animation prefix")
 set(ICX360_CHART_LIBRARY "preload" CACHE STRING "Logical asset library for the chart")
 set(ICX360_CHART_PATH "" CACHE STRING "Chart JSON path relative to its library assets")
 set(ICX360_AUDIO_LIBRARY "preload" CACHE STRING "Logical asset library for song audio")
@@ -13,6 +17,7 @@ add_executable(indie_cross_xbox360
     src/icx360_assets.c
     src/icx360_texture.c
     src/icx360_sprite.c
+    src/icx360_character.c
     src/icx360_atlas.c
     src/icx360_rhythm.c
     src/icx360_chart.c
@@ -25,6 +30,10 @@ add_executable(indie_cross_xbox360
 
 target_include_directories(indie_cross_xbox360 PRIVATE include)
 target_compile_definitions(indie_cross_xbox360 PRIVATE
+    ICX360_CHARACTER_LIBRARY="${ICX360_CHARACTER_LIBRARY}"
+    ICX360_CHARACTER_XML="${ICX360_CHARACTER_XML}"
+    ICX360_CHARACTER_TEXTURE="${ICX360_CHARACTER_TEXTURE}"
+    ICX360_CHARACTER_ANIMATION="${ICX360_CHARACTER_ANIMATION}"
     ICX360_CHART_LIBRARY="${ICX360_CHART_LIBRARY}"
     ICX360_CHART_PATH="${ICX360_CHART_PATH}"
     ICX360_AUDIO_LIBRARY="${ICX360_AUDIO_LIBRARY}"
