@@ -40,8 +40,6 @@ enum {
 	STRIDE_BYTES = VERTEX_FLOATS * 4,
 	COLOR_OFFSET_BYTES = 12,
 	UV_OFFSET_BYTES = 24,
-	VERTICES_BYTES = VERTICES * STRIDE_BYTES,
-	INDICES_BYTES = INDICES * 2,
 	TEXTURE_SIZE = 64,
 	CHECK_TEXELS = 8,
 	MAX_WIDTH = 1280,
@@ -64,15 +62,6 @@ static const float faces[FACES][3][3] = {
 	{ { 0, 0, 1 }, { 1, 0, 0 }, { 0, 1, 0 } },
 	{ { 0, 0, -1 }, { -1, 0, 0 }, { 0, 1, 0 } },
 };
-static const float face_colours[FACES][3] = {
-	{ 0, 1, 0 },
-	{ 1, 1, 0 },
-	{ 0, 1, 1 },
-	{ 1, 0, 1 },
-	{ 1, 0, 0 },
-	{ 0, 0, 1 },
-};
-
 // The vertex shader's inputs, by location: 0 a position, 1 a colour, 2 the first texture coordinates
 // (xenos-toolchain/docs/xsc.md, "Interface conventions").
 static const XsdkVertexElement layout[] = {
@@ -119,35 +108,46 @@ static bool make_mesh(Cube *cube)
 	float vertices[VERTICES][VERTEX_FLOATS];
 	uint16_t indices[INDICES];
 	uint32_t block_count = 0;
+
 	for (uint32_t z = 0; z < GRID_Z; z++) {
 		for (uint32_t x = 0; x < GRID_X; x++) {
-			const uint32_t hill = (x == 2 && z == 2) ? 2 : ((x == 2 || z == 2) && x > 0 && x < 4 && z > 0 && z < 4) ? 1 : 0;
+			const uint32_t hill = (x == 2 && z == 2) ? 2 :
+				((x == 2 || z == 2) && x > 0 && x < 4 && z > 0 && z < 4) ? 1 : 0;
 			const uint32_t height = 1 + hill;
 			for (uint32_t y = 0; y < height; y++, block_count++) {
 				for (uint32_t f = 0; f < FACES; f++) {
 					const uint32_t face_base = block_count * FACES * 4 + f * 4;
 					for (uint32_t c = 0; c < 4; c++) {
-			const float across = c & 1 ? 1.0f : -1.0f;
-			const float up = c & 2 ? 1.0f : -1.0f;
-			float *const v = vertices[face_base + c];
-			for (uint32_t axis = 0; axis < 3; axis++) {
-				const float centre[3] = { (float)x - (GRID_X - 1) * 0.5f, (float)y - 0.5f, (float)z - (GRID_Z - 1) * 0.5f };
-						v[axis] = centre[axis] + 0.5f * (faces[f][0][axis] + across * faces[f][1][axis] + up * faces[f][2][axis]);
-						// Grass tops, soil sides and darker undersides make the test world readable.
-						if (f == 2) { v[3 + axis] = axis == 1 ? 0.35f : 0.12f; }
-						else if (f == 3) { v[3 + axis] = 0.28f; }
-						else { v[3 + axis] = axis == 0 ? 0.48f : (axis == 1 ? 0.30f : 0.16f); }
-			}
-			v[6] = c & 1 ? 1.0f : 0.0f;
-			v[7] = c & 2 ? 0.0f : 1.0f;
-		}
-		const uint16_t base = (uint16_t)face_base;
+						const float across = c & 1 ? 1.0f : -1.0f;
+						const float up = c & 2 ? 1.0f : -1.0f;
+						float *const v = vertices[face_base + c];
+						const float centre[3] = {
+							(float)x - (GRID_X - 1) * 0.5f,
+							(float)y - 0.5f,
+							(float)z - (GRID_Z - 1) * 0.5f
+						};
+						for (uint32_t axis = 0; axis < 3; axis++) {
+							v[axis] = centre[axis] + 0.5f *
+								(faces[f][0][axis] + across * faces[f][1][axis] + up * faces[f][2][axis]);
+							// Grass top, soil sides and a darker underside.
+							if (f == 2)
+								v[3 + axis] = axis == 1 ? 0.35f : 0.12f;
+							else if (f == 3)
+								v[3 + axis] = 0.28f;
+							else
+								v[3 + axis] = axis == 0 ? 0.48f : (axis == 1 ? 0.30f : 0.16f);
+						}
+						v[6] = c & 1 ? 1.0f : 0.0f;
+						v[7] = c & 2 ? 0.0f : 1.0f;
+					}
+					const uint16_t base = (uint16_t)face_base;
 					const uint16_t quad[6] = { base, base + 1, base + 2, base + 2, base + 1, base + 3 };
 					memcpy(&indices[block_count * FACES * 6 + f * 6], quad, sizeof quad);
 				}
 			}
 		}
 	}
+
 	const uint32_t vertex_bytes = block_count * FACES * 4 * STRIDE_BYTES;
 	const uint32_t index_bytes = block_count * FACES * 6 * sizeof(uint16_t);
 	cube->vertices = xsdk_gpu_alloc(vertex_bytes);
@@ -160,7 +160,6 @@ static bool make_mesh(Cube *cube)
 	write_gpu(cube->indices, indices, index_bytes);
 	cube->vertex_bytes = vertex_bytes;
 	cube->index_count = index_bytes / sizeof(uint16_t);
-	// The draw path uses the exact occupied mesh lengths, not the maximum capacity.
 	return true;
 }
 
