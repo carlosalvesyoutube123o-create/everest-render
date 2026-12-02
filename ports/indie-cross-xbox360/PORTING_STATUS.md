@@ -18,6 +18,7 @@ The upstream project is a HaxeFlixel/OpenFL game. This native C port is a replac
 - [x] Original FNF-style JSON chart importer.
 - [x] Session state controller for ready, playing, paused, results and restart.
 - [x] Main-loop wiring for configured chart/audio paths, session input, audio device pumping and shutdown.
+- [x] Basic four-lane gameplay visualization: lane columns, receptors, falling notes and sustain bars using the Xenos textured-quad renderer.
 - [x] Audio producer and consumer are called serially on the main thread to respect the current non-thread-safe PCM ring contract.
 - [x] CMake cache settings to select chart, instrumental and optional vocal files without editing source.
 
@@ -38,8 +39,8 @@ The corresponding files must be staged under `game:\\assets\\` for the `preload`
 
 ## Still missing / not verified
 
-- [ ] Song-selection UI and discovery of the exact song/chart/audio naming conventions across Indie Cross versions.
-- [ ] Character definitions, character animation integration, rendered menus and gameplay HUD.
+- [ ] Song-selection UI and discovery of exact song/chart/audio naming conventions across Indie Cross versions.
+- [ ] Character definitions, character animation integration, rendered menus and gameplay HUD text.
 - [ ] Sprite batching, camera and clipping.
 - [ ] Special Indie Cross mechanics, note types and boss-specific gameplay.
 - [ ] Video/cutscene compatibility.

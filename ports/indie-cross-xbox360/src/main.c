@@ -6,6 +6,7 @@
 #include "icx360_audio_xsdk.h"
 #include "icx360_input.h"
 #include "icx360_session.h"
+#include "icx360_sprite.h"
 #include "xsdk/gpu.h"
 #include "xsdk/kernel.h"
 #include "xsdk/log.h"
@@ -32,18 +33,107 @@ enum {
     SWAP_INTERVAL = 1,
     FRAME_WAIT_MS = 5000,
     AUDIO_WAIT_MS = 20,
-    CLEAR_ARGB = 0xFF080B12
+    CLEAR_ARGB = 0xFF080B12,
+    LANE_WIDTH = 76,
+    LANE_GAP = 18,
+    RECEPTOR_SIZE = 30
 };
 
 static ICX360_AudioMixer audio_mixer;
 static ICX360_Song song;
 static ICX360_Session session;
 static ICX360_Input input;
+static ICX360_SpriteRenderer sprite_renderer;
+static XsdkTexture white_texture;
+static bool renderer_ready;
+static bool texture_ready;
 
 static bool configured_song(void)
 {
     return ICX360_CHART_PATH[0] != '\0' &&
            ICX360_INST_PATH[0] != '\0';
+}
+
+static int graphics_open(uint32_t width, uint32_t height)
+{
+    static const uint8_t white_pixel[4] = {255, 255, 255, 255};
+    if (!icx360_sprite_renderer_init(&sprite_renderer, width, height))
+        return 0;
+    renderer_ready = true;
+    if (!NT_SUCCESS(xsdk_texture_create(
+            &white_texture, XSDK_FORMAT_R8G8B8A8, 1, 1, 1, true))) {
+        return 0;
+    }
+    texture_ready = true;
+    xsdk_texture_upload(&white_texture, 0, white_pixel, 4);
+    return 1;
+}
+
+static void draw_rect(float x, float y, float width, float height,
+                      float r, float g, float b, float a)
+{
+    if (renderer_ready && texture_ready)
+        icx360_sprite_renderer_draw(
+            &sprite_renderer, &white_texture,
+            x, y, width, height, r, g, b, a
+        );
+}
+
+static void draw_gameplay(uint32_t width, uint32_t height)
+{
+    const float lane_width = (float)LANE_WIDTH;
+    const float gap = (float)LANE_GAP;
+    const float total = lane_width * 4.0f + gap * 3.0f;
+    const float start_x = ((float)width - total) * 0.5f;
+    const float receptor_y = (float)height * 0.78f;
+    const float pixels_per_ms = 0.22f;
+    const float note_width = lane_width * 0.72f;
+    const float note_inset = (lane_width - note_width) * 0.5f;
+    const float colors[4][3] = {
+        {0.20f, 0.72f, 1.00f},
+        {0.35f, 1.00f, 0.55f},
+        {1.00f, 0.78f, 0.20f},
+        {1.00f, 0.35f, 0.48f}
+    };
+    const int64_t song_time = song.loaded ? song.rhythm.song_time_ms : 0;
+
+    for (unsigned lane = 0; lane < 4; ++lane) {
+        const float x = start_x + lane * (lane_width + gap);
+        draw_rect(x, 0.0f, lane_width, (float)height,
+                  0.10f, 0.13f, 0.19f, 0.24f);
+        draw_rect(x, receptor_y, lane_width, 3.0f,
+                  colors[lane][0], colors[lane][1], colors[lane][2], 0.45f);
+        draw_rect(x + (lane_width - RECEPTOR_SIZE) * 0.5f,
+                  receptor_y - RECEPTOR_SIZE * 0.5f,
+                  RECEPTOR_SIZE, RECEPTOR_SIZE,
+                  colors[lane][0], colors[lane][1], colors[lane][2], 0.95f);
+    }
+
+    if (!song.loaded || song.notes == NULL)
+        return;
+
+    for (size_t i = 0; i < song.note_count; ++i) {
+        const ICX360_Note *note = &song.notes[i];
+        int64_t delta;
+        float x, y, sustain_height;
+        if (note->state != ICX360_NOTE_PENDING &&
+            note->state != ICX360_NOTE_HOLDING)
+            continue;
+        delta = (int64_t)note->time_ms - song_time;
+        if (delta < -180 || delta > 2100)
+            continue;
+        x = start_x + note->lane * (lane_width + gap) + note_inset;
+        y = receptor_y - (float)delta * pixels_per_ms;
+        sustain_height = (float)note->sustain_ms * pixels_per_ms;
+        if (sustain_height > 0.0f)
+            draw_rect(x + note_width * 0.34f, y - sustain_height,
+                      note_width * 0.32f, sustain_height,
+                      colors[note->lane][0], colors[note->lane][1],
+                      colors[note->lane][2], 0.62f);
+        draw_rect(x, y - 11.0f, note_width, 22.0f,
+                  colors[note->lane][0], colors[note->lane][1],
+                  colors[note->lane][2], 1.0f);
+    }
 }
 
 int main(void)
@@ -73,6 +163,9 @@ int main(void)
         (void)xsdk_gpu_close();
         return 2;
     }
+
+    if (!graphics_open(width, height))
+        xsdk_log_write("Sprite graphics initialization failed; continuing with clear-only output");
 
     if (configured_song()) {
         const char *voices = ICX360_VOICES_PATH[0] != '\0'
@@ -115,8 +208,7 @@ int main(void)
 
         if (song_ready && audio_ready &&
             session.state == ICX360_SESSION_PLAYING) {
-            /* Producer and XSDK audio consumer are deliberately serialized
-               on this thread; the PCM ring is not yet cross-thread safe. */
+            /* Audio producer and consumer stay serialized on this thread. */
             (void)icx360_audio_device_pump(&audio_mixer, AUDIO_WAIT_MS);
         }
 
@@ -128,6 +220,7 @@ int main(void)
                 break;
             }
             xsdk_gpu_resolve(front_buffer, width, height, CLEAR_ARGB);
+            draw_gameplay(width, height);
             xsdk_present_end();
         }
     }
@@ -138,6 +231,10 @@ int main(void)
         icx360_audio_device_close();
     if (song_ready && song.loaded)
         icx360_song_unload(&song, NULL);
+    if (texture_ready)
+        icx360_texture_unload(&white_texture);
+    if (renderer_ready)
+        icx360_sprite_renderer_shutdown(&sprite_renderer);
 
     xsdk_present_close();
     status = xsdk_gpu_close();
