@@ -31,7 +31,7 @@ Exit criterion: diagnostic title launches on real hardware and records passing c
 ## Stage 2 — engine feasibility prototype
 
 - [ ] Create a minimal native title with controller navigation.
-- [ ] Implement chunk meshing that omits hidden internal block faces, with Xenos-compatible shaders.
+- [x] Omit hidden internal faces in the initial 5×5 terrain mesh (full chunk streaming and meshing remain future work).
 - [x] Generate a small, independently created test landscape procedurally.
 - [ ] Load a saved test world and a dedicated block texture atlas.
 - [ ] Measure memory, GPU time, CPU time, and frame pacing.
