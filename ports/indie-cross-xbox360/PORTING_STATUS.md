@@ -39,7 +39,8 @@ The artifacts are temporary GitHub Actions artifacts and expire on 2026-12-16. T
 ## Partially implemented / not faithful yet
 
 - [ ] Full original note-type and event behavior; source note IDs 0–13 are explicitly named and preserved, but their original gameplay effects are not yet implemented.
-- [ ] Opponent/player-three character choreography and separate receptor/presentation lanes; their chart notes are now retained and time-resolved, not yet animated.
+- [x] Runtime support for independently configured opponent and player-three atlases; their chart notes dispatch lane singing animations on the source song clock when those atlases are configured.
+- [ ] Exact opponent/player-three choreography, offsets, separate receptor/presentation lanes and song-specific animation state machines.
 - [ ] Exact original health, scoring, judgement, miss and sustain rules across all songs.
 - [ ] Complete character definitions, offsets, animation state machines, opponent/player choreography and death/idle transitions.
 - [ ] Multiple characters on screen, stage layers, parallax, camera movement, zoom and scripted camera events.
