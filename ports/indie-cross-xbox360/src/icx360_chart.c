@@ -200,7 +200,7 @@ int icx360_chart_parse(
             if (tokens[notes_array].type != JT_ARRAY) { free(tokens); return 0; }
             note_i = notes_array + 1;
             while (note_i < parser.count && tokens[note_i].start < tokens[notes_array].end) {
-                size_t time_t, lane_t, sustain_t, arr_end;
+                size_t time_t, lane_t, sustain_t, type_t, arr_end;
                 double time, lane, sustain = 0;
                 int local_ok = 1;
                 if (tokens[note_i].type != JT_ARRAY) { free(tokens); return 0; }
@@ -215,6 +215,7 @@ int icx360_chart_parse(
                 lane = token_number(json, &tokens[lane_t], &local_ok);
                 if (sustain_t < arr_end)
                     sustain = token_number(json, &tokens[sustain_t], &local_ok);
+                type_t = subtree_end(tokens, parser.count, sustain_t);
                 if (!local_ok || time < 0 || time > 4294967295.0 ||
                     lane < 0 || lane > 255 || sustain < 0 ||
                     sustain > 4294967295.0) { free(tokens); return 0; }
@@ -225,11 +226,21 @@ int icx360_chart_parse(
                     if (used >= note_capacity || used >= ICX360_RHYTHM_MAX_NOTES) {
                         free(tokens); return 0;
                     }
+                    uint8_t kind = ICX360_NOTE_NORMAL;
+                    if (type_t < arr_end && tokens[type_t].type == JT_STRING) {
+                        if (token_equals(json, &tokens[type_t], "Hurt Note"))
+                            kind = ICX360_NOTE_HURT;
+                        else if (token_equals(json, &tokens[type_t], "Alt Animation"))
+                            kind = ICX360_NOTE_ALT_ANIMATION;
+                        else if (token_equals(json, &tokens[type_t], "No Animation"))
+                            kind = ICX360_NOTE_NO_ANIMATION;
+                    }
                     notes[used++] = (ICX360_Note){
                         (uint32_t)(time + 0.5),
                         (uint32_t)(sustain + 0.5),
                         (uint8_t)((unsigned)lane % 4u),
-                        ICX360_NOTE_PENDING
+                        ICX360_NOTE_PENDING,
+                        kind
                     };
                 }
                 note_i = arr_end;

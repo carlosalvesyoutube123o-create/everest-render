@@ -257,7 +257,7 @@ static void test_original_chart_import(void)
 {
     static const char json[] =
         "{\"song\":{\"bpm\":150,\"notes\":["
-        "{\"mustHitSection\":true,\"sectionNotes\":[[1000,0,0],[1200,3,250],[1400,4,0],[1600,8,0]]},"
+        "{\\\"mustHitSection\\\":true,\\\"sectionNotes\\\":[[1000,0,0],[1200,3,250],[1400,4,0],[1500,1,0,\\\"Hurt Note\\\"],[1600,8,0]]},"
         "{\"mustHitSection\":false,\"sectionNotes\":[[1800,4,100],[1700,7,0],[1900,2,0]]}"
         "]}}";
     ICX360_Note notes[8];
@@ -272,6 +272,22 @@ static void test_original_chart_import(void)
     assert(notes[2].time_ms == 1700 && notes[2].lane == 3);
     assert(notes[3].time_ms == 1800 && notes[3].lane == 0);
     assert(notes[1].sustain_ms == 250 && notes[3].sustain_ms == 100);
+}
+
+
+static void test_hurt_note_penalty(void)
+{
+    ICX360_Note notes[] = {
+        { .time_ms = 100, .lane = 2, .kind = ICX360_NOTE_HURT }
+    };
+    ICX360_Rhythm game;
+    uint8_t pressed[4] = {0, 0, 1, 0};
+    assert(icx360_rhythm_init(&game, notes, 1));
+    icx360_rhythm_update(&game, 100, (const uint8_t[4]){0,0,0,0});
+    icx360_rhythm_update(&game, 0, pressed);
+    assert(notes[0].state == ICX360_NOTE_MISSED);
+    assert(game.hits == 0 && game.misses == 1 && game.combo == 0);
+    assert(game.last_judgement == ICX360_JUDGE_MISS);
 }
 
 static void test_session_flow(void)
@@ -438,6 +454,7 @@ int main(void)
     test_rhythm_judgement();
     test_sustain_notes();
     test_original_chart_import();
+    test_hurt_note_penalty();
     test_audio_mixer();
     test_pcm_ring_buffer();
     test_streaming_audio_voice();

@@ -57,6 +57,11 @@ static void register_miss(ICX360_Rhythm *game, ICX360_Note *note)
 
 static void register_hit(ICX360_Rhythm *game, ICX360_Note *note, uint32_t delta)
 {
+    /* Psych-style Hurt Notes punish contact instead of awarding a hit. */
+    if (note->kind == ICX360_NOTE_HURT) {
+        register_miss(game, note);
+        return;
+    }
     note->state = note->sustain_ms > 0 ?
         ICX360_NOTE_HOLDING : ICX360_NOTE_HIT;
     game->hits++;

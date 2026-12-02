@@ -80,3 +80,10 @@ The corresponding files must be staged under `game:\\assets\\` for the `preload`
 ## Critical technical constraint
 
 A native C XEX does not run the upstream Haxe code by itself. OpenFL/Lime do not provide an official Xbox 360 target. The port still needs substantial reimplementation of the game-facing Flixel systems. The current executable remains a runtime scaffold, not a complete playable Indie Cross port.
+
+
+## Chart note-type support (incremental)
+- The JSON importer now preserves three common Psych/FNF note-type tags: `Hurt Note`, `Alt Animation`, and `No Animation`.
+- `Hurt Note` is handled as a penalty when hit: it registers a miss, breaks combo, and does not award hit score.
+- Alt Animation and No Animation metadata are preserved for future character-animation routing; visual behavior is not wired yet.
+- This is not a complete implementation of Indie Cross-specific hazards or boss mechanics. Those require the original chart/event data and per-song scripting.

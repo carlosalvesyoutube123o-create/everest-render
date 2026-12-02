@@ -13,11 +13,19 @@ typedef enum {
     ICX360_NOTE_MISSED
 } ICX360_NoteState;
 
+typedef enum {
+    ICX360_NOTE_NORMAL = 0,
+    ICX360_NOTE_HURT,
+    ICX360_NOTE_ALT_ANIMATION,
+    ICX360_NOTE_NO_ANIMATION
+} ICX360_NoteKind;
+
 typedef struct {
     uint32_t time_ms;
     uint32_t sustain_ms;
     uint8_t lane;
     uint8_t state;
+    uint8_t kind;
 } ICX360_Note;
 
 typedef enum {
