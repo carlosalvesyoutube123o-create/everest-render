@@ -16,7 +16,7 @@ This is a native C/XSDK reimplementation scaffold. It does not run the original 
 
 Latest successful intake run: https://github.com/carlosalvesyoutube123o-create/everest-render/actions/runs/46985230570
 
-The artifacts are temporary GitHub Actions artifacts and expire on 2026-12-16. They are staged source outputs, not an installed Xbox 360 game package. Asset integration, complete dependency auditing and on-console verification remain open.
+The artifacts are temporary GitHub Actions artifacts and expire on 2026-12-16. They are staged source outputs, not an installed Xbox 360 game package. The XEX workflow now has a candidate/release packaging path that downloads these assets and combines them with the executable; that package has not yet been built or tested on-console.
 
 ## Implemented in the current branch
 
@@ -31,6 +31,7 @@ The artifacts are temporary GitHub Actions artifacts and expire on 2026-12-16. T
 - [x] Asset packer limits oversized ICXR/PNG textures to 4096 pixels per side and scales Sparrow atlas frame geometry with the resized texture; the latest full intake resized 47 textures.
 - [x] Song catalog contains all 47 discovered chart variants with real line breaks, accurate difficulty labels and difficulty-specific audio when supplied.
 - [x] Menu navigation advances once per D-pad/stick press instead of repeating continuously while held.
+- [x] XEX workflow can assemble the executable and staged assets into one distributable package; candidate build and console validation remain pending.
 - [x] Opponent/player-three notes remain in the visible timeline through the full judgement window, then resolve on the song clock without creating local-player misses or score.
 - [x] Rhythm judgement core, score, combo, misses, accuracy and pause/reset.
 - [x] Basic OGG/Vorbis decoding, PCM mixing and XSDK audio adapter.
