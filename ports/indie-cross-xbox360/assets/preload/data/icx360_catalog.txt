@@ -1,0 +1,20 @@
+# Indie Cross 1.5.0 catalog; hard charts; charts use preload, audio uses songs library
+bad-time|data/bad-time/bad-time-hard.json|bad-time/Inst.ogg|bad-time/Voices.ogg
+bad-to-the-bone|data/bad-to-the-bone/bad-to-the-bone-hard.json|bad-to-the-bone/Inst.ogg|bad-to-the-bone/Voices.ogg
+bonedoggle|data/bonedoggle/bonedoggle-hard.json|bonedoggle/Inst.ogg|bonedoggle/Voices.ogg
+burning-in-hell|data/burning-in-hell/burning-in-hell-hard.json|burning-in-hell/Inst.ogg|burning-in-hell/Voices.ogg
+despair|data/despair/despair-hard.json|despair/Inst.ogg|despair/Voices.ogg
+devils-gambit|data/devils-gambit/devils-gambit-hard.json|devils-gambit/Inst.ogg|devils-gambit/Voices.ogg
+final-stretch|data/final-stretch/final-stretch-hard.json|final-stretch/Inst.ogg|final-stretch/Voices.ogg
+freaky-machine|data/freaky-machine/freaky-machine-hard.json|freaky-machine/Inst.ogg|freaky-machine/Voices.ogg
+imminent-demise|data/imminent-demise/imminent-demise-hard.json|imminent-demise/Inst.ogg|imminent-demise/Voices.ogg
+knockout|data/knockout/knockout-hard.json|knockout/Inst.ogg|knockout/Voices.ogg
+last-reel|data/last-reel/last-reel-hard.json|last-reel/Inst.ogg|last-reel/Voices.ogg
+nightmare-run|data/nightmare-run/nightmare-run-hard.json|nightmare-run/Inst.ogg|nightmare-run/Voices.ogg
+ritual|data/ritual/ritual-hard.json|ritual/Inst.ogg|ritual/Voices.ogg
+sansational|data/sansational/sansational-hard.json|sansational/Inst.ogg|sansational/Voices.ogg
+satanic-funkin|data/satanic-funkin/satanic-funkin-hard.json|satanic-funkin/Inst.ogg|satanic-funkin/Voices.ogg
+snake-eyes|data/snake-eyes/snake-eyes-hard.json|snake-eyes/Inst.ogg|snake-eyes/Voices.ogg
+technicolor-tussle|data/technicolor-tussle/technicolor-tussle-hard.json|technicolor-tussle/Inst.ogg|technicolor-tussle/Voices.ogg
+terrible-sin|data/terrible-sin/terrible-sin-hard.json|terrible-sin/Inst.ogg|terrible-sin/Voices.ogg
+whoopee|data/whoopee/whoopee-hard.json|whoopee/Inst.ogg|whoopee/Voices.ogg
