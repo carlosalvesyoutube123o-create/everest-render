@@ -310,6 +310,35 @@ static void test_bonedoggle_chart_encoding(void)
     assert(notes[2].source_note_type == 0);
 }
 
+static void test_all_indie_cross_source_note_ids(void)
+{
+    /* Indie Cross uses data_jump=8 for regular songs: each source note ID
+       occupies one block of eight raw lane values. */
+    static const char json[] =
+        "{\\\"song\\\":{\\\"bpm\\\":120,\\\"notes\\\":["
+        "{\\\"mustHitSection\\\":true,\\\"sectionNotes\\\":["
+        "[100,0,0],[200,8,0],[300,16,0],[400,24,0],"
+        "[500,32,0],[600,40,0],[700,48,0],[800,56,0],"
+        "[900,64,0],[1000,72,0],[1100,80,0],[1200,88,0],"
+        "[1300,96,0],[1400,104,0]]}]}}";
+    ICX360_Note notes[16];
+    ICX360_ChartInfo info;
+    size_t count = 0;
+
+    assert(icx360_chart_parse(json, sizeof(json) - 1, 8, notes, 16, &count, &info));
+    assert(count == 14);
+    for (size_t i = 0; i < count; ++i) {
+        assert(notes[i].lane == 0);
+        assert(notes[i].source_note_type == i);
+    }
+    assert(notes[1].source_note_type == ICX360_SOURCE_NOTE_BLUE_BONES);
+    assert(notes[5].source_note_type == ICX360_SOURCE_NOTE_PARRY);
+    assert(notes[8].source_note_type == ICX360_SOURCE_NOTE_NIGHTMARE_RUN);
+    assert(notes[11].source_note_type == ICX360_SOURCE_NOTE_BLUE_BOUNCE);
+    assert(notes[12].source_note_type == ICX360_SOURCE_NOTE_ORANGE_BOUNCE);
+    assert(notes[13].source_note_type == ICX360_SOURCE_NOTE_DEVIL_FIRE);
+}
+
 static void test_hurt_note_penalty(void)
 {
     ICX360_Note notes[] = {
@@ -534,6 +563,7 @@ int main(void)
     test_sustain_notes();
     test_original_chart_import();
     test_bonedoggle_chart_encoding();
+    test_all_indie_cross_source_note_ids();
     test_hurt_note_penalty();
     test_special_note_animation_events();
     test_health_game_over();
