@@ -103,20 +103,43 @@ static void write_gpu(volatile uint32_t *memory, const void *data, uint32_t size
 }
 
 // Four corners a face, with the texture across each; two triangles a face. Indices are big-endian, as the CPU is.
+static uint32_t terrain_height(uint32_t x, uint32_t z)
+{
+	if (x == 2 && z == 2)
+		return 3;
+	if ((x == 2 || z == 2) && x > 0 && x < 4 && z > 0 && z < 4)
+		return 2;
+	return 1;
+}
+
 static bool make_mesh(Cube *cube)
 {
 	static float vertices[VERTICES][VERTEX_FLOATS];
 	static uint16_t indices[INDICES];
-	uint32_t block_count = 0;
+	uint32_t face_count = 0;
 
 	for (uint32_t z = 0; z < GRID_Z; z++) {
 		for (uint32_t x = 0; x < GRID_X; x++) {
-			const uint32_t hill = (x == 2 && z == 2) ? 2 :
-				((x == 2 || z == 2) && x > 0 && x < 4 && z > 0 && z < 4) ? 1 : 0;
-			const uint32_t height = 1 + hill;
-			for (uint32_t y = 0; y < height; y++, block_count++) {
+			const uint32_t height = terrain_height(x, z);
+			for (uint32_t y = 0; y < height; y++) {
 				for (uint32_t f = 0; f < FACES; f++) {
-					const uint32_t face_base = block_count * FACES * 4 + f * 4;
+					bool exposed = true;
+					if (f == 0 && x + 1 < GRID_X)
+						exposed = y >= terrain_height(x + 1, z);
+					else if (f == 1 && x > 0)
+						exposed = y >= terrain_height(x - 1, z);
+					else if (f == 2)
+						exposed = y + 1 >= height;
+					else if (f == 3)
+						exposed = y == 0;
+					else if (f == 4 && z + 1 < GRID_Z)
+						exposed = y >= terrain_height(x, z + 1);
+					else if (f == 5 && z > 0)
+						exposed = y >= terrain_height(x, z - 1);
+					if (!exposed)
+						continue;
+
+					const uint32_t face_base = face_count * 4;
 					for (uint32_t c = 0; c < 4; c++) {
 						const float across = c & 1 ? 1.0f : -1.0f;
 						const float up = c & 2 ? 1.0f : -1.0f;
@@ -142,14 +165,15 @@ static bool make_mesh(Cube *cube)
 					}
 					const uint16_t base = (uint16_t)face_base;
 					const uint16_t quad[6] = { base, base + 1, base + 2, base + 2, base + 1, base + 3 };
-					memcpy(&indices[block_count * FACES * 6 + f * 6], quad, sizeof quad);
+					memcpy(&indices[face_count * 6], quad, sizeof quad);
+					face_count++;
 				}
 			}
 		}
 	}
 
-	const uint32_t vertex_bytes = block_count * FACES * 4 * STRIDE_BYTES;
-	const uint32_t index_bytes = block_count * FACES * 6 * sizeof(uint16_t);
+	const uint32_t vertex_bytes = face_count * 4 * STRIDE_BYTES;
+	const uint32_t index_bytes = face_count * 6 * sizeof(uint16_t);
 	cube->vertices = xsdk_gpu_alloc(vertex_bytes);
 	cube->indices = xsdk_gpu_alloc(index_bytes);
 	if (!cube->vertices || !cube->indices) {
@@ -160,6 +184,7 @@ static bool make_mesh(Cube *cube)
 	write_gpu(cube->indices, indices, index_bytes);
 	cube->vertex_bytes = vertex_bytes;
 	cube->index_count = index_bytes / sizeof(uint16_t);
+	xsdk_log_write("terrain: generated %u exposed block faces", (unsigned)face_count);
 	return true;
 }
 
