@@ -271,7 +271,7 @@ int main(void)
                 if (input.confirm_pressed) {
                     const ICX360_CatalogEntry *entry = icx360_catalog_selected(&song_catalog);
                     if (entry != NULL && icx360_song_load(&song, ICX360_CATALOG_LIBRARY,
-                            entry->chart, ICX360_CATALOG_LIBRARY, entry->instrumental,
+                            entry->chart, ICX360_AUDIO_LIBRARY, entry->instrumental,
                             entry->vocals[0] != '\0' ? entry->vocals : NULL) &&
                         icx360_session_init(&session, &song, &audio_mixer)) {
                         song_ready = true;
