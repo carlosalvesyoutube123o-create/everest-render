@@ -32,6 +32,7 @@ int icx360_rhythm_init(
         if (notes[i].lane >= 4)
             return 0;
         notes[i].state = ICX360_NOTE_PENDING;
+        notes[i].presentation_started = 0;
         if (i != 0 && notes[i].time_ms < notes[i - 1].time_ms)
             return 0;
     }
