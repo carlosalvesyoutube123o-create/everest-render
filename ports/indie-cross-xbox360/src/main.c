@@ -217,7 +217,9 @@ static void draw_gameplay(uint32_t width, uint32_t height)
     const float total = lane_width * 4.0f + gap * 3.0f;
     const float start_x = ((float)width - total) * 0.5f;
     const float receptor_y = (float)height * 0.78f;
-    const float pixels_per_ms = 0.22f;
+    const float chart_speed = song.loaded && song.chart_info.scroll_speed > 0.0f
+        ? song.chart_info.scroll_speed : 2.5f;
+    const float pixels_per_ms = 0.088f * chart_speed;
     const float note_width = lane_width * 0.72f;
     const float note_inset = (lane_width - note_width) * 0.5f;
     const float colors[4][3] = {
