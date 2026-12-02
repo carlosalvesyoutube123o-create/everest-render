@@ -18,6 +18,7 @@ Exit criterion: a reproducible dependency and asset-format report.
 
 ## Stage 1 — native Xbox 360 bring-up
 
+- [x] Add a native Xenos GPU triangle probe and GLSL shader sources using the upstream xsdk sample API (source added; build not yet verified).
 - [ ] Build upstream xsdk toolchain on a supported Linux/WSL host.
 - [ ] Build the xsdk sample suite.
 - [ ] Run the display/input/audio samples on RGH/JTAG hardware.
