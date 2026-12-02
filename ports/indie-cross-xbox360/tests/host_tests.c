@@ -315,8 +315,8 @@ static void test_all_indie_cross_source_note_ids(void)
     /* Indie Cross uses data_jump=8 for regular songs: each source note ID
        occupies one block of eight raw lane values. */
     static const char json[] =
-        "{\\\"song\\\":{\\\"bpm\\\":120,\\\"notes\\\":["
-        "{\\\"mustHitSection\\\":true,\\\"sectionNotes\\\":["
+        "{\"song\":{\"bpm\":120,\"notes\":["
+        "{\"mustHitSection\":true,\"sectionNotes\":["
         "[100,0,0],[200,8,0],[300,16,0],[400,24,0],"
         "[500,32,0],[600,40,0],[700,48,0],[800,56,0],"
         "[900,64,0],[1000,72,0],[1100,80,0],[1200,88,0],"
