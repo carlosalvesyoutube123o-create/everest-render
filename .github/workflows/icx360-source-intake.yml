@@ -7,6 +7,10 @@ on:
       - indie-cross-prep
     paths:
       - '.github/workflows/icx360-source-intake.yml'
+      - 'ports/indie-cross-xbox360/tools/pack_assets.py'
+      - 'ports/indie-cross-xbox360/tools/generate_catalog.py'
+      - 'ports/indie-cross-xbox360/tools/png_to_icxr.py'
+      - 'ports/indie-cross-xbox360/tools/audit_source_content.py'
 
 permissions:
   contents: read
@@ -137,7 +141,7 @@ jobs:
           staged="$RUNNER_TEMP/icx360-assets-staged"
           python3 ports/indie-cross-xbox360/tools/pack_assets.py "$asset_dir" "$staged"
           mkdir -p "$staged/assets/data"
-          cp ports/indie-cross-xbox360/assets/preload/data/icx360_catalog.txt "$staged/assets/data/icx360_catalog.txt"
+          python3 ports/indie-cross-xbox360/tools/generate_catalog.py "$asset_dir" "$staged/assets/data/icx360_catalog.txt"
           python3 - "$asset_dir" "$staged" "$RUNNER_TEMP/icx360-source-report.md" <<'PY'
           import json, sys
           from pathlib import Path
