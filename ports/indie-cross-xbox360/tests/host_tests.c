@@ -268,6 +268,70 @@ static void test_ogg_stream_api(void)
     icx360_ogg_stream_close(&stream);
 }
 
+
+static void test_pcm_ring_buffer(void)
+{
+    float storage[8]; /* four stereo frames, three usable */
+    float input[10] = {
+        0.1f, -0.1f, 0.2f, -0.2f, 0.3f, -0.3f,
+        0.4f, -0.4f, 0.5f, -0.5f
+    };
+    float output[10] = {0};
+    ICX360_PcmRing ring;
+
+    assert(icx360_pcm_ring_init(&ring, storage, 4));
+    assert(icx360_pcm_ring_free(&ring) == 3);
+    assert(icx360_pcm_ring_write(&ring, input, 3) == 3);
+    assert(icx360_pcm_ring_available(&ring) == 3);
+    assert(icx360_pcm_ring_free(&ring) == 0);
+    assert(icx360_pcm_ring_write(&ring, input + 6, 1) == 0);
+
+    assert(icx360_pcm_ring_read(&ring, output, 2) == 2);
+    assert(output[0] == 0.1f && output[1] == -0.1f);
+    assert(output[2] == 0.2f && output[3] == -0.2f);
+
+    /* Wrap the write cursor, then read across the physical end. */
+    assert(icx360_pcm_ring_write(&ring, input + 6, 2) == 2);
+    assert(icx360_pcm_ring_available(&ring) == 3);
+    assert(icx360_pcm_ring_read(&ring, output, 3) == 3);
+    assert(output[0] == 0.3f && output[1] == -0.3f);
+    assert(output[2] == 0.4f && output[3] == -0.4f);
+    assert(output[4] == 0.5f && output[5] == -0.5f);
+
+    assert(icx360_pcm_ring_read(&ring, output, 1) == 0);
+    assert(ring.underrun_frames == 1);
+    icx360_pcm_ring_mark_eof(&ring);
+    assert(icx360_pcm_ring_drained(&ring));
+    assert(icx360_pcm_ring_write(&ring, input, 1) == 0);
+    icx360_pcm_ring_clear(&ring);
+    assert(!ring.eof && ring.underrun_frames == 0);
+    assert(icx360_pcm_ring_free(&ring) == 3);
+}
+
+static void test_streaming_audio_voice(void)
+{
+    float storage[16] = {0};
+    float pcm[12] = {
+        0.25f, -0.25f, 0.5f, -0.5f, 0.75f, -0.75f,
+        0.1f, -0.1f, 0.1f, -0.1f, 0.1f, -0.1f
+    };
+    float output[ICX360_AUDIO_FRAME_FLOATS];
+    ICX360_PcmRing ring;
+    ICX360_AudioMixer mixer;
+
+    assert(icx360_pcm_ring_init(&ring, storage, 8));
+    assert(icx360_pcm_ring_write(&ring, pcm, 6) == 6);
+    icx360_audio_mixer_init(&mixer);
+    assert(icx360_audio_stream_voice_set(&mixer, 0, &ring, 48000, 1.0f));
+    icx360_audio_voice_play(&mixer, 0, 1);
+    icx360_audio_mix_frame(&mixer, output);
+    assert(output[0] == 0.25f);
+    assert(output[1] == 0.5f);
+    assert(output[2] == 0.75f);
+    assert(!mixer.voices[0].playing);
+    assert(ring.underrun_frames == 1);
+}
+
 static void test_audio_mixer(void)
 {
     float samples[600];
@@ -306,6 +370,8 @@ int main(void)
     test_sustain_notes();
     test_original_chart_import();
     test_audio_mixer();
+    test_pcm_ring_buffer();
+    test_streaming_audio_voice();
     test_ogg_stream_api();
     test_session_flow();
     puts("ICX360 host tests: PASS");

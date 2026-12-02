@@ -11,6 +11,29 @@
 /* XSDK frame layout is planar: 256 samples for channel 0, then channel 1, etc. */
 #define ICX360_AUDIO_MAX_VOICES 8u
 
+/* Caller-owned stereo PCM ring. One frame is reserved to distinguish full
+   from empty. Producer and consumer calls must currently be serialized. */
+typedef struct {
+    float *storage;
+    size_t capacity_frames;
+    size_t read_index;
+    size_t write_index;
+    uint64_t underrun_frames;
+    uint8_t eof;
+} ICX360_PcmRing;
+
+int icx360_pcm_ring_init(ICX360_PcmRing *ring, float *stereo_storage,
+                         size_t capacity_frames);
+void icx360_pcm_ring_clear(ICX360_PcmRing *ring);
+size_t icx360_pcm_ring_available(const ICX360_PcmRing *ring);
+size_t icx360_pcm_ring_free(const ICX360_PcmRing *ring);
+size_t icx360_pcm_ring_write(ICX360_PcmRing *ring,
+                             const float *stereo_samples, size_t frames);
+size_t icx360_pcm_ring_read(ICX360_PcmRing *ring,
+                            float *stereo_out, size_t frames);
+void icx360_pcm_ring_mark_eof(ICX360_PcmRing *ring);
+int icx360_pcm_ring_drained(const ICX360_PcmRing *ring);
+
 typedef struct {
     const float *stereo_samples;
     size_t frame_count;
@@ -34,6 +57,10 @@ int icx360_audio_voice_set(
     ICX360_AudioMixer *mixer, uint32_t slot,
     const float *stereo_samples, size_t frame_count,
     uint32_t sample_rate, float volume, int loop
+);
+int icx360_audio_stream_voice_set(
+    ICX360_AudioMixer *mixer, uint32_t slot, ICX360_PcmRing *ring,
+    uint32_t sample_rate, float volume
 );
 void icx360_audio_voice_play(ICX360_AudioMixer *mixer, uint32_t slot, int restart);
 void icx360_audio_voice_pause(ICX360_AudioMixer *mixer, uint32_t slot, int paused);
