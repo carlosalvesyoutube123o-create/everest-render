@@ -29,6 +29,8 @@ The artifacts are temporary GitHub Actions artifacts and expire on 2026-12-16. T
 - [x] Preserve source chart player IDs, stage ID, note style and scroll-speed metadata; chart scroll speed drives note travel rate.
 - [x] Configurable directional animation prefixes for player, opponent and third-character atlases, including alternate player animations.
 - [x] Default player slot uses the verified original BoyFriend_DA atlas and its source idle/left/down/up/right animation prefixes.
+- [x] Player chart IDs select the matching Boyfriend atlas for the default, winter, Sans-week and nightmare-Cuphead variants.
+- [x] Rhythm judgement emits miss events; the player character plays the matching source miss animation for missed notes and Hurt Notes.
 - [x] Asset packer limits oversized ICXR/PNG textures to 4096 pixels per side and scales Sparrow atlas frame geometry with the resized texture; the latest full intake resized 47 textures and repaired 18 image-path mismatches.
 - [x] Song catalog contains all 47 discovered chart variants with real line breaks, accurate difficulty labels and difficulty-specific audio when supplied.
 - [x] Menu navigation advances once per D-pad/stick press instead of repeating continuously while held.
