@@ -1,4 +1,5 @@
 #include "icx360_assets.h"
+#include "icx360_chart.h"
 #include "icx360_atlas.h"
 #include "icx360_input.h"
 #include "icx360_rhythm.h"
@@ -140,6 +141,27 @@ static void test_rhythm_judgement(void)
     assert(game.accuracy_milli == 1000);
 }
 
+static void test_original_chart_import(void)
+{
+    static const char json[] =
+        "{\\"song\\":{\\"bpm\\":150,\\"notes\\":["
+        "{\\"mustHitSection\\":true,\\"sectionNotes\\":[[1000,0,0],[1200,3,250],[1400,4,0],[1600,8,0]]},"
+        "{\\"mustHitSection\\":false,\\"sectionNotes\\":[[1800,4,100],[1700,7,0],[1900,2,0]]}"
+        "]}}";
+    ICX360_Note notes[8];
+    ICX360_ChartInfo info;
+    size_t count = 0;
+
+    assert(icx360_chart_parse(json, sizeof(json) - 1, notes, 8, &count, &info));
+    assert(count == 4);
+    assert(info.section_count == 2 && info.initial_bpm == 150.0f);
+    assert(notes[0].time_ms == 1000 && notes[0].lane == 0);
+    assert(notes[1].time_ms == 1200 && notes[1].lane == 3);
+    assert(notes[2].time_ms == 1700 && notes[2].lane == 3);
+    assert(notes[3].time_ms == 1800 && notes[3].lane == 0);
+    assert(notes[1].sustain_ms == 250 && notes[3].sustain_ms == 100);
+}
+
 int main(void)
 {
     test_input_edges();
@@ -147,6 +169,7 @@ int main(void)
     test_asset_paths();
     test_atlas_and_animation();
     test_rhythm_judgement();
+    test_original_chart_import();
     puts("ICX360 host tests: PASS");
     return 0;
 }

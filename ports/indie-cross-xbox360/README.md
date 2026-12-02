@@ -23,3 +23,7 @@ The current title loop remains a platform smoke test until original asset paths,
 ## Rhythm gameplay core
 
 The platform-independent rhythm core accepts a sorted array of four-lane notes in milliseconds and evaluates lane presses with configurable Sick/Good/Bad windows. It tracks score, combo, misses, hit count, accuracy, pause and reset. It is a tested gameplay subsystem, not yet an importer for the original song JSON format and not yet connected to the title loop or audio clock.
+
+## Original chart JSON importer
+
+`icx360_chart_parse` reads the original Psych/FNF `song.notes[].sectionNotes` layout, uses `mustHitSection` to select the local player's side, maps its four lanes, preserves sustain lengths, and sorts notes by timestamp. Opponent and extra mechanic lanes are skipped rather than misrepresented as player notes. BPM metadata and section count are returned separately. This parser is tested against a compact fixture; full-song files and special Indie Cross mechanics still require validation.

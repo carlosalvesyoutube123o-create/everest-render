@@ -31,7 +31,8 @@ The current port layer does not compile or execute Haxe. It establishes the nati
 - [ ] Smooth alpha blending, sprite batching, camera and clipping.
 - [x] Four-lane rhythm core: timing windows, judgement, score, combo, misses, accuracy, pause and reset (chart data supplied by caller).
 - [ ] OGG decode, 48 kHz mixer, voices/music synchronization and beat clock.
-- [ ] Original JSON chart importer, character definitions, menus, song selection and gameplay presentation.
+- [x] Original Psych/FNF song JSON chart importer for the player's four lanes.
+- [ ] Character definitions, menus, song selection and gameplay presentation.
 - [ ] Video/cutscene compatibility.
 - [ ] Full game integration and hardware validation.
 

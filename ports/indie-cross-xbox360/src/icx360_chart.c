@@ -1,0 +1,246 @@
+#include "icx360_chart.h"
+
+#include <ctype.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define JSON_MAX_TOKENS 131072
+
+typedef enum { JT_OBJECT, JT_ARRAY, JT_STRING, JT_PRIMITIVE } JsonType;
+typedef struct { JsonType type; size_t start, end, parent, children; } JsonToken;
+
+typedef struct {
+    const char *src;
+    size_t length, pos, count;
+    JsonToken *tokens;
+    size_t current_parent;
+} JsonParser;
+
+static void skip_space(JsonParser *p)
+{
+    while (p->pos < p->length && isspace((unsigned char)p->src[p->pos]))
+        ++p->pos;
+}
+
+static size_t add_token(JsonParser *p, JsonType type, size_t start, size_t parent)
+{
+    size_t index;
+    if (p->count >= JSON_MAX_TOKENS) return SIZE_MAX;
+    index = p->count++;
+    p->tokens[index] = (JsonToken){ type, start, start, parent, 0 };
+    if (parent != SIZE_MAX) ++p->tokens[parent].children;
+    return index;
+}
+
+static int parse_value(JsonParser *p, size_t parent);
+
+static int parse_string(JsonParser *p, size_t parent)
+{
+    size_t token;
+    ++p->pos;
+    token = add_token(p, JT_STRING, p->pos, parent);
+    if (token == SIZE_MAX) return 0;
+    while (p->pos < p->length) {
+        char c = p->src[p->pos++];
+        if (c == '"') {
+            p->tokens[token].end = p->pos - 1;
+            return 1;
+        }
+        if (c == '\\') {
+            if (p->pos >= p->length) return 0;
+            if (p->src[p->pos] == 'u') {
+                if (p->length - p->pos < 5) return 0;
+                p->pos += 5;
+            } else {
+                ++p->pos;
+            }
+        } else if ((unsigned char)c < 0x20) return 0;
+    }
+    return 0;
+}
+
+static int parse_container(JsonParser *p, size_t parent, char open, char close, JsonType type)
+{
+    size_t token = add_token(p, type, p->pos, parent);
+    if (token == SIZE_MAX) return 0;
+    ++p->pos;
+    skip_space(p);
+    while (p->pos < p->length && p->src[p->pos] != close) {
+        if (p->src[p->pos] == ',' || p->src[p->pos] == ':') {
+            ++p->pos; skip_space(p); continue;
+        }
+        if (!parse_value(p, token)) return 0;
+        skip_space(p);
+    }
+    if (p->pos >= p->length || p->src[p->pos] != close) return 0;
+    ++p->pos;
+    p->tokens[token].end = p->pos;
+    (void)open;
+    return 1;
+}
+
+static int parse_value(JsonParser *p, size_t parent)
+{
+    skip_space(p);
+    if (p->pos >= p->length) return 0;
+    if (p->src[p->pos] == '"') return parse_string(p, parent);
+    if (p->src[p->pos] == '{')
+        return parse_container(p, parent, '{', '}', JT_OBJECT);
+    if (p->src[p->pos] == '[')
+        return parse_container(p, parent, '[', ']', JT_ARRAY);
+    size_t token = add_token(p, JT_PRIMITIVE, p->pos, parent);
+    if (token == SIZE_MAX) return 0;
+    while (p->pos < p->length && p->src[p->pos] != ',' &&
+           p->src[p->pos] != ']' && p->src[p->pos] != '}' &&
+           !isspace((unsigned char)p->src[p->pos])) ++p->pos;
+    if (p->tokens[token].start == p->pos) return 0;
+    p->tokens[token].end = p->pos;
+    return 1;
+}
+
+static size_t subtree_end(const JsonToken *tokens, size_t count, size_t index)
+{
+    size_t i = index + 1;
+    while (i < count && tokens[i].start < tokens[index].end) ++i;
+    return i;
+}
+
+static int token_equals(const char *src, const JsonToken *t, const char *value)
+{
+    size_t n = strlen(value);
+    return t->type == JT_STRING && t->end - t->start == n &&
+        memcmp(src + t->start, value, n) == 0;
+}
+
+static size_t object_get(const char *src, const JsonToken *tokens,
+                         size_t count, size_t object, const char *key)
+{
+    size_t i = object + 1;
+    while (i < count && tokens[i].start < tokens[object].end) {
+        size_t value = i + 1;
+        if (value >= count) return SIZE_MAX;
+        if (token_equals(src, &tokens[i], key)) return value;
+        i = subtree_end(tokens, count, value);
+    }
+    return SIZE_MAX;
+}
+
+static double token_number(const char *src, const JsonToken *t, int *ok)
+{
+    char buffer[48], *end = NULL;
+    size_t n = t->end - t->start;
+    double value;
+    if (t->type != JT_PRIMITIVE || n == 0 || n >= sizeof(buffer)) {
+        *ok = 0; return 0;
+    }
+    memcpy(buffer, src + t->start, n); buffer[n] = '\0';
+    value = strtod(buffer, &end);
+    if (end == buffer || *end != '\0') *ok = 0;
+    return value;
+}
+
+static int token_true(const char *src, const JsonToken *t)
+{
+    return t->type == JT_PRIMITIVE && t->end - t->start == 4 &&
+        memcmp(src + t->start, "true", 4) == 0;
+}
+
+static int compare_notes(const void *a, const void *b)
+{
+    const ICX360_Note *na = a, *nb = b;
+    if (na->time_ms < nb->time_ms) return -1;
+    if (na->time_ms > nb->time_ms) return 1;
+    return (int)na->lane - (int)nb->lane;
+}
+
+int icx360_chart_parse(
+    const char *json, size_t json_size,
+    ICX360_Note *notes, size_t note_capacity,
+    size_t *note_count, ICX360_ChartInfo *info
+)
+{
+    JsonToken *tokens;
+    JsonParser parser;
+    size_t root, song, sections, i, used = 0, section_count = 0;
+    size_t bpm_token;
+    int ok = 1;
+    float bpm = 100.0f;
+
+    if (json == NULL || note_count == NULL || json_size == 0 ||
+        note_capacity > ICX360_RHYTHM_MAX_NOTES ||
+        (note_capacity != 0 && notes == NULL)) return 0;
+    *note_count = 0;
+    tokens = calloc(JSON_MAX_TOKENS, sizeof(*tokens));
+    if (tokens == NULL) return 0;
+    parser = (JsonParser){ json, json_size, 0, 0, tokens, SIZE_MAX };
+    if (!parse_value(&parser, SIZE_MAX)) { free(tokens); return 0; }
+    root = 0;
+    if (tokens[root].type != JT_OBJECT) { free(tokens); return 0; }
+    song = object_get(json, tokens, parser.count, root, "song");
+    if (song == SIZE_MAX || tokens[song].type != JT_OBJECT) { free(tokens); return 0; }
+    sections = object_get(json, tokens, parser.count, song, "notes");
+    if (sections == SIZE_MAX || tokens[sections].type != JT_ARRAY) { free(tokens); return 0; }
+    bpm_token = object_get(json, tokens, parser.count, song, "bpm");
+    if (bpm_token != SIZE_MAX) {
+        double n = token_number(json, &tokens[bpm_token], &ok);
+        if (!ok || n <= 0 || n > 1000) { free(tokens); return 0; }
+        bpm = (float)n;
+    }
+
+    i = sections + 1;
+    while (i < parser.count && tokens[i].start < tokens[sections].end) {
+        size_t section = i, notes_array, must_hit_token, note_i;
+        int must_hit;
+        if (tokens[section].type != JT_OBJECT) { free(tokens); return 0; }
+        ++section_count;
+        must_hit_token = object_get(json, tokens, parser.count, section, "mustHitSection");
+        must_hit = must_hit_token != SIZE_MAX && token_true(json, &tokens[must_hit_token]);
+        notes_array = object_get(json, tokens, parser.count, section, "sectionNotes");
+        if (notes_array != SIZE_MAX) {
+            if (tokens[notes_array].type != JT_ARRAY) { free(tokens); return 0; }
+            note_i = notes_array + 1;
+            while (note_i < parser.count && tokens[note_i].start < tokens[notes_array].end) {
+                size_t time_t, lane_t, sustain_t, arr_end;
+                double time, lane, sustain = 0;
+                int local_ok = 1;
+                if (tokens[note_i].type != JT_ARRAY) { free(tokens); return 0; }
+                time_t = note_i + 1;
+                lane_t = subtree_end(tokens, parser.count, time_t);
+                sustain_t = subtree_end(tokens, parser.count, lane_t);
+                arr_end = subtree_end(tokens, parser.count, note_i);
+                if (time_t >= parser.count || lane_t >= parser.count ||
+                    sustain_t >= parser.count || lane_t >= arr_end ||
+                    sustain_t >= arr_end) { free(tokens); return 0; }
+                time = token_number(json, &tokens[time_t], &local_ok);
+                lane = token_number(json, &tokens[lane_t], &local_ok);
+                if (sustain_t < arr_end)
+                    sustain = token_number(json, &tokens[sustain_t], &local_ok);
+                if (!local_ok || time < 0 || time > 4294967295.0 ||
+                    lane < 0 || lane > 255 || sustain < 0 ||
+                    sustain > 4294967295.0) { free(tokens); return 0; }
+
+                /* FNF charts store both sides in lanes 0-7. Keep only player notes. */
+                if (((unsigned)lane < 4u && must_hit) ||
+                    ((unsigned)lane >= 4u && (unsigned)lane < 8u && !must_hit)) {
+                    if (used >= note_capacity || used >= ICX360_RHYTHM_MAX_NOTES) {
+                        free(tokens); return 0;
+                    }
+                    notes[used++] = (ICX360_Note){
+                        (uint32_t)(time + 0.5),
+                        (uint32_t)(sustain + 0.5),
+                        (uint8_t)((unsigned)lane % 4u),
+                        ICX360_NOTE_PENDING
+                    };
+                }
+                note_i = arr_end;
+            }
+        }
+        i = subtree_end(tokens, parser.count, section);
+    }
+
+    qsort(notes, used, sizeof(*notes), compare_notes);
+    *note_count = used;
+    if (info != NULL) *info = (ICX360_ChartInfo){ bpm, (uint32_t)section_count, used };
+    free(tokens);
+    return 1;
+}
