@@ -105,8 +105,8 @@ static void write_gpu(volatile uint32_t *memory, const void *data, uint32_t size
 // Four corners a face, with the texture across each; two triangles a face. Indices are big-endian, as the CPU is.
 static bool make_mesh(Cube *cube)
 {
-	float vertices[VERTICES][VERTEX_FLOATS];
-	uint16_t indices[INDICES];
+	static float vertices[VERTICES][VERTEX_FLOATS];
+	static uint16_t indices[INDICES];
 	uint32_t block_count = 0;
 
 	for (uint32_t z = 0; z < GRID_Z; z++) {
