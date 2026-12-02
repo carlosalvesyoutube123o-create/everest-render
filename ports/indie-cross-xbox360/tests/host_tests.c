@@ -257,7 +257,7 @@ static void test_original_chart_import(void)
 {
     static const char json[] =
         "{\"song\":{\"bpm\":150,\"notes\":["
-        "{\\\"mustHitSection\\\":true,\\\"sectionNotes\\\":[[1000,0,0],[1200,3,250],[1400,4,0],[1500,1,0,\\\"Hurt Note\\\"],[1600,8,0]]},"
+        "{\"mustHitSection\":true,\"sectionNotes\":[[1000,0,0],[1200,3,250],[1400,4,0],[1500,1,0,\"Hurt Note\"],[1600,8,0]]},"
         "{\"mustHitSection\":false,\"sectionNotes\":[[1800,4,100],[1700,7,0],[1900,2,0]]}"
         "]}}";
     ICX360_Note notes[8];
@@ -265,12 +265,14 @@ static void test_original_chart_import(void)
     size_t count = 0;
 
     assert(icx360_chart_parse(json, sizeof(json) - 1, notes, 8, &count, &info));
-    assert(count == 4);
+    assert(count == 5);
     assert(info.section_count == 2 && info.initial_bpm == 150.0f);
     assert(notes[0].time_ms == 1000 && notes[0].lane == 0);
     assert(notes[1].time_ms == 1200 && notes[1].lane == 3);
-    assert(notes[2].time_ms == 1700 && notes[2].lane == 3);
-    assert(notes[3].time_ms == 1800 && notes[3].lane == 0);
+    assert(notes[2].time_ms == 1500 && notes[2].lane == 1);
+    assert(notes[2].kind == ICX360_NOTE_HURT);
+    assert(notes[3].time_ms == 1700 && notes[3].lane == 3);
+    assert(notes[4].time_ms == 1800 && notes[4].lane == 0);
     assert(notes[1].sustain_ms == 250 && notes[3].sustain_ms == 100);
 }
 
