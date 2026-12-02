@@ -136,6 +136,33 @@ static void draw_hud_pixel(void *context, float x, float y, float w, float h,
     draw_rect(x, y, w, h, r, g, b, a);
 }
 
+static void play_chart_lane_animation(
+    ICX360_Character *character,
+    const char *idle_animation,
+    unsigned lane,
+    uint8_t note_kind
+)
+{
+    static const char *sing[4] = {
+        "singLEFT", "singDOWN", "singUP", "singRIGHT"
+    };
+    static const char *alt[4] = {
+        "singLEFT-alt", "singDOWN-alt", "singUP-alt", "singRIGHT-alt"
+    };
+    int started = 0;
+
+    if (character == NULL || !character->loaded || lane >= 4 ||
+        note_kind == ICX360_NOTE_NO_ANIMATION)
+        return;
+
+    if (note_kind == ICX360_NOTE_ALT_ANIMATION)
+        started = icx360_character_set_animation(character, alt[lane], 100, 0);
+    if (!started)
+        started = icx360_character_set_animation(character, sing[lane], 100, 0);
+    if (!started)
+        (void)icx360_character_set_animation(character, idle_animation, 100, 1);
+}
+
 static void draw_gameplay(uint32_t width, uint32_t height)
 {
     const float lane_width = (float)LANE_WIDTH;
@@ -373,18 +400,18 @@ int main(void)
             for (size_t i = 0; i < song.note_count; ++i) {
                 ICX360_Note *note = &song.notes[i];
                 ICX360_Character *target = NULL;
-                static const char *sing[4] = {
-                    "singLEFT", "singDOWN", "singUP", "singRIGHT"
-                };
-                if (note->owner == ICX360_NOTE_OWNER_OPPONENT && opponent_ready)
+                const char *idle = NULL;
+                if (note->owner == ICX360_NOTE_OWNER_OPPONENT && opponent_ready) {
                     target = &opponent_character;
-                else if (note->owner == ICX360_NOTE_OWNER_PLAYER3 && player3_ready)
+                    idle = ICX360_OPPONENT_ANIMATION;
+                } else if (note->owner == ICX360_NOTE_OWNER_PLAYER3 && player3_ready) {
                     target = &player3_character;
+                    idle = ICX360_PLAYER3_ANIMATION;
+                }
                 if (target == NULL || note->presentation_started ||
                     now < note->time_ms) continue;
                 note->presentation_started = 1;
-                if (note->kind != ICX360_NOTE_NO_ANIMATION)
-                    (void)icx360_character_set_animation(target, sing[note->lane], 100, 0);
+                play_chart_lane_animation(target, idle, note->lane, note->kind);
             }
             const uint64_t elapsed = now >= last_character_time_ms
                 ? now - last_character_time_ms : 0;
