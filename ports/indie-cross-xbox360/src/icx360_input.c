@@ -7,6 +7,7 @@ enum {
     BTN_DPAD_RIGHT = 0x0008,
     BTN_START      = 0x0010,
     BTN_BACK       = 0x0020,
+    BTN_LEFT_SHOULDER = 0x0100,
     BTN_A          = 0x1000,
     BTN_B          = 0x2000,
     BTN_X          = 0x4000,
@@ -74,8 +75,8 @@ void icx360_input_update(
         const bool confirm = (buttons & BTN_A) != 0;
         const bool cancel = (buttons & BTN_B) != 0;
         const bool pause = (buttons & BTN_START) != 0;
-        const bool reset = (buttons & BTN_BACK) != 0;
-        const bool exit = reset;
+        const bool reset = (buttons & BTN_LEFT_SHOULDER) != 0;
+        const bool exit = (buttons & BTN_BACK) != 0;
 
         out->confirm_pressed = pressed(confirm, previous_confirm);
         out->cancel_pressed = pressed(cancel, previous_cancel);

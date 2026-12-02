@@ -1,0 +1,21 @@
+name: ICX360 host tests
+
+on:
+  push:
+    branches:
+      - indie-cross-xbox360-port
+    paths:
+      - 'ports/indie-cross-xbox360/**'
+      - '.github/workflows/icx360-host-tests.yml'
+  pull_request:
+    paths:
+      - 'ports/indie-cross-xbox360/**'
+      - '.github/workflows/icx360-host-tests.yml'
+
+jobs:
+  host-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and run platform-independent tests
+        run: sh ports/indie-cross-xbox360/tests/run-host-tests.sh

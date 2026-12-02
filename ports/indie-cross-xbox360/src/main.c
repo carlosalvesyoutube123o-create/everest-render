@@ -57,7 +57,7 @@ int main(void)
             );
 
             if (input.pause_pressed)
-                xsdk_log_write("Input: pause pressed");
+                xsdk_log_write("Input: pause requested (gameplay pause handler not wired yet)");
 
             for (unsigned lane = 0; lane < 4; ++lane) {
                 if (input.lane_pressed[lane])
