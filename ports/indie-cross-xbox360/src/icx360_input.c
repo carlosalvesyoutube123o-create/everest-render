@@ -33,6 +33,7 @@ void icx360_input_update(
 )
 {
     static uint8_t previous_lanes;
+    static uint8_t previous_navigation;
     static bool previous_confirm;
     static bool previous_cancel;
     static bool previous_pause;
@@ -45,6 +46,7 @@ void icx360_input_update(
     bool right;
     bool lanes[4];
     uint8_t lane_mask = 0;
+    uint8_t navigation_mask = 0;
 
     if (out == 0)
         return;
@@ -71,6 +73,16 @@ void icx360_input_update(
     out->down = down;
     out->up = up;
     out->right = right;
+
+    if (left) navigation_mask |= 1u << 0;
+    if (down) navigation_mask |= 1u << 1;
+    if (up) navigation_mask |= 1u << 2;
+    if (right) navigation_mask |= 1u << 3;
+    out->left_pressed = pressed(left, (previous_navigation & (1u << 0)) != 0);
+    out->down_pressed = pressed(down, (previous_navigation & (1u << 1)) != 0);
+    out->up_pressed = pressed(up, (previous_navigation & (1u << 2)) != 0);
+    out->right_pressed = pressed(right, (previous_navigation & (1u << 3)) != 0);
+    previous_navigation = navigation_mask;
 
     {
         const bool confirm = (buttons & BTN_A) != 0;
