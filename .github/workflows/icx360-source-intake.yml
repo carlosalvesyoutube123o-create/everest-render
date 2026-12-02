@@ -78,16 +78,16 @@ jobs:
           set -euo pipefail
           asset_dir=""
           while IFS= read -r -d '' candidate; do
-            if [ -d "$candidate/preload/data" ] && \
-               [ -d "$candidate/songs" ] && [ -d "$candidate/cup" ] && \
-               [ -d "$candidate/sans" ] && [ -d "$candidate/bendy" ]; then
+            if [ -d "$candidate/data" ] && [ -d "$candidate/songs" ] && \
+               [ -d "$candidate/cup" ] && [ -d "$candidate/sans" ] && \
+               [ -d "$candidate/bendy" ] && [ -d "$candidate/shared" ]; then
               asset_dir="$candidate"
               break
             fi
           done < <(find "$RUNNER_TEMP/icx360-inner" -type d -name assets -print0)
           if [ -z "$asset_dir" ]; then
-            echo "Could not locate the expected Indie Cross assets tree." >&2
-            find "$RUNNER_TEMP/icx360-extracted" -maxdepth 4 -type d | head -200
+            echo "Could not locate the flattened game assets tree." >&2
+            find "$RUNNER_TEMP/icx360-inner" -maxdepth 3 -type d | head -200
             exit 1
           fi
           echo "$asset_dir" > "$RUNNER_TEMP/icx360-assets-source.txt"
@@ -96,7 +96,7 @@ jobs:
             devils-gambit final-stretch freaky-machine imminent-demise knockout \
             last-reel nightmare-run ritual sansational satanic-funkin snake-eyes \
             technicolor-tussle terrible-sin whoopee; do
-            test -s "$asset_dir/preload/data/$song/$song-hard.json"
+            test -s "$asset_dir/data/$song/$song-hard.json"
             test -s "$asset_dir/songs/$song/Inst.ogg"
             test -s "$asset_dir/songs/$song/Voices.ogg"
           done
@@ -109,12 +109,14 @@ jobs:
           asset_dir="$(cat "$RUNNER_TEMP/icx360-assets-source.txt")"
           staged="$RUNNER_TEMP/icx360-assets-staged"
           python3 ports/indie-cross-xbox360/tools/pack_assets.py "$asset_dir" "$staged"
+          mkdir -p "$staged/assets/data"
+          cp ports/indie-cross-xbox360/assets/preload/data/icx360_catalog.txt "$staged/assets/data/icx360_catalog.txt"
           python3 - "$asset_dir" "$staged" "$RUNNER_TEMP/icx360-source-report.md" <<'PY'
           import json, sys
           from pathlib import Path
           source, staged, report = map(Path, sys.argv[1:])
           songs = sorted(p.name for p in (source / "songs").iterdir() if p.is_dir())
-          charts = sorted(p.name for p in (source / "preload" / "data").iterdir() if p.is_dir())
+          charts = sorted(p.name for p in (source / "data").iterdir() if p.is_dir())
           manifest = json.loads((staged / "icx360-assets-manifest.json").read_text())
           lines = [
               "# Indie Cross source intake report",
