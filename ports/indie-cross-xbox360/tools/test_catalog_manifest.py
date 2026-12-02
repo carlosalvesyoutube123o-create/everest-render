@@ -10,7 +10,7 @@ MANIFEST = ROOT / "assets" / "preload" / "data" / "icx360_catalog.txt"
 class CatalogManifestTests(unittest.TestCase):
     def test_manifest_has_real_lines_and_all_47_charts(self):
         text = MANIFEST.read_text(encoding="utf-8")
-        self.assertNotIn(r"\\n", text)
+        self.assertNotIn(chr(92) + "n", text)
         lines = [line for line in text.splitlines() if line and not line.startswith("#")]
         self.assertEqual(len(lines), 47)
         self.assertEqual(len(lines), len(set(line.split("|")[1] for line in lines)))
