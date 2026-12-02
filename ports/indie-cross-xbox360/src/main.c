@@ -178,6 +178,7 @@ int main(void)
     bool song_ready = false;
     bool catalog_ready = false;
     bool menu_left_before = false, menu_right_before = false;
+    bool menu_up_before = false, menu_down_before = false;
     NTSTATUS status;
 
     memset(&input, 0, sizeof(input));
@@ -332,7 +333,23 @@ int main(void)
                 break;
             }
             xsdk_gpu_resolve(front_buffer, width, height, CLEAR_ARGB);
-            if (catalog_ready && !song_ready) {\n                const ICX360_CatalogEntry *entry = icx360_catalog_selected(&song_catalog);\n                char index_text[24];\n                draw_rect(0, 0, (float)width, (float)height, 0.025f,0.035f,0.07f,1.0f);\n                icx360_hud_draw_text(draw_hud_pixel, NULL, "INDIE CROSS", 60.0f, 70.0f, 4.0f, 0.25f,0.85f,1.0f,1.0f);\n                icx360_hud_draw_text(draw_hud_pixel, NULL, "SELECT SONG", 60.0f, 150.0f, 2.0f, 1.0f,1.0f,1.0f,1.0f);\n                if (entry != NULL)\n                    icx360_hud_draw_text(draw_hud_pixel, NULL, entry->name, 60.0f, 205.0f, 3.0f, 0.35f,1.0f,0.6f,1.0f);\n                (void)snprintf(index_text, sizeof(index_text), "%u / %u",\n                    (unsigned)(song_catalog.selected+1), (unsigned)song_catalog.count);\n                icx360_hud_draw_text(draw_hud_pixel, NULL, index_text, 60.0f, 270.0f, 2.0f, 0.8f,0.85f,0.95f,1.0f);\n                icx360_hud_draw_text(draw_hud_pixel, NULL, "DPAD SELECT", 60.0f, 390.0f, 2.0f, 0.7f,0.75f,0.85f,1.0f);\n                icx360_hud_draw_text(draw_hud_pixel, NULL, "A PLAY", 60.0f, 435.0f, 2.0f, 0.35f,1.0f,0.6f,1.0f);\n                icx360_hud_draw_text(draw_hud_pixel, NULL, "BACK EXIT", 60.0f, 480.0f, 2.0f, 1.0f,0.6f,0.6f,1.0f);\n            } else {\n                draw_gameplay(width, height);\n            }
+            if (catalog_ready && !song_ready) {
+                const ICX360_CatalogEntry *entry = icx360_catalog_selected(&song_catalog);
+                char index_text[24];
+                draw_rect(0, 0, (float)width, (float)height, 0.025f,0.035f,0.07f,1.0f);
+                icx360_hud_draw_text(draw_hud_pixel, NULL, "INDIE CROSS", 60.0f, 70.0f, 4.0f, 0.25f,0.85f,1.0f,1.0f);
+                icx360_hud_draw_text(draw_hud_pixel, NULL, "SELECT SONG", 60.0f, 150.0f, 2.0f, 1.0f,1.0f,1.0f,1.0f);
+                if (entry != NULL)
+                    icx360_hud_draw_text(draw_hud_pixel, NULL, entry->name, 60.0f, 205.0f, 3.0f, 0.35f,1.0f,0.6f,1.0f);
+                (void)snprintf(index_text, sizeof(index_text), "%u / %u",
+                    (unsigned)(song_catalog.selected+1), (unsigned)song_catalog.count);
+                icx360_hud_draw_text(draw_hud_pixel, NULL, index_text, 60.0f, 270.0f, 2.0f, 0.8f,0.85f,0.95f,1.0f);
+                icx360_hud_draw_text(draw_hud_pixel, NULL, "DPAD SELECT", 60.0f, 390.0f, 2.0f, 0.7f,0.75f,0.85f,1.0f);
+                icx360_hud_draw_text(draw_hud_pixel, NULL, "A PLAY", 60.0f, 435.0f, 2.0f, 0.35f,1.0f,0.6f,1.0f);
+                icx360_hud_draw_text(draw_hud_pixel, NULL, "BACK EXIT", 60.0f, 480.0f, 2.0f, 1.0f,0.6f,0.6f,1.0f);
+            } else {
+                draw_gameplay(width, height);
+            }
             if (song_ready && song.loaded)
                 icx360_hud_draw(&song.rhythm, width, draw_hud_pixel, NULL);
             if (character_ready)
