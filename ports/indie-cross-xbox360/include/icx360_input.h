@@ -9,6 +9,10 @@ typedef struct {
     bool down;
     bool up;
     bool right;
+    bool left_pressed;
+    bool down_pressed;
+    bool up_pressed;
+    bool right_pressed;
 
     bool lane_pressed[4];
     bool lane_held[4];
