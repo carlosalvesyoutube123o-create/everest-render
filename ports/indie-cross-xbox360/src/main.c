@@ -135,6 +135,59 @@
 #define ICX360_CATALOG_PATH ""
 #endif
 
+typedef struct {
+    const char *chart_id;
+    const char *xml;
+    const char *texture;
+    const char *idle;
+    const char *lanes[4];
+} ICX360_CharacterProfile;
+
+static const ICX360_CharacterProfile opponent_profiles[] = {
+    {
+        "sans",
+        "images/characters/Sans.xml",
+        "images/characters/Sans.icxrgba",
+        "Sans FNF instance ",
+        { "Left instance ", "Down instance ", "Up instance ", "Right instance " }
+    },
+    {
+        "cuphead",
+        "images/characters/Cuphead_Remastered.xml",
+        "images/characters/Cuphead_Remastered.icxrgba",
+        "Cuphead_standing instance ",
+        { "Left instance ", "Down instance ", "Up instance ", "Right instance " }
+    },
+    {
+        "cupheadNightmare",
+        "images/characters/Nightmare_Cuphead.xml",
+        "images/characters/Nightmare_Cuphead.icxrgba",
+        "Idle instance ",
+        { "Left instance ", "Down  instance ", "Up instance ", "Right instance " }
+    },
+    {
+        "sammy",
+        "images/characters/SammyRemastered.xml",
+        "images/characters/SammyRemastered.icxrgba",
+        "Sammy Idle instance ",
+        { "Left instance ", "down instance ", "Up instance ", "Right instance " }
+    },
+    {
+        "bendyNightmare",
+        "images/characters/Bendy_remastered.xml",
+        "images/characters/Bendy_remastered.icxrgba",
+        "Bendy Idle instance ",
+        { "Left instance ", "bendydown instance ", "Up instance ", "B-Right instance " }
+    },
+    {
+        "bendo",
+        "images/characters/Bendy_remastered.xml",
+        "images/characters/Bendy_remastered.icxrgba",
+        "Bendy Idle instance ",
+        { "Left instance ", "bendydown instance ", "Up instance ", "B-Right instance " }
+    }
+};
+
 enum {
     DISPLAY_BUFFERS = 2,
     SWAP_INTERVAL = 1,
@@ -156,6 +209,9 @@ static ICX360_Character opponent_character;
 static ICX360_Character player3_character;
 static bool opponent_ready;
 static bool player3_ready;
+static const char *current_opponent_xml;
+static const char *opponent_idle_animation;
+static const char *opponent_lane_animations[4];
 static ICX360_Catalog song_catalog;
 static bool character_ready;
 static const char *current_player_xml;
@@ -252,6 +308,81 @@ static void configure_player_character_for_song(void)
         current_player_xml = NULL;
         xsdk_log_write("Player atlas unavailable for chart character ID: %s",
             song.chart_info.player1);
+    }
+}
+
+static void configure_opponent_character_for_song(void)
+{
+    const ICX360_CharacterProfile *profile = NULL;
+    const char *xml = ICX360_OPPONENT_XML;
+    const char *texture = ICX360_OPPONENT_TEXTURE;
+    const char *idle = ICX360_OPPONENT_ANIMATION;
+    static const char *custom_lanes[4] = {
+        ICX360_OPPONENT_LEFT_ANIMATION,
+        ICX360_OPPONENT_DOWN_ANIMATION,
+        ICX360_OPPONENT_UP_ANIMATION,
+        ICX360_OPPONENT_RIGHT_ANIMATION
+    };
+    const char *const *lanes = custom_lanes;
+
+    if (!song.loaded)
+        return;
+    for (size_t i = 0; i < sizeof(opponent_profiles) / sizeof(opponent_profiles[0]); ++i) {
+        if (strcmp(song.chart_info.player2, opponent_profiles[i].chart_id) == 0) {
+            profile = &opponent_profiles[i];
+            break;
+        }
+    }
+    if (profile != NULL) {
+        xml = profile->xml;
+        texture = profile->texture;
+        idle = profile->idle;
+        lanes = profile->lanes;
+    }
+
+    if (xml == NULL || texture == NULL || xml[0] == '\0' || texture[0] == '\0') {
+        if (opponent_ready) {
+            icx360_character_unload(&opponent_character);
+            opponent_ready = false;
+        }
+        current_opponent_xml = NULL;
+        return;
+    }
+    if (opponent_ready && current_opponent_xml != NULL &&
+        strcmp(current_opponent_xml, xml) == 0) {
+        opponent_idle_animation = idle;
+        for (unsigned lane = 0; lane < 4; ++lane)
+            opponent_lane_animations[lane] = lanes[lane];
+        return;
+    }
+    if (opponent_ready) {
+        icx360_character_unload(&opponent_character);
+        opponent_ready = false;
+    }
+    if (icx360_character_load(&opponent_character, ICX360_CHARACTER_LIBRARY,
+            xml, texture, idle, 790.0f, 260.0f, 1.0f)) {
+        opponent_ready = true;
+        current_opponent_xml = xml;
+        opponent_idle_animation = idle;
+        for (unsigned lane = 0; lane < 4; ++lane)
+            opponent_lane_animations[lane] = lanes[lane];
+        xsdk_log_write("Opponent atlas selected for chart character ID: %s",
+            song.chart_info.player2);
+    } else if (profile != NULL && ICX360_OPPONENT_XML[0] != '\0' &&
+               ICX360_OPPONENT_TEXTURE[0] != '\0' &&
+               icx360_character_load(&opponent_character, ICX360_CHARACTER_LIBRARY,
+                    ICX360_OPPONENT_XML, ICX360_OPPONENT_TEXTURE,
+                    ICX360_OPPONENT_ANIMATION, 790.0f, 260.0f, 1.0f)) {
+        opponent_ready = true;
+        current_opponent_xml = ICX360_OPPONENT_XML;
+        opponent_idle_animation = ICX360_OPPONENT_ANIMATION;
+        for (unsigned lane = 0; lane < 4; ++lane)
+            opponent_lane_animations[lane] = custom_lanes[lane];
+        xsdk_log_write("Opponent variant unavailable; using configured fallback.");
+    } else {
+        current_opponent_xml = NULL;
+        xsdk_log_write("No compatible opponent atlas for chart character ID: %s",
+            song.chart_info.player2);
     }
 }
 
@@ -412,6 +543,12 @@ int main(void)
                 ICX360_OPPONENT_XML, ICX360_OPPONENT_TEXTURE,
                 ICX360_OPPONENT_ANIMATION, 790.0f, 260.0f, 1.0f)) {
             opponent_ready = true;
+            current_opponent_xml = ICX360_OPPONENT_XML;
+            opponent_idle_animation = ICX360_OPPONENT_ANIMATION;
+            opponent_lane_animations[0] = ICX360_OPPONENT_LEFT_ANIMATION;
+            opponent_lane_animations[1] = ICX360_OPPONENT_DOWN_ANIMATION;
+            opponent_lane_animations[2] = ICX360_OPPONENT_UP_ANIMATION;
+            opponent_lane_animations[3] = ICX360_OPPONENT_RIGHT_ANIMATION;
             xsdk_log_write("Opponent character atlas loaded.");
         } else {
             xsdk_log_write("Opponent atlas failed to load.");
@@ -448,6 +585,7 @@ int main(void)
         if (icx360_song_load(&song, ICX360_CHART_LIBRARY, ICX360_CHART_PATH,
                 ICX360_AUDIO_LIBRARY, ICX360_INST_PATH, voices)) {
             configure_player_character_for_song();
+            configure_opponent_character_for_song();
             song_ready = true;
             if (icx360_audio_device_open()) {
                 audio_ready = true;
@@ -490,6 +628,7 @@ int main(void)
                         icx360_session_init(&session, &song, &audio_mixer)) {
                         song_ready = true;
                         configure_player_character_for_song();
+                        configure_opponent_character_for_song();
                         if (!icx360_session_start(&session)) {
                             xsdk_log_write("Selected song could not start.");
                             icx360_session_stop(&session);
@@ -521,12 +660,6 @@ int main(void)
                 ICX360_Note *note = &song.notes[i];
                 ICX360_Character *target = NULL;
                 const char *idle = NULL;
-                static const char *opponent_lanes[4] = {
-                    ICX360_OPPONENT_LEFT_ANIMATION,
-                    ICX360_OPPONENT_DOWN_ANIMATION,
-                    ICX360_OPPONENT_UP_ANIMATION,
-                    ICX360_OPPONENT_RIGHT_ANIMATION
-                };
                 static const char *player3_lanes[4] = {
                     ICX360_PLAYER3_LEFT_ANIMATION,
                     ICX360_PLAYER3_DOWN_ANIMATION,
@@ -543,8 +676,9 @@ int main(void)
                 const char *const *alt_lanes = NULL;
                 if (note->owner == ICX360_NOTE_OWNER_OPPONENT && opponent_ready) {
                     target = &opponent_character;
-                    idle = ICX360_OPPONENT_ANIMATION;
-                    lanes = opponent_lanes;
+                    idle = opponent_idle_animation != NULL
+                        ? opponent_idle_animation : ICX360_OPPONENT_ANIMATION;
+                    lanes = opponent_lane_animations;
                     alt_lanes = opponent_alt_lanes;
                 } else if (note->owner == ICX360_NOTE_OWNER_PLAYER3 && player3_ready) {
                     target = &player3_character;
@@ -566,7 +700,9 @@ int main(void)
             if (opponent_ready) {
                 icx360_character_update(&opponent_character, (uint32_t)(elapsed > UINT32_MAX ? UINT32_MAX : elapsed));
                 if (opponent_character.animation.finished)
-                    (void)icx360_character_set_animation(&opponent_character, ICX360_OPPONENT_ANIMATION, 100, 1);
+                    (void)icx360_character_set_animation(&opponent_character,
+                        opponent_idle_animation != NULL ? opponent_idle_animation :
+                        ICX360_OPPONENT_ANIMATION, 100, 1);
             }
             if (player3_ready) {
                 icx360_character_update(&player3_character, (uint32_t)(elapsed > UINT32_MAX ? UINT32_MAX : elapsed));
