@@ -9,6 +9,7 @@ The goal is a faithful Xbox 360 adaptation of the original Indie Cross release, 
 - Native XSDK application loop and 720p presentation.
 - Four-lane controller input and song catalog manifest.
 - FNF/Psych-style chart JSON parsing, note timing, score, combo, misses and sustain handling.
+- Player/opponent/player-three ownership is preserved; non-player notes advance on the song clock and do not count as local-player misses.
 - Indie Cross encoded note-data decoding for data_jump 8 and Bonedoggle's data_jump 12; all 14 source note IDs (standard, bones, ink, parry, tricky, flash, nightmare-run, bounce and devil-fire types) are named, preserved and regression-tested.
 - Health meter, provisional health changes, Hurt Note penalty and game-over/retry state.
 - OGG/Vorbis decoding and audio mixing/output adapter.
