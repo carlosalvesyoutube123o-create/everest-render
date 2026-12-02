@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
-"""Stage an original Indie Cross assets tree for the native Xbox 360 port.
+"""Stage Indie Cross assets in the Xbox 360 runtime's game:\ layout.
 
-Copy the contents of the upstream assets/ directory to a staging directory.
-PNG files become ICXR RGBA files; Sparrow XML imagePath references are updated
-to the converted extension. Other assets (JSON, OGG, MP4, XML, etc.) are copied
-without changing their relative paths. Copy the staging directory contents to
-the console's game:\assets directory.
+The source HaxeFlixel project has a preload root plus separate OpenFL libraries.
+This packer maps preload to game:\assets and each named library to
+game:\libraries\<name>\assets\<name>. PNG textures are converted to ICXR RGBA
+files and Sparrow XML imagePath references are updated.
 """
 from __future__ import annotations
 
@@ -15,9 +14,12 @@ import re
 import shutil
 from pathlib import Path
 
-from png_to_icxr import decode_png, write_icxr
-
 IMAGE_PATH = re.compile(r'(\bimagePath\s*=\s*)(["\'])(.*?)(\2)', re.IGNORECASE)
+LIBRARIES = {
+    "songs", "shared", "bendy", "sans", "cup",
+    "achievements", "notes", "hiddenContent",
+}
+SKIP_TOP_LEVEL = {"compileData", "old"}
 
 
 def converted_atlas_xml(data: bytes) -> bytes:
@@ -33,6 +35,21 @@ def converted_atlas_xml(data: bytes) -> bytes:
     return IMAGE_PATH.sub(replace, text).encode("utf-8")
 
 
+def mapped_destination(relative: Path) -> Path | None:
+    if not relative.parts:
+        return None
+    top = relative.parts[0]
+    tail = Path(*relative.parts[1:])
+    if top in SKIP_TOP_LEVEL:
+        return None
+    if top == "preload":
+        return Path("assets") / tail
+    if top in LIBRARIES:
+        return Path("libraries") / top / "assets" / top / tail
+    # Project.xml places videos and fonts in the default assets root.
+    return Path("assets") / relative
+
+
 def pack_assets(source: Path, destination: Path) -> dict[str, int]:
     source = source.resolve()
     destination = destination.resolve()
@@ -42,7 +59,7 @@ def pack_assets(source: Path, destination: Path) -> dict[str, int]:
         raise ValueError("output directory must be outside the source assets directory")
 
     destination.mkdir(parents=True, exist_ok=True)
-    copied = converted = xml_rewritten = total_bytes = 0
+    copied = converted = xml_rewritten = skipped = total_bytes = 0
     manifest: list[dict[str, object]] = []
 
     for path in sorted(source.rglob("*")):
@@ -51,17 +68,21 @@ def pack_assets(source: Path, destination: Path) -> dict[str, int]:
         relative = path.relative_to(source)
         if any(part in ("", ".", "..") for part in relative.parts):
             raise ValueError(f"unsafe asset path: {relative}")
+        target_relative = mapped_destination(relative)
+        if target_relative is None:
+            skipped += 1
+            continue
 
         if path.suffix.lower() == ".png":
+            from png_to_icxr import decode_png, write_icxr
             width, height, rgba = decode_png(path.read_bytes())
-            target_relative = relative.with_suffix(".icxrgba")
+            target_relative = target_relative.with_suffix(".icxrgba")
             target = destination / target_relative
             target.parent.mkdir(parents=True, exist_ok=True)
             write_icxr(target, width, height, rgba)
             converted += 1
             size = target.stat().st_size
         else:
-            target_relative = relative
             target = destination / target_relative
             target.parent.mkdir(parents=True, exist_ok=True)
             if path.suffix.lower() == ".xml":
@@ -77,6 +98,7 @@ def pack_assets(source: Path, destination: Path) -> dict[str, int]:
 
         total_bytes += size
         manifest.append({
+            "source_path": relative.as_posix(),
             "path": target_relative.as_posix(),
             "bytes": size,
             "converted_from_png": path.suffix.lower() == ".png",
@@ -86,6 +108,7 @@ def pack_assets(source: Path, destination: Path) -> dict[str, int]:
         "files_copied": copied,
         "png_converted": converted,
         "xml_references_rewritten": xml_rewritten,
+        "files_skipped": skipped,
         "total_bytes": total_bytes,
     }
     (destination / "icx360-assets-manifest.json").write_text(
@@ -98,11 +121,11 @@ def pack_assets(source: Path, destination: Path) -> dict[str, int]:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("assets", type=Path, help="upstream assets/ directory")
-    parser.add_argument("output", type=Path, help="staging directory for game:\\assets")
+    parser.add_argument("output", type=Path, help="staging directory for the game root")
     args = parser.parse_args()
     summary = pack_assets(args.assets, args.output)
     print(json.dumps(summary, indent=2))
-    print(f"Copy the contents of {args.output} to game:\\assets on the console.")
+    print(f"Copy the contents of {args.output} to the root of the game's storage directory.")
 
 
 if __name__ == "__main__":
