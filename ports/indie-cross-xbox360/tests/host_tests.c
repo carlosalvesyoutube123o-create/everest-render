@@ -330,7 +330,7 @@ static void test_hurt_note_penalty(void)
 static void test_special_note_animation_events(void)
 {
     ICX360_Note notes[] = {
-        { .time_ms = 100, .lane = 1, .kind = ICX360_NOTE_ALT_ANIMATION },
+        { .time_ms = 100, .lane = 1, .kind = ICX360_NOTE_ALT_ANIMATION, .source_note_type = 3 },
         { .time_ms = 200, .lane = 2, .kind = ICX360_NOTE_NO_ANIMATION }
     };
     ICX360_Rhythm game;
@@ -342,6 +342,7 @@ static void test_special_note_animation_events(void)
     assert(game.hit_serial == 1);
     assert(game.last_hit_lane == 1);
     assert(game.last_hit_kind == ICX360_NOTE_ALT_ANIMATION);
+    assert(game.last_hit_source_type == 3);
     pressed[1] = 0; pressed[2] = 1;
     icx360_rhythm_update(&game, 100, pressed);
     assert(game.hit_serial == 2);
