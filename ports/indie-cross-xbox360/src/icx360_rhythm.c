@@ -50,6 +50,10 @@ int icx360_rhythm_init(
     game->last_hit_lane = 0;
     game->last_hit_kind = ICX360_NOTE_NORMAL;
     game->last_hit_source_type = 0;
+    game->miss_serial = 0;
+    game->last_miss_lane = 0;
+    game->last_miss_kind = ICX360_NOTE_NORMAL;
+    game->last_miss_source_type = ICX360_SOURCE_NOTE_STANDARD;
     return 1;
 }
 
@@ -63,6 +67,10 @@ static void register_miss(ICX360_Rhythm *game, ICX360_Note *note)
     if (game->health_milli < 0) game->health_milli = 0;
     if (game->health_milli == 0) game->game_over = 1;
     game->last_judgement = ICX360_JUDGE_MISS;
+    game->last_miss_lane = note->lane;
+    game->last_miss_kind = note->kind;
+    game->last_miss_source_type = note->source_note_type;
+    ++game->miss_serial;
 }
 
 static void register_hit(ICX360_Rhythm *game, ICX360_Note *note, uint32_t delta)
@@ -77,6 +85,10 @@ static void register_hit(ICX360_Rhythm *game, ICX360_Note *note, uint32_t delta)
         if (game->health_milli < 0) game->health_milli = 0;
         if (game->health_milli == 0) game->game_over = 1;
         game->last_judgement = ICX360_JUDGE_MISS;
+        game->last_miss_lane = note->lane;
+        game->last_miss_kind = note->kind;
+        game->last_miss_source_type = note->source_note_type;
+        ++game->miss_serial;
         return;
     }
     game->health_milli += 20;
@@ -231,6 +243,10 @@ void icx360_rhythm_reset(ICX360_Rhythm *game)
     game->last_hit_lane = 0;
     game->last_hit_kind = ICX360_NOTE_NORMAL;
     game->last_hit_source_type = ICX360_SOURCE_NOTE_STANDARD;
+    game->miss_serial = 0;
+    game->last_miss_lane = 0;
+    game->last_miss_kind = ICX360_NOTE_NORMAL;
+    game->last_miss_source_type = ICX360_SOURCE_NOTE_STANDARD;
 }
 
 uint32_t icx360_rhythm_remaining(const ICX360_Rhythm *game)
