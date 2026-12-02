@@ -83,6 +83,17 @@ int icx360_sprite_renderer_init(
         .border = XSDK_BORDER_BLACK
     };
     xsdk_texture_sampler_state(&renderer->sampler, &sampler);
+    const XsdkBlend blend = {
+        .color_source = XSDK_BLEND_SRC_ALPHA,
+        .color_dest = XSDK_BLEND_ONE_MINUS_SRC_ALPHA,
+        .color_op = XSDK_BLEND_OP_ADD,
+        .alpha_source = XSDK_BLEND_ONE,
+        .alpha_dest = XSDK_BLEND_ONE_MINUS_SRC_ALPHA,
+        .alpha_op = XSDK_BLEND_OP_ADD,
+        .write_mask = XSDK_WRITE_ALL,
+        .alpha_to_coverage = false
+    };
+    xsdk_gpu_blend_state(&renderer->blend, &blend);
     renderer->ready = 1;
     return 1;
 
@@ -123,6 +134,7 @@ void icx360_sprite_renderer_draw(
         renderer->vertices[i] = ((const uint32_t *)vertices)[i];
 
     xsdk_gpu_invalidate(xsdk_gpu_address(renderer->vertices), renderer->vertex_bytes);
+    xsdk_gpu_set_blend(&renderer->blend);
     xsdk_gpu_set_shaders(&renderer->vertex_shader, &renderer->pixel_shader);
     xsdk_gpu_set_texture(0, texture, &renderer->sampler);
     xsdk_gpu_set_vertices(0, xsdk_gpu_address(renderer->vertices), renderer->vertex_bytes);

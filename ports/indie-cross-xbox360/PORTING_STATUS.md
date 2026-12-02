@@ -28,7 +28,8 @@ The current port layer does not compile or execute Haxe. It establishes the nati
 - [x] Textured quad renderer, texture sampling and binary alpha cutout.
 - [x] Sparrow/Adobe Animate atlas XML parsing, trimmed-frame metadata and prefix animations.
 - [x] Connect atlas UV rectangles and trim offsets to sprite draw calls.
-- [ ] Smooth alpha blending, sprite batching, camera and clipping.
+- [x] Smooth alpha blending configured and applied on sprite draw calls.
+- [ ] Sprite batching, camera and clipping.
 - [x] Four-lane rhythm core: timing windows, judgement, score, combo, misses, accuracy, pause and reset (chart data supplied by caller).
 - [x] Six-channel 48 kHz PCM mixer with multiple voices, resampling, loop/pause/stop and XSDK audio queue adapter.
 - [ ] OGG/Vorbis decoding, original audio asset loading and song-clock integration with gameplay.

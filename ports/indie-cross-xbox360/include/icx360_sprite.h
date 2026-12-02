@@ -14,6 +14,7 @@ typedef struct {
     uint32_t screen_width;
     uint32_t screen_height;
     XsdkSamplerState sampler;
+    XsdkBlendState blend;
     int ready;
 } ICX360_SpriteRenderer;
 
