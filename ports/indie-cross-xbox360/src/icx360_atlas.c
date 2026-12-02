@@ -163,7 +163,7 @@ int icx360_atlas_parse(
                 ++name_end;
             tag_name_length = (size_t)(name_end - name_start);
             if (tag_name_length == 10 &&
-                memcmp(name_start, "SubTexture", 9) == 0) {
+                memcmp(name_start, "SubTexture", 10) == 0) {
                 memset(&frame, 0, sizeof(frame));
                 if (!attribute(name_end, close, "name", name, sizeof(name)) ||
                     !attribute(name_end, close, "x", number, sizeof(number)) ||
@@ -238,29 +238,33 @@ int icx360_animation_from_prefix(
 void icx360_animation_update(ICX360_Animation *animation, uint32_t elapsed_ms)
 {
     uint64_t accumulated;
-    uint32_t steps;
+    uint64_t steps;
 
     if (animation == NULL || animation->frame_count == 0 ||
-        animation->frame_duration_ms == 0 || animation->finished)
+        animation->frame_duration_ms == 0 || animation->finished ||
+        animation->current_frame >= animation->frame_count)
         return;
 
     accumulated = (uint64_t)animation->elapsed_ms + elapsed_ms;
-    steps = (uint32_t)(accumulated / animation->frame_duration_ms);
+    steps = accumulated / animation->frame_duration_ms;
     animation->elapsed_ms = (uint32_t)(accumulated % animation->frame_duration_ms);
 
     if (steps == 0)
         return;
     if (animation->loop) {
-        animation->current_frame = (uint16_t)(
-            (animation->current_frame + steps) % animation->frame_count);
+        uint64_t next = (uint64_t)animation->current_frame +
+                        (steps % animation->frame_count);
+        animation->current_frame = (uint16_t)(next % animation->frame_count);
     } else {
-        uint32_t remaining = animation->frame_count - 1u - animation->current_frame;
+        uint64_t remaining =
+            (uint64_t)animation->frame_count - 1u - animation->current_frame;
         if (steps >= remaining) {
             animation->current_frame = (uint16_t)(animation->frame_count - 1u);
             animation->elapsed_ms = 0;
             animation->finished = 1;
         } else {
-            animation->current_frame = (uint16_t)(animation->current_frame + steps);
+            animation->current_frame =
+                (uint16_t)(animation->current_frame + (uint16_t)steps);
         }
     }
 }

@@ -99,6 +99,23 @@ static void test_atlas_and_animation(void)
     assert(icx360_animation_current(&animation, frames, count) == &frames[1]);
     icx360_animation_update(&animation, 100);
     assert(icx360_animation_current(&animation, frames, count) == &frames[0]);
+    /* Very large frame deltas must wrap correctly without uint32 overflow. */
+    icx360_animation_update(&animation, UINT32_MAX);
+    {
+        uint64_t total_steps = (uint64_t)UINT32_MAX / 100u;
+        uint16_t expected = (uint16_t)(total_steps % 2u);
+        assert(animation.current_frame == expected);
+    }
+
+    /* Similar-looking malformed tag names must not be parsed as SubTexture. */
+    {
+        static const char malformed[] =
+            "<TextureAtlas><SubTexturX name=\"bad\" x=\"0\" y=\"0\" width=\"1\" height=\"1\"/></TextureAtlas>";
+        size_t malformed_count = 0;
+        assert(!icx360_atlas_parse(
+            malformed, sizeof(malformed) - 1, frames, 8, &malformed_count));
+        assert(malformed_count == 0);
+    }
 
     assert(icx360_animation_from_prefix(
         &animation, frames, count, "singLEFT", indices, 8, 50, 0));
