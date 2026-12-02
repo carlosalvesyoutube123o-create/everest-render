@@ -20,6 +20,25 @@ typedef enum {
     ICX360_NOTE_NO_ANIMATION
 } ICX360_NoteKind;
 
+/* Source note IDs encoded in the chart lane value (raw / data_jump).
+   Names follow the upstream Indie Cross Note.hx type table. */
+typedef enum {
+    ICX360_SOURCE_NOTE_STANDARD = 0,
+    ICX360_SOURCE_NOTE_BLUE_BONES = 1,
+    ICX360_SOURCE_NOTE_ORANGE_BONES = 2,
+    ICX360_SOURCE_NOTE_INK = 3,
+    ICX360_SOURCE_NOTE_DEATH_INK = 4,
+    ICX360_SOURCE_NOTE_PARRY = 5,
+    ICX360_SOURCE_NOTE_TRICKY = 6,
+    ICX360_SOURCE_NOTE_FLASH = 7,
+    ICX360_SOURCE_NOTE_NIGHTMARE_RUN = 8,
+    ICX360_SOURCE_NOTE_TUNNEL_DEATH = 9,
+    ICX360_SOURCE_NOTE_TUNNEL_INK = 10,
+    ICX360_SOURCE_NOTE_BLUE_BOUNCE = 11,
+    ICX360_SOURCE_NOTE_ORANGE_BOUNCE = 12,
+    ICX360_SOURCE_NOTE_DEVIL_FIRE = 13
+} ICX360_SourceNoteType;
+
 typedef struct {
     uint32_t time_ms;
     uint32_t sustain_ms;
