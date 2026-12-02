@@ -47,6 +47,54 @@
 #ifndef ICX360_PLAYER3_ANIMATION
 #define ICX360_PLAYER3_ANIMATION "idle"
 #endif
+#ifndef ICX360_CHARACTER_LEFT_ANIMATION
+#define ICX360_CHARACTER_LEFT_ANIMATION "singLEFT"
+#endif
+#ifndef ICX360_CHARACTER_DOWN_ANIMATION
+#define ICX360_CHARACTER_DOWN_ANIMATION "singDOWN"
+#endif
+#ifndef ICX360_CHARACTER_UP_ANIMATION
+#define ICX360_CHARACTER_UP_ANIMATION "singUP"
+#endif
+#ifndef ICX360_CHARACTER_RIGHT_ANIMATION
+#define ICX360_CHARACTER_RIGHT_ANIMATION "singRIGHT"
+#endif
+#ifndef ICX360_CHARACTER_ALT_LEFT_ANIMATION
+#define ICX360_CHARACTER_ALT_LEFT_ANIMATION "singLEFT-alt"
+#endif
+#ifndef ICX360_CHARACTER_ALT_DOWN_ANIMATION
+#define ICX360_CHARACTER_ALT_DOWN_ANIMATION "singDOWN-alt"
+#endif
+#ifndef ICX360_CHARACTER_ALT_UP_ANIMATION
+#define ICX360_CHARACTER_ALT_UP_ANIMATION "singUP-alt"
+#endif
+#ifndef ICX360_CHARACTER_ALT_RIGHT_ANIMATION
+#define ICX360_CHARACTER_ALT_RIGHT_ANIMATION "singRIGHT-alt"
+#endif
+#ifndef ICX360_OPPONENT_LEFT_ANIMATION
+#define ICX360_OPPONENT_LEFT_ANIMATION "singLEFT"
+#endif
+#ifndef ICX360_OPPONENT_DOWN_ANIMATION
+#define ICX360_OPPONENT_DOWN_ANIMATION "singDOWN"
+#endif
+#ifndef ICX360_OPPONENT_UP_ANIMATION
+#define ICX360_OPPONENT_UP_ANIMATION "singUP"
+#endif
+#ifndef ICX360_OPPONENT_RIGHT_ANIMATION
+#define ICX360_OPPONENT_RIGHT_ANIMATION "singRIGHT"
+#endif
+#ifndef ICX360_PLAYER3_LEFT_ANIMATION
+#define ICX360_PLAYER3_LEFT_ANIMATION "singLEFT"
+#endif
+#ifndef ICX360_PLAYER3_DOWN_ANIMATION
+#define ICX360_PLAYER3_DOWN_ANIMATION "singDOWN"
+#endif
+#ifndef ICX360_PLAYER3_UP_ANIMATION
+#define ICX360_PLAYER3_UP_ANIMATION "singUP"
+#endif
+#ifndef ICX360_PLAYER3_RIGHT_ANIMATION
+#define ICX360_PLAYER3_RIGHT_ANIMATION "singRIGHT"
+#endif
 #ifndef ICX360_CHART_LIBRARY
 #define ICX360_CHART_LIBRARY ""
 #endif
@@ -139,27 +187,21 @@ static void draw_hud_pixel(void *context, float x, float y, float w, float h,
 static void play_chart_lane_animation(
     ICX360_Character *character,
     const char *idle_animation,
+    const char *const lane_animations[4],
     unsigned lane,
     uint8_t note_kind
 )
 {
-    static const char *sing[4] = {
-        "singLEFT", "singDOWN", "singUP", "singRIGHT"
-    };
-    static const char *alt[4] = {
-        "singLEFT-alt", "singDOWN-alt", "singUP-alt", "singRIGHT-alt"
-    };
     int started = 0;
 
     if (character == NULL || !character->loaded || lane >= 4 ||
         note_kind == ICX360_NOTE_NO_ANIMATION)
         return;
 
-    if (note_kind == ICX360_NOTE_ALT_ANIMATION)
-        started = icx360_character_set_animation(character, alt[lane], 100, 0);
-    if (!started)
-        started = icx360_character_set_animation(character, sing[lane], 100, 0);
-    if (!started)
+    if (lane_animations != NULL && lane_animations[lane] != NULL)
+        started = icx360_character_set_animation(
+            character, lane_animations[lane], 100, 0);
+    if (!started && idle_animation != NULL)
         (void)icx360_character_set_animation(character, idle_animation, 100, 1);
 }
 
@@ -401,17 +443,32 @@ int main(void)
                 ICX360_Note *note = &song.notes[i];
                 ICX360_Character *target = NULL;
                 const char *idle = NULL;
+                static const char *opponent_lanes[4] = {
+                    ICX360_OPPONENT_LEFT_ANIMATION,
+                    ICX360_OPPONENT_DOWN_ANIMATION,
+                    ICX360_OPPONENT_UP_ANIMATION,
+                    ICX360_OPPONENT_RIGHT_ANIMATION
+                };
+                static const char *player3_lanes[4] = {
+                    ICX360_PLAYER3_LEFT_ANIMATION,
+                    ICX360_PLAYER3_DOWN_ANIMATION,
+                    ICX360_PLAYER3_UP_ANIMATION,
+                    ICX360_PLAYER3_RIGHT_ANIMATION
+                };
+                const char *const *lanes = NULL;
                 if (note->owner == ICX360_NOTE_OWNER_OPPONENT && opponent_ready) {
                     target = &opponent_character;
                     idle = ICX360_OPPONENT_ANIMATION;
+                    lanes = opponent_lanes;
                 } else if (note->owner == ICX360_NOTE_OWNER_PLAYER3 && player3_ready) {
                     target = &player3_character;
                     idle = ICX360_PLAYER3_ANIMATION;
+                    lanes = player3_lanes;
                 }
                 if (target == NULL || note->presentation_started ||
                     now < note->time_ms) continue;
                 note->presentation_started = 1;
-                play_chart_lane_animation(target, idle, note->lane, note->kind);
+                play_chart_lane_animation(target, idle, lanes, note->lane, note->kind);
             }
             const uint64_t elapsed = now >= last_character_time_ms
                 ? now - last_character_time_ms : 0;
@@ -436,10 +493,16 @@ int main(void)
             if (character_ready && song.rhythm.hit_serial != 0 &&
                 song.rhythm.hit_serial != last_character_hit_serial) {
                 static const char *sing_prefixes[4] = {
-                    "singLEFT", "singDOWN", "singUP", "singRIGHT"
+                    ICX360_CHARACTER_LEFT_ANIMATION,
+                    ICX360_CHARACTER_DOWN_ANIMATION,
+                    ICX360_CHARACTER_UP_ANIMATION,
+                    ICX360_CHARACTER_RIGHT_ANIMATION
                 };
                 static const char *alt_prefixes[4] = {
-                    "singLEFT-alt", "singDOWN-alt", "singUP-alt", "singRIGHT-alt"
+                    ICX360_CHARACTER_ALT_LEFT_ANIMATION,
+                    ICX360_CHARACTER_ALT_DOWN_ANIMATION,
+                    ICX360_CHARACTER_ALT_UP_ANIMATION,
+                    ICX360_CHARACTER_ALT_RIGHT_ANIMATION
                 };
                 const unsigned lane = song.rhythm.last_hit_lane;
                 last_character_hit_serial = song.rhythm.hit_serial;
