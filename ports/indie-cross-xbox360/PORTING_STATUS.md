@@ -10,11 +10,11 @@ This is a native C/XSDK reimplementation scaffold. It does not run the original 
 - [x] Located the original game asset tree.
 - [x] Validated all 47 discovered original chart JSON files with the Xbox 360 importer (19 song folders; the 19 hard charts were also checked explicitly).
 - [x] Generated the song/difficulty inventory.
-- [x] Converted and staged the asset pack for the native runtime (4,678,916,308 staged bytes across 875 files).
+- [x] Converted and staged the asset pack for the native runtime (4,678,912,429 staged bytes across 875 files).
 - [x] Split the staged pack into three downloadable artifacts, each below 512 MB.
 - [x] Uploaded the three asset-pack parts and the source report/inventory artifact.
 
-Latest successful intake run: https://github.com/carlosalvesyoutube123o-create/everest-render/actions/runs/46986773596
+Latest successful intake run: https://github.com/carlosalvesyoutube123o-create/everest-render/actions/runs/46987607916
 
 The artifacts are temporary GitHub Actions artifacts and expire on 2026-12-16. They are staged source outputs, not an installed Xbox 360 game package. The XEX workflow now has a candidate/release packaging path that downloads these assets and combines them with the executable; that package has not yet been built or tested on-console.
 
@@ -31,7 +31,7 @@ The artifacts are temporary GitHub Actions artifacts and expire on 2026-12-16. T
 - [x] Default player slot uses the verified original BoyFriend_DA atlas and its source idle/left/down/up/right animation prefixes.
 - [x] Player chart IDs select the matching Boyfriend atlas for the default, winter, Sans-week and nightmare-Cuphead variants.
 - [x] Rhythm judgement emits miss events; the player character plays the matching source miss animation for missed notes and Hurt Notes.
-- [x] Asset packer limits oversized ICXR/PNG textures to 4096 pixels per side and scales Sparrow atlas frame geometry with the resized texture; the latest full intake resized 47 textures and repaired 18 image-path mismatches.
+- [x] Asset packer limits oversized ICXR/PNG textures to 4096 pixels per side and scales Sparrow atlas frame geometry with the resized texture; the latest full intake resized 47 textures and repaired all 20 mismatched atlas image paths found in the source audit.
 - [x] Song catalog contains all 47 discovered chart variants with real line breaks, accurate difficulty labels and difficulty-specific audio when supplied.
 - [x] Menu navigation advances once per D-pad/stick press instead of repeating continuously while held.
 - [x] XEX workflow can assemble the executable and staged assets into one distributable package; candidate build and console validation remain pending.
@@ -51,6 +51,7 @@ The artifacts are temporary GitHub Actions artifacts and expire on 2026-12-16. T
 
 - [ ] Full original note-type and event behavior; source note IDs 0–13 are explicitly named and preserved, but their original gameplay effects are not yet implemented.
 - [x] Runtime support for independently configured opponent and player-three atlases; their chart notes dispatch lane singing animations on the source song clock when those atlases are configured.
+- [x] Explicit chart opponent IDs select verified Sans, Papyrus, Cuphead, Nightmare Cuphead, Sammy and Bendy atlases with their source directional prefixes.
 - [ ] Exact opponent/player-three choreography, offsets, separate receptor/presentation lanes and song-specific animation state machines.
 - [ ] Exact original health, scoring, judgement, miss and sustain rules across all songs.
 - [ ] Complete character definitions, offsets, animation state machines, opponent/player choreography and death/idle transitions.
