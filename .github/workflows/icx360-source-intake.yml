@@ -122,6 +122,14 @@ jobs:
               "$asset_dir/data/$song/$song-hard.json" "$data_jump"
           done
 
+      - name: Inventory every original song and available difficulty
+        shell: bash
+        run: |
+          set -euo pipefail
+          asset_dir="$(cat "$RUNNER_TEMP/icx360-assets-source.txt")"
+          python3 ports/indie-cross-xbox360/tools/audit_source_content.py \\
+            "$asset_dir" "$RUNNER_TEMP/icx360-complete-source-inventory.json"
+
       - name: Convert and stage assets for the Xbox 360 runtime
         shell: bash
         run: |
