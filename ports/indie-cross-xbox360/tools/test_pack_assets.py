@@ -8,6 +8,31 @@ import pack_assets
 
 
 class PackAssetsTests(unittest.TestCase):
+    def test_atlas_image_path_repairs_spaces_and_underscores(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            source = root / "source"
+            destination = root / "staged"
+            atlas_dir = source / "shared" / "images"
+            atlas_dir.mkdir(parents=True)
+            pixels = bytes([255, 255, 255, 255]) * 4
+            (atlas_dir / "Hero_Sprite.icxrgba").write_bytes(
+                b"ICXR" + struct.pack("<II", 2, 2) + pixels
+            )
+            (atlas_dir / "hero.xml").write_text(
+                '<TextureAtlas imagePath="Hero Sprite.icxrgba">'
+                '<SubTexture name="idle0000" x="0" y="0" width="2" height="2"/>'
+                '</TextureAtlas>',
+                encoding="utf-8",
+            )
+
+            summary = pack_assets.pack_assets(source, destination)
+            staged_xml = destination / "libraries" / "shared" / "assets" / "shared" / "images" / "hero.xml"
+            self.assertIn('imagePath="Hero_Sprite.icxrgba"',
+                staged_xml.read_text(encoding="utf-8"))
+            self.assertEqual(summary["image_references_repaired"], 1)
+
+
     def test_oversized_icxr_texture_and_sparrow_frames_scale_together(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
