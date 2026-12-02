@@ -30,7 +30,7 @@ A real port requires a source-level port with appropriate rights, or a clean-roo
 
 ## Current deliverables
 
-- `src/main.c` and `CMakeLists.txt`: Xbox 360 native GPU probe that draws a coloured triangle using xsdk shaders. It is not Minecraft and has not yet been compiled or tested on console hardware.
+- `src/main.c`, `triangle.vert`, `triangle.frag` and `CMakeLists.txt`: Xbox 360 native GPU probe that draws a coloured, animated triangle using xsdk shaders. The rendering code is adapted from the upstream xsdk MIT-licensed `samples/triangle` example; see `THIRD_PARTY_NOTICES.md`. It is not Minecraft and has not yet been compiled or tested on console hardware.
 - `analysis/APK_INSPECTION.md`: verified APK structure and native dependency report.
 - `analysis/PORTING_BOUNDARIES.md`: maps each observed Android dependency to the Xbox-side engineering work and test gates.
 - `tools/inspect_apk.py`: repeatable standard-library ZIP/ELF inspection script.
@@ -43,7 +43,7 @@ Follow the upstream xsdk guide:
 1. Linux PC or Windows 10/11 with WSL2 and Debian.
 2. RGH/JTAG Xbox 360 capable of launching unsigned homebrew `.xex` titles.
 3. Build the xsdk PowerPC toolchain and xsdk itself as described in [xsdk Getting Started](https://github.com/xenosworks/xsdk/blob/main/docs/GETTING_STARTED.md).
-4. Configure and build this folder:
+4. Build the xsdk libraries and tools, then configure and build this folder:
 
 ```sh
 cmake -S minecraft-xbox360-port -B minecraft-xbox360-port/build -G Ninja \
@@ -53,7 +53,7 @@ cmake -S minecraft-xbox360-port -B minecraft-xbox360-port/build -G Ninja \
 cmake --build minecraft-xbox360-port/build
 ```
 
-The expected output is `build/minecraft_port_probe.xex`. This is only a diagnostic probe, not Minecraft. No compiled XEX is included in this repository.
+The expected output is `build/minecraft_port_probe.xex`. The GitHub Actions workflow also attempts this build on pushes to the project branch; a successful CI run still would not prove the title works on a physical console. This is only a diagnostic probe, not Minecraft. No compiled XEX is included in this repository.
 
 ## Important honesty note
 
