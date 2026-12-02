@@ -179,7 +179,6 @@ int main(void)
     bool song_ready = false;
     bool catalog_ready = false;
     bool menu_left_before = false, menu_right_before = false;
-    bool menu_up_before = false, menu_down_before = false;
     NTSTATUS status;
 
     memset(&input, 0, sizeof(input));
