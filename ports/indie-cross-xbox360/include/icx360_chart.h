@@ -14,7 +14,7 @@ typedef struct {
 } ICX360_ChartInfo;
 
 /* Imports the original Psych/FNF song JSON layout.
-   Only the local player's four lanes are emitted; opponent/extra lanes are skipped. */
+   Player, opponent and third-character notes are retained with ownership metadata. */
 int icx360_chart_parse(
     const char *json,
     size_t json_size,
