@@ -154,7 +154,7 @@ static int compare_notes(const void *a, const void *b)
 }
 
 int icx360_chart_parse(
-    const char *json, size_t json_size,
+    const char *json, size_t json_size, uint8_t data_jump,
     ICX360_Note *notes, size_t note_capacity,
     size_t *note_count, ICX360_ChartInfo *info
 )
