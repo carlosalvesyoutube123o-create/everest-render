@@ -21,6 +21,6 @@ cc -std=c17 -w -I"$ROOT/include" -c "$ROOT/src/icx360_ogg.c" -o "$OBJ/ogg.o"
 
 cc "$OBJ/tests.o" "$OBJ/input.o" "$OBJ/assets.o" "$OBJ/atlas.o" \
   "$OBJ/rhythm.o" "$OBJ/chart.o" "$OBJ/audio.o" "$OBJ/song.o" \
-  "$OBJ/session.o" "$OBJ/ogg.o" -o "$OUT"
+  "$OBJ/session.o" "$OBJ/ogg.o" -lm -o "$OUT"
 
 "$OUT"

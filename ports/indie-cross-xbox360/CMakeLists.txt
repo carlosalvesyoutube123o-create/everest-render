@@ -18,6 +18,7 @@ add_executable(indie_cross_xbox360
 )
 
 target_include_directories(indie_cross_xbox360 PRIVATE include)
+target_link_libraries(indie_cross_xbox360 PRIVATE m)
 set_target_properties(indie_cross_xbox360 PROPERTIES
     C_STANDARD 17
     C_STANDARD_REQUIRED ON
