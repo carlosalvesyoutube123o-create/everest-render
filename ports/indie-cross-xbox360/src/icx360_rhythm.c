@@ -213,6 +213,7 @@ void icx360_rhythm_reset(ICX360_Rhythm *game)
         return;
     for (size_t i = 0; i < game->note_count; ++i)
         game->notes[i].state = ICX360_NOTE_PENDING;
+        game->notes[i].presentation_started = 0;
     game->next_note = 0;
     game->song_time_ms = 0;
     game->score = 0;
