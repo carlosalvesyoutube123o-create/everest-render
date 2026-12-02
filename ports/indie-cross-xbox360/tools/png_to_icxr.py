@@ -7,6 +7,7 @@ width*height RGBA bytes. Uses only Python's standard library.
 from __future__ import annotations
 
 import argparse
+import io
 import struct
 import zlib
 from pathlib import Path
@@ -19,6 +20,22 @@ def paeth(a: int, b: int, c: int) -> int:
 
 
 def decode_png(data: bytes) -> tuple[int, int, bytes]:
+    # Prefer Pillow's C-backed decoder for large sprite atlases; retain the
+    # standard-library decoder below as a fallback for minimal environments.
+    try:
+        from PIL import Image
+    except ImportError:
+        Image = None
+
+    if Image is not None:
+        try:
+            with Image.open(io.BytesIO(data)) as image:
+                image.load()
+                rgba_image = image.convert("RGBA")
+                return rgba_image.width, rgba_image.height, rgba_image.tobytes()
+        except Exception as exc:
+            raise ValueError(f"could not decode PNG with Pillow: {exc}") from exc
+
     if data[:8] != b"\x89PNG\r\n\x1a\n":
         raise ValueError("not a PNG file")
 
