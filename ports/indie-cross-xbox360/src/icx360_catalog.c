@@ -29,7 +29,7 @@ int icx360_catalog_parse(ICX360_Catalog *catalog, const char *text, size_t lengt
 
     while (pos < length) {
         size_t end = pos, first, second, third;
-        ICX360_CatalogEntry entry = {{0}};
+        ICX360_CatalogEntry entry = {0};
         while (end < length && text[end] != '\n') ++end;
         while (pos < end && (text[pos] == ' ' || text[pos] == '\t' || text[pos] == '\r')) ++pos;
         while (end > pos && (text[end-1] == ' ' || text[end-1] == '\t' || text[end-1] == '\r')) --end;
