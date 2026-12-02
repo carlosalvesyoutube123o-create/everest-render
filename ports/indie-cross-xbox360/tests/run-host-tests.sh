@@ -10,6 +10,7 @@ cc -std=c17 -Wall -Wextra -Werror \
   "$ROOT/src/icx360_input.c" \
   "$ROOT/src/icx360_assets.c" \
   "$ROOT/src/icx360_atlas.c" \
+  "$ROOT/src/icx360_rhythm.c" \
   -o "$OUT"
 
 "$OUT"
