@@ -34,7 +34,7 @@ This is a parser foundation only. The actual effects for every custom note type,
 
 ### Character and boss systems
 
-The upstream code has dedicated character animation definitions and per-song logic for Cuphead, Sans and Bendy. It also contains separate classes for bullets/projectiles, attack/dodge HUDs, Bendy encounter actors, Devil encounter actors, dialogue and game-over sequences. A generic four-lane renderer cannot substitute for these systems.
+The upstream code has dedicated character animation definitions and per-song logic for Cuphead, Sans and Bendy. It also contains separate classes for encounter HUDs, Bendy encounter actors, Devil encounter actors, dialogue and game-over sequences. A generic four-lane renderer cannot substitute for these systems.
 
 ## Xbox 360 adaptation work still required
 
