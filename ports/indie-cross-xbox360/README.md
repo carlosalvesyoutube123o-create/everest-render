@@ -32,6 +32,10 @@ See [PORTING_STATUS.md](PORTING_STATUS.md), [UPSTREAM_SOURCE_AUDIT.md](UPSTREAM_
 
 The asset packer converts PNG textures to ICXR, rewrites Sparrow atlas image references, and maps the original OpenFL libraries to the Xbox 360 storage layout: the preload content goes under `game:\\assets`, while named libraries go under `game:\\libraries\\<name>\\assets\\<name>`. Copy the packer's output contents to the title's storage root, preserving both `assets` and `libraries` folders. The checked-in catalog lists all 47 discovered chart variants; the asset-intake workflow regenerates it from the original assets. Chart parsing does not yet mean all song-specific mechanics are implemented.
 
+The original asset-intake workflow reconstructs the supplied archive, validates the source charts, converts and size-limits textures, repairs atlas image references, and publishes the staged game root as three temporary artifacts. The current successful intake is [run #25](https://github.com/carlosalvesyoutube123o-create/everest-render/actions/runs/46987607916); its artifacts expire after 14 days.
+
+To produce a **candidate** package, open GitHub Actions and run **Indie Cross Xbox 360 XEX build and package** with `build_candidate=true` and `confirm_final_release=false`. The workflow downloads the latest successful asset-intake artifacts, builds the XEX, validates the catalog, asset manifest, atlas image references and texture dimensions, then packages the XEX with the full asset tree. A candidate package is for testing only and is not a claim of a finished or hardware-verified port.
+
 ## Validation standard
 
 A successful XEX compilation only proves that the native executable was built. A feature is complete only after:
