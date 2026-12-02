@@ -29,6 +29,24 @@
 #ifndef ICX360_CHARACTER_ANIMATION
 #define ICX360_CHARACTER_ANIMATION "BF idle dance instance "
 #endif
+#ifndef ICX360_PLAYER_BFWINTER_XML
+#define ICX360_PLAYER_BFWINTER_XML "images/characters/BoyFriend_Assets_CHRISTMAS_VARIANT.xml"
+#endif
+#ifndef ICX360_PLAYER_BFWINTER_TEXTURE
+#define ICX360_PLAYER_BFWINTER_TEXTURE "images/characters/BoyFriend_Assets_CHRISTMAS_VARIANT.icxrgba"
+#endif
+#ifndef ICX360_PLAYER_BFSANS_XML
+#define ICX360_PLAYER_BFSANS_XML "images/characters/BoyFriend_SansWT.xml"
+#endif
+#ifndef ICX360_PLAYER_BFSANS_TEXTURE
+#define ICX360_PLAYER_BFSANS_TEXTURE "images/characters/BoyFriend_SansWT.icxrgba"
+#endif
+#ifndef ICX360_PLAYER_BFNIGHTMARE_XML
+#define ICX360_PLAYER_BFNIGHTMARE_XML "images/characters/BoyFriend_NM.xml"
+#endif
+#ifndef ICX360_PLAYER_BFNIGHTMARE_TEXTURE
+#define ICX360_PLAYER_BFNIGHTMARE_TEXTURE "images/characters/BoyFriend_NM.icxrgba"
+#endif
 #ifndef ICX360_OPPONENT_XML
 #define ICX360_OPPONENT_XML ""
 #endif
@@ -140,6 +158,7 @@ static bool opponent_ready;
 static bool player3_ready;
 static ICX360_Catalog song_catalog;
 static bool character_ready;
+static const char *current_player_xml;
 static uint64_t last_character_time_ms;
 static uint32_t last_character_hit_serial;
 static XsdkTexture white_texture;
@@ -182,6 +201,57 @@ static void draw_hud_pixel(void *context, float x, float y, float w, float h,
 {
     (void)context;
     draw_rect(x, y, w, h, r, g, b, a);
+}
+
+static void configure_player_character_for_song(void)
+{
+    const char *xml = ICX360_CHARACTER_XML;
+    const char *texture = ICX360_CHARACTER_TEXTURE;
+
+    if (!song.loaded)
+        return;
+    if (strcmp(song.chart_info.player1, "bfwinter") == 0) {
+        xml = ICX360_PLAYER_BFWINTER_XML;
+        texture = ICX360_PLAYER_BFWINTER_TEXTURE;
+    } else if (strcmp(song.chart_info.player1, "bfSans") == 0) {
+        xml = ICX360_PLAYER_BFSANS_XML;
+        texture = ICX360_PLAYER_BFSANS_TEXTURE;
+    } else if (strcmp(song.chart_info.player1, "bfnightmareCup") == 0) {
+        xml = ICX360_PLAYER_BFNIGHTMARE_XML;
+        texture = ICX360_PLAYER_BFNIGHTMARE_TEXTURE;
+    }
+
+    if (character_ready && current_player_xml != NULL &&
+        strcmp(current_player_xml, xml) == 0)
+        return;
+    if (character_ready) {
+        icx360_character_unload(&player_character);
+        character_ready = false;
+    }
+    if (xml[0] != '\0' && texture[0] != '\0' &&
+        icx360_character_load(&player_character, ICX360_CHARACTER_LIBRARY,
+            xml, texture, ICX360_CHARACTER_ANIMATION, 120.0f, 260.0f, 1.0f)) {
+        character_ready = true;
+        current_player_xml = xml;
+        xsdk_log_write("Player atlas selected for chart character ID: %s",
+            song.chart_info.player1);
+        return;
+    }
+
+    if (strcmp(xml, ICX360_CHARACTER_XML) != 0 &&
+        ICX360_CHARACTER_XML[0] != '\0' &&
+        ICX360_CHARACTER_TEXTURE[0] != '\0' &&
+        icx360_character_load(&player_character, ICX360_CHARACTER_LIBRARY,
+            ICX360_CHARACTER_XML, ICX360_CHARACTER_TEXTURE,
+            ICX360_CHARACTER_ANIMATION, 120.0f, 260.0f, 1.0f)) {
+        character_ready = true;
+        current_player_xml = ICX360_CHARACTER_XML;
+        xsdk_log_write("Player variant unavailable; using default Boyfriend atlas.");
+    } else {
+        current_player_xml = NULL;
+        xsdk_log_write("Player atlas unavailable for chart character ID: %s",
+            song.chart_info.player1);
+    }
 }
 
 static void play_chart_lane_animation(
@@ -329,7 +399,8 @@ int main(void)
                 ICX360_CHARACTER_XML, ICX360_CHARACTER_TEXTURE,
                 ICX360_CHARACTER_ANIMATION, 120.0f, 260.0f, 1.0f)) {
             character_ready = true;
-            xsdk_log_write("Character atlas loaded.");
+            current_player_xml = ICX360_CHARACTER_XML;
+            xsdk_log_write("Default Boyfriend atlas loaded.");
         } else {
             xsdk_log_write("Character atlas failed to load; continuing without character.");
         }
@@ -375,6 +446,7 @@ int main(void)
             ? ICX360_VOICES_PATH : NULL;
         if (icx360_song_load(&song, ICX360_CHART_LIBRARY, ICX360_CHART_PATH,
                 ICX360_AUDIO_LIBRARY, ICX360_INST_PATH, voices)) {
+            configure_player_character_for_song();
             song_ready = true;
             if (icx360_audio_device_open()) {
                 audio_ready = true;
@@ -416,6 +488,7 @@ int main(void)
                             entry->vocals[0] != '\0' ? entry->vocals : NULL) &&
                         icx360_session_init(&session, &song, &audio_mixer)) {
                         song_ready = true;
+                        configure_player_character_for_song();
                         if (!icx360_session_start(&session)) {
                             xsdk_log_write("Selected song could not start.");
                             icx360_session_stop(&session);
