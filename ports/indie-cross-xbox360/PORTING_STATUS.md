@@ -26,6 +26,11 @@ The artifacts are temporary GitHub Actions artifacts and expire on 2026-12-16. T
 - [x] PNG-to-ICXR conversion, texture upload and textured-quad renderer.
 - [x] Sparrow/Adobe Animate atlas parsing and basic prefix animation.
 - [x] FNF/Psych chart JSON parsing, four lanes, sustain lengths, sorting, and source ownership retention for player, opponent and player-three notes.
+- [x] Preserve source chart player IDs, stage ID, note style and scroll-speed metadata; chart scroll speed drives note travel rate.
+- [x] Configurable directional animation prefixes for player, opponent and third-character atlases, including alternate player animations.
+- [x] Asset packer limits oversized ICXR/PNG textures to 4096 pixels per side and scales Sparrow atlas frame geometry with the resized texture.
+- [x] Song catalog contains all 47 discovered chart variants with real line breaks, accurate difficulty labels and difficulty-specific audio when supplied.
+- [x] Menu navigation advances once per D-pad/stick press instead of repeating continuously while held.
 - [x] Opponent/player-three notes remain in the visible timeline through the full judgement window, then resolve on the song clock without creating local-player misses or score.
 - [x] Rhythm judgement core, score, combo, misses, accuracy and pause/reset.
 - [x] Basic OGG/Vorbis decoding, PCM mixing and XSDK audio adapter.
