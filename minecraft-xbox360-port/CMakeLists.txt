@@ -9,6 +9,6 @@ set_target_properties(minecraft_port_probe PROPERTIES
 )
 target_compile_options(minecraft_port_probe PRIVATE -Wall -Wextra -Werror)
 
-# Compile the GLSL shaders for Xenos and generate voxel_shaders.h.
-xsdk_add_shaders(minecraft_port_probe voxel.vert voxel.frag)
+# Compile the GLSL shaders for Xenos and generate cube_shaders.h.
+xsdk_add_shaders(minecraft_port_probe cube.vert cube.frag)
 xsdk_add_xex(minecraft_port_probe)
