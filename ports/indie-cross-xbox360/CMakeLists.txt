@@ -7,11 +7,11 @@ set(ICX360_CHARACTER_TEXTURE "" CACHE STRING "Converted ICXR texture path relati
 set(ICX360_CHARACTER_ANIMATION "idle" CACHE STRING "Initial character animation prefix")
 set(ICX360_CHART_LIBRARY "preload" CACHE STRING "Logical asset library for the chart")
 set(ICX360_CHART_PATH "" CACHE STRING "Chart JSON path relative to its library assets")
-set(ICX360_AUDIO_LIBRARY "preload" CACHE STRING "Logical asset library for song audio")
+set(ICX360_AUDIO_LIBRARY "songs" CACHE STRING "Logical asset library for song audio")
 set(ICX360_INST_PATH "" CACHE STRING "Instrumental OGG path relative to its library assets")
 set(ICX360_VOICES_PATH "" CACHE STRING "Optional vocals OGG path relative to its library assets")
 set(ICX360_CATALOG_LIBRARY "preload" CACHE STRING "Logical library for song catalog manifest")
-set(ICX360_CATALOG_PATH "" CACHE STRING "Optional song catalog manifest path relative to its library assets")
+set(ICX360_CATALOG_PATH "data/icx360_catalog.txt" CACHE STRING "Song catalog manifest path relative to its library assets")
 
 add_executable(indie_cross_xbox360
     src/main.c
