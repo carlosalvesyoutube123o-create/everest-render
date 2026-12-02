@@ -215,6 +215,10 @@ static void test_rhythm_judgement(void)
     assert(game.score == 0 && game.combo == 0 && game.misses == 0);
     assert(game.song_time_ms == 0 && icx360_rhythm_remaining(&game) == 4);
     assert(game.accuracy_milli == 1000 && game.health_milli == 500);
+    assert(game.hit_serial == 0);
+    assert(game.last_hit_lane == 0);
+    assert(game.last_hit_kind == ICX360_NOTE_NORMAL);
+    assert(game.last_hit_source_type == ICX360_SOURCE_NOTE_STANDARD);
 }
 
 
