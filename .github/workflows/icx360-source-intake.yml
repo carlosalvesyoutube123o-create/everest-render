@@ -139,6 +139,13 @@ jobs:
           asset_dir="$(cat "$RUNNER_TEMP/icx360-assets-source.txt")"
           python3 ports/indie-cross-xbox360/tools/audit_source_content.py "$asset_dir" "$RUNNER_TEMP/icx360-complete-source-inventory.json"
 
+      - name: Install fast PNG decoder
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m pip install --target "$RUNNER_TEMP/icx360-python" Pillow
+          echo "PYTHONPATH=$RUNNER_TEMP/icx360-python" >> "$GITHUB_ENV"
+
       - name: Convert and stage assets for the Xbox 360 runtime
         shell: bash
         run: |
