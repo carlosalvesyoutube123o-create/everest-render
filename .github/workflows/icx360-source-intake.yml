@@ -102,6 +102,26 @@ jobs:
           done
           echo "All 19 expected hard charts, instrumentals and vocal tracks were found."
 
+      - name: Validate all 19 original charts with the Xbox 360 importer
+        shell: bash
+        run: |
+          set -euo pipefail
+          cc -std=c11 -Wall -Wextra -Werror \
+            -Iports/indie-cross-xbox360/include \
+            ports/indie-cross-xbox360/src/icx360_chart.c \
+            ports/indie-cross-xbox360/tools/validate_source_charts.c \
+            -o "$RUNNER_TEMP/icx360-chart-validator"
+          asset_dir="$(cat "$RUNNER_TEMP/icx360-assets-source.txt")"
+          for song in bad-time bad-to-the-bone bonedoggle burning-in-hell despair \
+            devils-gambit final-stretch freaky-machine imminent-demise knockout \
+            last-reel nightmare-run ritual sansational satanic-funkin snake-eyes \
+            technicolor-tussle terrible-sin whoopee; do
+            data_jump=8
+            if [ "$song" = "bonedoggle" ]; then data_jump=12; fi
+            "$RUNNER_TEMP/icx360-chart-validator" \
+              "$asset_dir/data/$song/$song-hard.json" "$data_jump"
+          done
+
       - name: Convert and stage assets for the Xbox 360 runtime
         shell: bash
         run: |
@@ -136,6 +156,7 @@ jobs:
               "- All 36 archive part sizes matched the expected values.",
               "- Reconstructed ZIP passed `unzip -tq`.",
               "- All 19 expected hard charts, instrumentals and vocal tracks were found.",
+              "- All 19 hard charts were parsed by the Xbox 360 C chart importer, including Bonedoggle's distinct data encoding.",
               "- PNG files were converted to ICXR; XML atlas image references were rewritten.",
               "",
               "This report validates source intake and asset staging only. It does not claim that all game mechanics have been ported or tested on Xbox 360."
