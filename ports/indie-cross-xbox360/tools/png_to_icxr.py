@@ -34,8 +34,11 @@ def decode_png(data: bytes) -> tuple[int, int, bytes]:
                 rgba_image = image.convert("RGBA")
                 return rgba_image.width, rgba_image.height, rgba_image.tobytes()
         except Exception as exc:
-            raise ValueError(f"could not decode PNG with Pillow: {exc}") from exc
-
+            # Some legacy atlases trigger Pillow-specific limits or decoder
+            # edge cases. The strict stdlib decoder remains the compatibility
+            # fallback, so one unusual image does not abort the entire pack.
+            print(f" Pillow decoder fallback: {exc}")
+    
     if data[:8] != b"\x89PNG\r\n\x1a\n":
         raise ValueError("not a PNG file")
 
