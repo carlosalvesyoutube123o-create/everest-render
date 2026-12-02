@@ -5,7 +5,8 @@
 static void refresh_next(ICX360_Rhythm *game)
 {
     while (game->next_note < game->note_count &&
-           game->notes[game->next_note].state != ICX360_NOTE_PENDING)
+           (game->notes[game->next_note].state != ICX360_NOTE_PENDING ||
+            game->notes[game->next_note].owner != ICX360_NOTE_OWNER_PLAYER))
         ++game->next_note;
 }
 
@@ -106,7 +107,8 @@ static void update_holds(
     for (size_t i = 0; i < game->note_count; ++i) {
         ICX360_Note *note = &game->notes[i];
         int64_t end_time;
-        if (note->state != ICX360_NOTE_HOLDING)
+        if (note->state != ICX360_NOTE_HOLDING ||
+            note->owner != ICX360_NOTE_OWNER_PLAYER)
             continue;
         end_time = (int64_t)note->time_ms + note->sustain_ms;
         if (game->song_time_ms >= end_time) {
@@ -131,6 +133,15 @@ void icx360_rhythm_update_input(
         return;
 
     game->song_time_ms += elapsed_ms;
+    /* Opponent and third-character notes are timed by the song, not judged
+       against the local controller. Resolve their visual notes on schedule. */
+    for (size_t i = 0; i < game->note_count; ++i) {
+        ICX360_Note *note = &game->notes[i];
+        if (note->owner != ICX360_NOTE_OWNER_PLAYER &&
+            note->state == ICX360_NOTE_PENDING &&
+            game->song_time_ms >= (int64_t)note->time_ms)
+            note->state = ICX360_NOTE_HIT;
+    }
     update_holds(game, lane_held);
     if (game->game_over) { refresh_accuracy(game); return; }
     refresh_next(game);
@@ -143,7 +154,8 @@ void icx360_rhythm_update_input(
                 ICX360_Note *note = &game->notes[i];
                 int64_t difference;
                 uint32_t delta;
-                if (note->state != ICX360_NOTE_PENDING)
+                if (note->state != ICX360_NOTE_PENDING ||
+                    note->owner != ICX360_NOTE_OWNER_PLAYER)
                     continue;
                 if (note->time_ms > (uint64_t)game->song_time_ms +
                     game->bad_window_ms)
@@ -165,7 +177,8 @@ void icx360_rhythm_update_input(
 
     for (size_t i = game->next_note; i < game->note_count; ++i) {
         ICX360_Note *note = &game->notes[i];
-        if (note->state != ICX360_NOTE_PENDING)
+        if (note->state != ICX360_NOTE_PENDING ||
+            note->owner != ICX360_NOTE_OWNER_PLAYER)
             continue;
         if ((int64_t)game->song_time_ms >
             (int64_t)note->time_ms + game->bad_window_ms)
@@ -219,8 +232,9 @@ uint32_t icx360_rhythm_remaining(const ICX360_Rhythm *game)
     if (game == NULL)
         return 0;
     for (size_t i = 0; i < game->note_count; ++i) {
-        if (game->notes[i].state == ICX360_NOTE_PENDING ||
-            game->notes[i].state == ICX360_NOTE_HOLDING)
+        if (game->notes[i].owner == ICX360_NOTE_OWNER_PLAYER &&
+            (game->notes[i].state == ICX360_NOTE_PENDING ||
+             game->notes[i].state == ICX360_NOTE_HOLDING))
             ++remaining;
     }
     return remaining;
