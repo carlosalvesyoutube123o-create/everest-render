@@ -20,6 +20,12 @@ typedef enum {
     ICX360_NOTE_NO_ANIMATION
 } ICX360_NoteKind;
 
+typedef enum {
+    ICX360_NOTE_OWNER_PLAYER = 0,
+    ICX360_NOTE_OWNER_OPPONENT,
+    ICX360_NOTE_OWNER_PLAYER3
+} ICX360_NoteOwner;
+
 /* Source note IDs encoded in the chart lane value (raw / data_jump).
    Names follow the upstream Indie Cross Note.hx type table. */
 typedef enum {
@@ -43,6 +49,7 @@ typedef struct {
     uint32_t time_ms;
     uint32_t sustain_ms;
     uint8_t lane;
+    uint8_t owner;
     uint8_t state;
     uint8_t kind;
     uint8_t source_note_type; /* Indie Cross encoded note type (raw note data / data_jump). */
