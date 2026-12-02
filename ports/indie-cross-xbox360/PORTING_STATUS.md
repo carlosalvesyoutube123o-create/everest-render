@@ -25,7 +25,8 @@ The artifacts are temporary GitHub Actions artifacts and expire on 2026-12-16. T
 - [x] Logical asset path mapping and path traversal rejection.
 - [x] PNG-to-ICXR conversion, texture upload and textured-quad renderer.
 - [x] Sparrow/Adobe Animate atlas parsing and basic prefix animation.
-- [x] FNF/Psych chart JSON parsing, four player lanes, sustain lengths and sorting.
+- [x] FNF/Psych chart JSON parsing, four lanes, sustain lengths, sorting, and source ownership retention for player, opponent and player-three notes.
+- [x] Song-clock resolution for opponent/player-three notes so they do not create local-player misses or score.
 - [x] Rhythm judgement core, score, combo, misses, accuracy and pause/reset.
 - [x] Basic OGG/Vorbis decoding, PCM mixing and XSDK audio adapter.
 - [x] Song loading and explicit song catalog manifest.
@@ -37,7 +38,8 @@ The artifacts are temporary GitHub Actions artifacts and expire on 2026-12-16. T
 
 ## Partially implemented / not faithful yet
 
-- [ ] Full original note-type and event behavior; source note IDs 0–13 are now explicitly named and preserved, but their original gameplay effects are not yet implemented.
+- [ ] Full original note-type and event behavior; source note IDs 0–13 are explicitly named and preserved, but their original gameplay effects are not yet implemented.
+- [ ] Opponent/player-three character choreography and separate receptor/presentation lanes; their chart notes are now retained and time-resolved, not yet animated.
 - [ ] Exact original health, scoring, judgement, miss and sustain rules across all songs.
 - [ ] Complete character definitions, offsets, animation state machines, opponent/player choreography and death/idle transitions.
 - [ ] Multiple characters on screen, stage layers, parallax, camera movement, zoom and scripted camera events.
