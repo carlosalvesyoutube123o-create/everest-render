@@ -139,7 +139,7 @@ void icx360_rhythm_update_input(
         ICX360_Note *note = &game->notes[i];
         if (note->owner != ICX360_NOTE_OWNER_PLAYER &&
             note->state == ICX360_NOTE_PENDING &&
-            game->song_time_ms >= (int64_t)note->time_ms)
+            game->song_time_ms > (int64_t)note->time_ms + game->bad_window_ms)
             note->state = ICX360_NOTE_HIT;
     }
     update_holds(game, lane_held);
@@ -224,6 +224,10 @@ void icx360_rhythm_reset(ICX360_Rhythm *game)
     game->paused = 0;
     game->game_over = 0;
     game->last_judgement = ICX360_JUDGE_NONE;
+    game->hit_serial = 0;
+    game->last_hit_lane = 0;
+    game->last_hit_kind = ICX360_NOTE_NORMAL;
+    game->last_hit_source_type = ICX360_SOURCE_NOTE_STANDARD;
 }
 
 uint32_t icx360_rhythm_remaining(const ICX360_Rhythm *game)
