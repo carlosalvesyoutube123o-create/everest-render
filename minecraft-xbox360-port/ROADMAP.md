@@ -18,7 +18,9 @@ Exit criterion: a reproducible dependency and asset-format report.
 
 ## Stage 1 — native Xbox 360 bring-up
 
-- [x] Add a native Xenos GPU triangle probe and GLSL shader sources using the upstream xsdk sample API (source added; build not yet verified).
+- [x] Add a native Xenos GPU triangle probe and GLSL shader sources using the upstream xsdk sample API (superseded by the cube test below; build not yet verified).
+- [x] Add an indexed, depth-tested, textured 3D cube with a perspective matrix and controller rotation, based on the upstream xsdk cube sample (source added; build not yet verified).
+- [ ] Turn the cube renderer into a small block-grid terrain with per-block positions and faces.
 - [ ] Build upstream xsdk toolchain on a supported Linux/WSL host.
 - [ ] Build the xsdk sample suite.
 - [ ] Run the display/input/audio samples on RGH/JTAG hardware.
