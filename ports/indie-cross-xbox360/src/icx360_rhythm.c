@@ -13,7 +13,7 @@ static void refresh_accuracy(ICX360_Rhythm *game)
 {
     int64_t possible = (int64_t)game->hits + game->misses;
     int64_t earned = (int64_t)game->hits * 1000;
-    game->accuracy_milli = possible == 0 ? 100000 :
+    game->accuracy_milli = possible == 0 ? 1000 :
         (int32_t)(earned / possible);
 }
 
@@ -41,7 +41,7 @@ int icx360_rhythm_init(
     game->sick_window_ms = 45;
     game->good_window_ms = 90;
     game->bad_window_ms = 135;
-    game->accuracy_milli = 100000;
+    game->accuracy_milli = 1000;
     game->last_judgement = ICX360_JUDGE_NONE;
     return 1;
 }

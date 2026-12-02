@@ -112,28 +112,32 @@ static void test_rhythm_judgement(void)
     uint8_t pressed[4] = {0, 0, 0, 0};
 
     assert(icx360_rhythm_init(&game, notes, 4));
+    assert(game.accuracy_milli == 1000);
     icx360_rhythm_update(&game, 1000, pressed);
     pressed[0] = 1;
     icx360_rhythm_update(&game, 0, pressed);
     assert(game.hits == 1 && game.combo == 1 && game.score == 350);
     assert(game.last_judgement == ICX360_JUDGE_SICK);
+    assert(game.accuracy_milli == 1000);
+
     pressed[0] = 0;
-    icx360_rhythm_update(&game, 155, pressed);
+    icx360_rhythm_update(&game, 336, pressed);
     assert(game.misses == 1 && game.combo == 0);
     assert(game.score == 340);
 
     icx360_rhythm_pause(&game, 1);
     icx360_rhythm_update(&game, 500, pressed);
-    assert(game.song_time_ms == 1155);
+    assert(game.song_time_ms == 1336);
     icx360_rhythm_pause(&game, 0);
-    icx360_rhythm_update(&game, 45, pressed);
-    pressed[1] = 1;
+    icx360_rhythm_update(&game, 64, pressed);
+    pressed[2] = 1;
     icx360_rhythm_update(&game, 0, pressed);
     assert(game.hits == 2 && game.last_judgement == ICX360_JUDGE_SICK);
 
     icx360_rhythm_reset(&game);
     assert(game.score == 0 && game.combo == 0 && game.misses == 0);
     assert(game.song_time_ms == 0 && icx360_rhythm_remaining(&game) == 4);
+    assert(game.accuracy_milli == 1000);
 }
 
 int main(void)
