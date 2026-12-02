@@ -29,8 +29,9 @@ The current port layer does not compile or execute Haxe. It establishes the nati
 - [x] Sparrow/Adobe Animate atlas XML parsing, trimmed-frame metadata and prefix animations.
 - [x] Connect atlas UV rectangles and trim offsets to sprite draw calls.
 - [ ] Smooth alpha blending, sprite batching, camera and clipping.
+- [x] Four-lane rhythm core: timing windows, judgement, score, combo, misses, accuracy, pause and reset (chart data supplied by caller).
 - [ ] OGG decode, 48 kHz mixer, voices/music synchronization and beat clock.
-- [ ] Character definitions, menus, song selection, chart parsing, scoring and gameplay states.
+- [ ] Original JSON chart importer, character definitions, menus, song selection and gameplay presentation.
 - [ ] Video/cutscene compatibility.
 - [ ] Full game integration and hardware validation.
 

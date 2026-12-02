@@ -8,6 +8,7 @@ add_executable(indie_cross_xbox360
     src/icx360_texture.c
     src/icx360_sprite.c
     src/icx360_atlas.c
+    src/icx360_rhythm.c
 )
 
 target_include_directories(indie_cross_xbox360 PRIVATE include)

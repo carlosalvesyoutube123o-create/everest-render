@@ -1,0 +1,157 @@
+#include "icx360_rhythm.h"
+
+#include <string.h>
+
+static void refresh_next(ICX360_Rhythm *game)
+{
+    while (game->next_note < game->note_count &&
+           game->notes[game->next_note].state != ICX360_NOTE_PENDING)
+        ++game->next_note;
+}
+
+static void refresh_accuracy(ICX360_Rhythm *game)
+{
+    int64_t possible = (int64_t)game->hits + game->misses;
+    int64_t earned = (int64_t)game->hits * 1000;
+    game->accuracy_milli = possible == 0 ? 100000 :
+        (int32_t)(earned / possible);
+}
+
+int icx360_rhythm_init(
+    ICX360_Rhythm *game,
+    ICX360_Note *notes,
+    size_t note_count
+)
+{
+    if (game == NULL || (note_count != 0 && notes == NULL) ||
+        note_count > ICX360_RHYTHM_MAX_NOTES)
+        return 0;
+
+    for (size_t i = 0; i < note_count; ++i) {
+        if (notes[i].lane >= 4)
+            return 0;
+        notes[i].state = ICX360_NOTE_PENDING;
+        if (i != 0 && notes[i].time_ms < notes[i - 1].time_ms)
+            return 0;
+    }
+
+    memset(game, 0, sizeof(*game));
+    game->notes = notes;
+    game->note_count = note_count;
+    game->sick_window_ms = 45;
+    game->good_window_ms = 90;
+    game->bad_window_ms = 135;
+    game->accuracy_milli = 100000;
+    game->last_judgement = ICX360_JUDGE_NONE;
+    return 1;
+}
+
+static void register_miss(ICX360_Rhythm *game, ICX360_Note *note)
+{
+    note->state = ICX360_NOTE_MISSED;
+    game->misses++;
+    game->combo = 0;
+    game->score -= 10;
+    game->last_judgement = ICX360_JUDGE_MISS;
+}
+
+static void register_hit(ICX360_Rhythm *game, ICX360_Note *note, uint32_t delta)
+{
+    note->state = ICX360_NOTE_HIT;
+    game->hits++;
+    game->combo++;
+    if (delta <= game->sick_window_ms) {
+        game->score += 350;
+        game->last_judgement = ICX360_JUDGE_SICK;
+    } else if (delta <= game->good_window_ms) {
+        game->score += 200;
+        game->last_judgement = ICX360_JUDGE_GOOD;
+    } else {
+        game->score += 50;
+        game->last_judgement = ICX360_JUDGE_BAD;
+    }
+}
+
+void icx360_rhythm_update(
+    ICX360_Rhythm *game,
+    uint32_t elapsed_ms,
+    const uint8_t lane_pressed[4]
+)
+{
+    if (game == NULL || game->notes == NULL || game->paused)
+        return;
+
+    game->song_time_ms += elapsed_ms;
+    refresh_next(game);
+
+    for (size_t lane = 0; lane < 4; ++lane) {
+        ICX360_Note *best = NULL;
+        uint32_t best_delta = UINT32_MAX;
+        if (lane_pressed != NULL && lane_pressed[lane]) {
+            for (size_t i = game->next_note; i < game->note_count; ++i) {
+                ICX360_Note *note = &game->notes[i];
+                int64_t difference;
+                uint32_t delta;
+                if (note->state != ICX360_NOTE_PENDING)
+                    continue;
+                if (note->time_ms > (uint64_t)game->song_time_ms +
+                    game->bad_window_ms)
+                    break;
+                if (note->lane != lane)
+                    continue;
+                difference = (int64_t)note->time_ms - game->song_time_ms;
+                delta = (uint32_t)(difference < 0 ? -difference : difference);
+                if (delta <= game->bad_window_ms && delta < best_delta) {
+                    best = note;
+                    best_delta = delta;
+                }
+            }
+            if (best != NULL)
+                register_hit(game, best, best_delta);
+        }
+    }
+
+    for (size_t i = game->next_note; i < game->note_count; ++i) {
+        ICX360_Note *note = &game->notes[i];
+        if (note->state != ICX360_NOTE_PENDING)
+            continue;
+        if ((int64_t)game->song_time_ms >
+            (int64_t)note->time_ms + game->bad_window_ms)
+            register_miss(game, note);
+        else
+            break;
+    }
+
+    refresh_next(game);
+    refresh_accuracy(game);
+}
+
+void icx360_rhythm_pause(ICX360_Rhythm *game, int paused)
+{
+    if (game != NULL)
+        game->paused = paused != 0;
+}
+
+void icx360_rhythm_reset(ICX360_Rhythm *game)
+{
+    if (game == NULL || game->notes == NULL)
+        return;
+    for (size_t i = 0; i < game->note_count; ++i)
+        game->notes[i].state = ICX360_NOTE_PENDING;
+    game->next_note = 0;
+    game->song_time_ms = 0;
+    game->score = 0;
+    game->combo = 0;
+    game->misses = 0;
+    game->hits = 0;
+    game->accuracy_milli = 100000;
+    game->paused = 0;
+    game->last_judgement = ICX360_JUDGE_NONE;
+}
+
+uint32_t icx360_rhythm_remaining(const ICX360_Rhythm *game)
+{
+    if (game == NULL)
+        return 0;
+    return (uint32_t)(game->note_count - game->next_note);
+}

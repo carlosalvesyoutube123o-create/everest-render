@@ -19,3 +19,7 @@ The runtime loader validates the ICXR header and creates a Xenos RGBA texture.
 The XSDK shader toolchain compiles the GLSL vertex and pixel shaders during CMake configuration. The C renderer draws textured quads at pixel coordinates and can draw atlas subframes using their UV rectangles and trim offsets. It samples with linear filtering. Smooth alpha blending and batching are not implemented yet.
 
 The current title loop remains a platform smoke test until original asset paths, atlas rendering, state logic and audio are wired into it. No playable port or XEX is claimed.
+
+## Rhythm gameplay core
+
+The platform-independent rhythm core accepts a sorted array of four-lane notes in milliseconds and evaluates lane presses with configurable Sick/Good/Bad windows. It tracks score, combo, misses, hit count, accuracy, pause and reset. It is a tested gameplay subsystem, not yet an importer for the original song JSON format and not yet connected to the title loop or audio clock.

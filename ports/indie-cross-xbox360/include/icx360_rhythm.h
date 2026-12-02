@@ -1,0 +1,61 @@
+#ifndef ICX360_RHYTHM_H
+#define ICX360_RHYTHM_H
+
+#include <stddef.h>
+#include <stdint.h>
+
+#define ICX360_RHYTHM_MAX_NOTES 8192
+
+typedef enum {
+    ICX360_NOTE_PENDING = 0,
+    ICX360_NOTE_HIT,
+    ICX360_NOTE_MISSED
+} ICX360_NoteState;
+
+typedef struct {
+    uint32_t time_ms;
+    uint32_t sustain_ms;
+    uint8_t lane;
+    uint8_t state;
+} ICX360_Note;
+
+typedef enum {
+    ICX360_JUDGE_NONE = 0,
+    ICX360_JUDGE_SICK,
+    ICX360_JUDGE_GOOD,
+    ICX360_JUDGE_BAD,
+    ICX360_JUDGE_MISS
+} ICX360_Judgement;
+
+typedef struct {
+    ICX360_Note *notes;
+    size_t note_count;
+    size_t next_note;
+    int64_t song_time_ms;
+    int32_t score;
+    int32_t combo;
+    int32_t misses;
+    int32_t hits;
+    int32_t accuracy_milli;
+    uint32_t sick_window_ms;
+    uint32_t good_window_ms;
+    uint32_t bad_window_ms;
+    uint8_t paused;
+    ICX360_Judgement last_judgement;
+} ICX360_Rhythm;
+
+int icx360_rhythm_init(
+    ICX360_Rhythm *game,
+    ICX360_Note *notes,
+    size_t note_count
+);
+void icx360_rhythm_update(
+    ICX360_Rhythm *game,
+    uint32_t elapsed_ms,
+    const uint8_t lane_pressed[4]
+);
+void icx360_rhythm_pause(ICX360_Rhythm *game, int paused);
+void icx360_rhythm_reset(ICX360_Rhythm *game);
+uint32_t icx360_rhythm_remaining(const ICX360_Rhythm *game);
+
+#endif
