@@ -98,6 +98,15 @@ static void test_menu_and_analog(void)
     assert(input.reset_pressed);
     assert(input.left);
     assert(input.up);
+    assert(input.left_pressed);
+    assert(input.up_pressed);
+    assert(!input.down_pressed && !input.right_pressed);
+
+    icx360_input_update(&input, 0, -20000, 20000);
+    assert(!input.left_pressed && !input.up_pressed);
+    icx360_input_update(&input, 0, 0, 0);
+    icx360_input_update(&input, 0, -20000, 20000);
+    assert(input.left_pressed && input.up_pressed);
 }
 
 static void test_asset_paths(void)
