@@ -32,6 +32,7 @@ A real port requires a source-level port with appropriate rights, or a clean-roo
 
 - `src/main.c` and `CMakeLists.txt`: Xbox 360 diagnostic title scaffold. It is not Minecraft and has not yet been compiled or tested on console hardware.
 - `analysis/APK_INSPECTION.md`: verified APK structure and native dependency report.
+- `analysis/PORTING_BOUNDARIES.md`: maps each observed Android dependency to the Xbox-side engineering work and test gates.
 - `tools/inspect_apk.py`: repeatable standard-library ZIP/ELF inspection script.
 - `ROADMAP.md`: staged port plan and acceptance criteria.
 
