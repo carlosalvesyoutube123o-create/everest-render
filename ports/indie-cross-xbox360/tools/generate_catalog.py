@@ -20,8 +20,6 @@ def generate(assets: Path, output: Path) -> list[str]:
     rows: list[str] = []
     for folder in sorted(p for p in data.iterdir() if p.is_dir()):
         audio = songs / folder.name
-        if not (audio / "Inst.ogg").is_file():
-            continue
         for chart in sorted(folder.glob("*.json")):
             match = SUFFIX.search(chart.stem)
             if match:
@@ -37,12 +35,18 @@ def generate(assets: Path, output: Path) -> list[str]:
                 continue
             if not isinstance(payload, dict) or not isinstance(payload.get("song"), dict):
                 continue
-            vocals = audio / "Voices.ogg"
+            suffix = match.group(1).lower() if match else ""
+            difficulty_inst = audio / f"Inst-{suffix}.ogg" if suffix else None
+            difficulty_vocals = audio / f"Voices-{suffix}.ogg" if suffix else None
+            instrumental = difficulty_inst if difficulty_inst and difficulty_inst.is_file() else audio / "Inst.ogg"
+            if not instrumental.is_file():
+                continue
+            vocals = difficulty_vocals if difficulty_vocals and difficulty_vocals.is_file() else audio / "Voices.ogg"
             display = f"{folder.name} [{difficulty}]"
             rows.append("|".join((
                 display, f"data/{folder.name}/{chart.name}",
-                f"{folder.name}/Inst.ogg",
-                f"{folder.name}/Voices.ogg" if vocals.is_file() else "",
+                f"{folder.name}/{instrumental.name}",
+                f"{folder.name}/{vocals.name}" if vocals.is_file() else "",
             )))
     if not rows:
         raise SystemExit("no recognized chart difficulties with matching instrumental audio")
