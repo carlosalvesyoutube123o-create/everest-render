@@ -42,6 +42,7 @@ int icx360_rhythm_init(
     game->good_window_ms = 90;
     game->bad_window_ms = 135;
     game->accuracy_milli = 1000;
+    game->health_milli = 500;
     game->last_judgement = ICX360_JUDGE_NONE;
     return 1;
 }
