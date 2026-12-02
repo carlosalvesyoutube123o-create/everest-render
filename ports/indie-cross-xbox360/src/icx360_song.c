@@ -2,11 +2,26 @@
 
 #include "icx360_assets.h"
 
+#include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 #define ICX360_CHART_FILE_LIMIT (8u * 1024u * 1024u)
+
+static int chart_uses_bonedoggle_encoding(const char *path)
+{
+    static const char name[] = "bonedoggle";
+    if (path == NULL) return 0;
+    for (; *path != '\0'; ++path) {
+        size_t i = 0;
+        while (name[i] != '\0' && path[i] != '\0' &&
+               tolower((unsigned char)path[i]) == name[i])
+            ++i;
+        if (name[i] == '\0') return 1;
+    }
+    return 0;
+}
 
 static int read_chart(const char *library, const char *relative_path,
                       char **contents, size_t *length)
@@ -42,14 +57,16 @@ int icx360_song_load(
     size_t json_size = 0;
     char resolved[512];
     int ok = 0;
+    uint8_t data_jump;
 
     if (song == NULL || chart_path == NULL || instrumental_path == NULL)
         return 0;
+    data_jump = chart_uses_bonedoggle_encoding(chart_path) ? 12u : 8u;
     memset(song, 0, sizeof(*song));
     song->notes = calloc(ICX360_RHYTHM_MAX_NOTES, sizeof(*song->notes));
     if (song->notes == NULL) goto cleanup;
     if (!read_chart(chart_library, chart_path, &json, &json_size)) goto cleanup;
-    if (!icx360_chart_parse(json, json_size, song->notes,
+    if (!icx360_chart_parse(json, json_size, data_jump, song->notes,
         ICX360_RHYTHM_MAX_NOTES, &song->note_count, &song->chart_info))
         goto cleanup;
     free(json);
