@@ -266,18 +266,46 @@ static void test_original_chart_import(void)
     ICX360_ChartInfo info;
     size_t count = 0;
 
-    assert(icx360_chart_parse(json, sizeof(json) - 1, notes, 8, &count, &info));
-    assert(count == 5);
+    assert(icx360_chart_parse(json, sizeof(json) - 1, 8, notes, 8, &count, &info));
+    assert(count == 6);
     assert(info.section_count == 2 && info.initial_bpm == 150.0f);
+    assert(info.data_jump == 8);
     assert(notes[0].time_ms == 1000 && notes[0].lane == 0);
     assert(notes[1].time_ms == 1200 && notes[1].lane == 3);
     assert(notes[2].time_ms == 1500 && notes[2].lane == 1);
     assert(notes[2].kind == ICX360_NOTE_HURT);
-    assert(notes[3].time_ms == 1700 && notes[3].lane == 3);
-    assert(notes[4].time_ms == 1800 && notes[4].lane == 0);
-    assert(notes[1].sustain_ms == 250 && notes[4].sustain_ms == 100);
+    assert(notes[3].time_ms == 1600 && notes[3].lane == 0);
+    assert(notes[3].source_note_type == 1); /* blue bone */
+    assert(notes[4].time_ms == 1700 && notes[4].lane == 3);
+    assert(notes[5].time_ms == 1800 && notes[5].lane == 0);
+    assert(notes[1].sustain_ms == 250 && notes[5].sustain_ms == 100);
 }
 
+
+
+static void test_bonedoggle_chart_encoding(void)
+{
+    static const char json[] =
+        "{\"song\":{\"bpm\":120,\"notes\":["
+        "{\"mustHitSection\":true,\"sectionNotes\":["
+        "[1000,0,0],[1100,12,0],[1200,16,0],[1300,20,0]]},"
+        "{\"mustHitSection\":false,\"sectionNotes\":["
+        "[1400,4,0],[1500,8,0],[1600,12,0]]}"
+        "]}}";
+    ICX360_Note notes[8];
+    ICX360_ChartInfo info;
+    size_t count = 0;
+
+    assert(icx360_chart_parse(json, sizeof(json) - 1, 12, notes, 8, &count, &info));
+    assert(info.data_jump == 12);
+    assert(count == 3);
+    assert(notes[0].time_ms == 1000 && notes[0].lane == 0);
+    assert(notes[0].source_note_type == 0);
+    assert(notes[1].time_ms == 1100 && notes[1].lane == 0);
+    assert(notes[1].source_note_type == 1);
+    assert(notes[2].time_ms == 1400 && notes[2].lane == 0);
+    assert(notes[2].source_note_type == 0);
+}
 
 static void test_hurt_note_penalty(void)
 {
@@ -478,6 +506,7 @@ int main(void)
     test_rhythm_judgement();
     test_sustain_notes();
     test_original_chart_import();
+    test_bonedoggle_chart_encoding();
     test_hurt_note_penalty();
     test_health_game_over();
     test_audio_mixer();
