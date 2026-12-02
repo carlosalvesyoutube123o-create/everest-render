@@ -71,6 +71,7 @@ static ICX360_Character player_character;
 static ICX360_Catalog song_catalog;
 static bool character_ready;
 static uint64_t last_character_time_ms;
+static uint32_t last_character_hit_serial;
 static XsdkTexture white_texture;
 static bool renderer_ready;
 static bool texture_ready;
@@ -307,16 +308,23 @@ int main(void)
             if (player_character.animation.finished)
                 (void)icx360_character_set_animation(
                     &player_character, ICX360_CHARACTER_ANIMATION, 100, 1);
-            for (unsigned lane = 0; lane < 4; ++lane) {
-                if (input.lane_pressed[lane]) {
-                    static const char *sing_prefixes[4] = {
-                        "singLEFT", "singDOWN", "singUP", "singRIGHT"
-                    };
+            if (song.rhythm.hit_serial != 0 &&
+                song.rhythm.hit_serial != last_character_hit_serial) {
+                static const char *sing_prefixes[4] = {
+                    "singLEFT", "singDOWN", "singUP", "singRIGHT"
+                };
+                static const char *alt_prefixes[4] = {
+                    "singLEFT-alt", "singDOWN-alt", "singUP-alt", "singRIGHT-alt"
+                };
+                const unsigned lane = song.rhythm.last_hit_lane;
+                last_character_hit_serial = song.rhythm.hit_serial;
+                if (lane < 4 && song.rhythm.last_hit_kind != ICX360_NOTE_NO_ANIMATION) {
+                    const char *prefix = song.rhythm.last_hit_kind == ICX360_NOTE_ALT_ANIMATION
+                        ? alt_prefixes[lane] : sing_prefixes[lane];
                     if (!icx360_character_set_animation(
-                            &player_character, sing_prefixes[lane], 100, 0))
+                            &player_character, prefix, 100, 0))
                         (void)icx360_character_set_animation(
                             &player_character, ICX360_CHARACTER_ANIMATION, 100, 1);
-                    break;
                 }
             }
         }
