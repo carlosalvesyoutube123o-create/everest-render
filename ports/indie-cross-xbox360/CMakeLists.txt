@@ -10,13 +10,17 @@ set(ICX360_CHART_PATH "" CACHE STRING "Chart JSON path relative to its library a
 set(ICX360_AUDIO_LIBRARY "preload" CACHE STRING "Logical asset library for song audio")
 set(ICX360_INST_PATH "" CACHE STRING "Instrumental OGG path relative to its library assets")
 set(ICX360_VOICES_PATH "" CACHE STRING "Optional vocals OGG path relative to its library assets")
+set(ICX360_CATALOG_LIBRARY "preload" CACHE STRING "Logical library for song catalog manifest")
+set(ICX360_CATALOG_PATH "" CACHE STRING "Optional song catalog manifest path relative to its library assets")
 
 add_executable(indie_cross_xbox360
     src/main.c
     src/icx360_input.c
     src/icx360_assets.c
     src/icx360_texture.c
-    src/icx360_sprite.c\n    src/icx360_hud.c
+    src/icx360_sprite.c
+    src/icx360_hud.c
+    src/icx360_catalog.c
     src/icx360_character.c
     src/icx360_atlas.c
     src/icx360_rhythm.c
@@ -39,6 +43,8 @@ target_compile_definitions(indie_cross_xbox360 PRIVATE
     ICX360_AUDIO_LIBRARY="${ICX360_AUDIO_LIBRARY}"
     ICX360_INST_PATH="${ICX360_INST_PATH}"
     ICX360_VOICES_PATH="${ICX360_VOICES_PATH}"
+    ICX360_CATALOG_LIBRARY="${ICX360_CATALOG_LIBRARY}"
+    ICX360_CATALOG_PATH="${ICX360_CATALOG_PATH}"
 )
 target_link_libraries(indie_cross_xbox360 PRIVATE m)
 set_target_properties(indie_cross_xbox360 PROPERTIES

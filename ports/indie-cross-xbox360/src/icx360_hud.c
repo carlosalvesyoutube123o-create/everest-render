@@ -52,7 +52,7 @@ static void draw_text(ICX360_HudPixelFn draw, void *ctx, const char *text,
     }
 }
 
-void icx360_hud_draw(const ICX360_Rhythm *rhythm, uint32_t screen_width,
+void icx360_hud_draw_text(ICX360_HudPixelFn draw_pixel, void *context,\n                          const char *text, float x, float y, float scale,\n                          float red, float green, float blue, float alpha)\n{\n    if (draw_pixel == NULL || text == NULL || scale <= 0.0f) return;\n    draw_text(draw_pixel, context, text, x, y, scale, red, green, blue, alpha);\n}\n\nvoid icx360_hud_draw(const ICX360_Rhythm *rhythm, uint32_t screen_width,
                      ICX360_HudPixelFn draw_pixel, void *context)
 {
     char value[32];

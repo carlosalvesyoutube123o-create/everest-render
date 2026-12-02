@@ -19,9 +19,11 @@ The upstream project is a HaxeFlixel/OpenFL game. This native C port is a replac
 - [x] Session state controller for ready, playing, paused, results and restart.
 - [x] Main-loop wiring for configured chart/audio paths, session input, audio device pumping and shutdown.
 - [x] Basic four-lane gameplay visualization: lane columns, receptors, falling notes and sustain bars using the Xenos textured-quad renderer.
-- [x] Optional character atlas loader with bounded Sparrow XML reads, ICXR texture upload, prefix animations, and four-direction sing animation hooks.\n- [x] Bitmap HUD rendering for score, combo, misses, accuracy and latest judgement using the existing textured-rectangle renderer.
+- [x] Optional character atlas loader with bounded Sparrow XML reads, ICXR texture upload, prefix animations, and four-direction sing animation hooks.
+- [x] Bitmap HUD rendering for score, combo, misses, accuracy and latest judgement using the existing textured-rectangle renderer.
 - [x] Audio producer and consumer are called serially on the main thread to respect the current non-thread-safe PCM ring contract.
 - [x] CMake cache settings to select chart, instrumental and optional vocal files without editing source.
+- [x] Validated song catalog manifest parser and D-pad song-selection screen with dynamic chart/OGG loading.
 
 ## Configure an optional character atlas
 
@@ -36,6 +38,17 @@ cmake -S ports/indie-cross-xbox360 -B build \
 ```
 
 The runtime tries singLEFT, singDOWN, singUP, and singRIGHT when a lane is pressed; if an animation prefix is absent, it falls back to the configured idle prefix. Character rendering is optional.
+
+## Configure the song-selection menu
+
+Create `data/songs.txt` in the selected asset library. Each non-comment line has four pipe-separated fields: display name, chart JSON path, instrumental OGG path, and optional vocals OGG path. Example:
+
+```text
+Tutorial|data/tutorial/tutorial.json|songs/tutorial/Inst.ogg|songs/tutorial/Voices.ogg
+No Vocals|data/no-vocals/no-vocals.json|songs/no-vocals/Inst.ogg|
+```
+
+Configure with `-DICX360_CATALOG_LIBRARY=preload -DICX360_CATALOG_PATH=data/songs.txt`. The menu uses D-pad up/down or left/right to select, A to load and start, and Back to exit. After a song reaches results, B returns to the catalog. All paths are relative to the chosen logical asset library.
 
 ## Configure a song
 
@@ -54,7 +67,7 @@ The corresponding files must be staged under `game:\\assets\\` for the `preload`
 
 ## Still missing / not verified
 
-- [ ] Song-selection UI and discovery of exact song/chart/audio naming conventions across Indie Cross versions.
+- [ ] Automatic discovery of song/chart/audio naming conventions across Indie Cross versions; the current selector uses an explicit manifest.
 - [ ] Multiple character definitions/positions, character-specific offsets and full original character state logic; rendered menus and full original gameplay HUD behavior.
 - [ ] Sprite batching, camera and clipping.
 - [ ] Special Indie Cross mechanics, note types and boss-specific gameplay.

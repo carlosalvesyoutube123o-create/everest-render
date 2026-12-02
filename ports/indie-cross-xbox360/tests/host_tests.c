@@ -1,4 +1,5 @@
 #include "icx360_assets.h"
+#include "icx360_catalog.h"
 #include "icx360_audio.h"
 #include "icx360_chart.h"
 #include "icx360_atlas.h"
@@ -32,6 +33,30 @@ static void test_hud(void)
     hud_pixel_count = 0;
     icx360_hud_draw(NULL, 1280, count_hud_pixel, NULL);
     assert(hud_pixel_count == 0);
+}
+
+static void test_catalog(void)
+{
+    static const char manifest[] =
+        "# Indie Cross song list\r\n"
+        "Tutorial|data/tutorial/tutorial.json|songs/tutorial/Inst.ogg|songs/tutorial/Voices.ogg\n"
+        "No Vocals|data/no-vocals/no-vocals.json|songs/no-vocals/Inst.ogg|\n";
+    ICX360_Catalog catalog;
+    const ICX360_CatalogEntry *entry;
+    assert(icx360_catalog_parse(&catalog, manifest, sizeof(manifest)-1));
+    assert(catalog.count == 2 && catalog.selected == 0);
+    entry = icx360_catalog_selected(&catalog);
+    assert(entry != NULL && strcmp(entry->name, "Tutorial") == 0);
+    assert(strcmp(entry->vocals, "songs/tutorial/Voices.ogg") == 0);
+    icx360_catalog_move(&catalog, -1);
+    entry = icx360_catalog_selected(&catalog);
+    assert(entry != NULL && strcmp(entry->name, "No Vocals") == 0);
+    assert(entry->vocals[0] == '\0');
+    icx360_catalog_move(&catalog, 1);
+    assert(strcmp(icx360_catalog_selected(&catalog)->name, "Tutorial") == 0);
+    assert(!icx360_catalog_parse(&catalog,
+        "Broken|../escape.json|songs/a.ogg|\n", 39));
+    assert(!icx360_catalog_parse(&catalog, "Bad|chart.json|", 15));
 }
 
 static void test_input_edges(void)
@@ -404,6 +429,7 @@ static void test_audio_mixer(void)
 int main(void)
 {
     test_hud();
+    test_catalog();
     test_input_edges();
     test_menu_and_analog();
     test_asset_paths();

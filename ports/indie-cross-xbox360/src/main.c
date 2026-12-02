@@ -4,6 +4,7 @@
 
 #include "icx360_audio.h"
 #include "icx360_character.h"
+#include "icx360_catalog.h"
 #include "icx360_audio_xsdk.h"
 #include "icx360_input.h"
 #include "icx360_hud.h"
@@ -42,6 +43,12 @@
 #ifndef ICX360_VOICES_PATH
 #define ICX360_VOICES_PATH ""
 #endif
+#ifndef ICX360_CATALOG_LIBRARY
+#define ICX360_CATALOG_LIBRARY "preload"
+#endif
+#ifndef ICX360_CATALOG_PATH
+#define ICX360_CATALOG_PATH ""
+#endif
 
 enum {
     DISPLAY_BUFFERS = 2,
@@ -60,6 +67,7 @@ static ICX360_Session session;
 static ICX360_Input input;
 static ICX360_SpriteRenderer sprite_renderer;
 static ICX360_Character player_character;
+static ICX360_Catalog song_catalog;
 static bool character_ready;
 static uint64_t last_character_time_ms;
 static XsdkTexture white_texture;
@@ -168,6 +176,8 @@ int main(void)
     bool running = true;
     bool audio_ready = false;
     bool song_ready = false;
+    bool catalog_ready = false;
+    bool menu_left_before = false, menu_right_before = false;
     NTSTATUS status;
 
     memset(&input, 0, sizeof(input));
@@ -203,11 +213,23 @@ int main(void)
         }
     }
 
-    if (configured_song()) {
+    if (ICX360_CATALOG_PATH[0] != '\0') {
+        if (icx360_catalog_load(&song_catalog, ICX360_CATALOG_LIBRARY, ICX360_CATALOG_PATH)) {
+            catalog_ready = true;
+            if (icx360_audio_device_open()) {
+                audio_ready = true;
+                xsdk_log_write("Song catalog ready. D-pad selects; A starts; Back exits.");
+            } else {
+                xsdk_log_write("Catalog loaded but XSDK audio initialization failed.");
+                catalog_ready = false;
+            }
+        } else {
+            xsdk_log_write("Song catalog failed to load; check manifest path and entries.");
+        }
+    } else if (configured_song()) {
         const char *voices = ICX360_VOICES_PATH[0] != '\0'
             ? ICX360_VOICES_PATH : NULL;
-        if (icx360_song_load(
-                &song, ICX360_CHART_LIBRARY, ICX360_CHART_PATH,
+        if (icx360_song_load(&song, ICX360_CHART_LIBRARY, ICX360_CHART_PATH,
                 ICX360_AUDIO_LIBRARY, ICX360_INST_PATH, voices)) {
             song_ready = true;
             if (icx360_audio_device_open()) {
@@ -220,10 +242,10 @@ int main(void)
                 xsdk_log_write("Song loaded but XSDK audio initialization failed");
             }
         } else {
-            xsdk_log_write("Configured song could not be loaded; check game:\\assets paths");
+            xsdk_log_write("Configured song could not be loaded; check game assets paths");
         }
     } else {
-        xsdk_log_write("No song configured. Set ICX360_CHART_PATH and ICX360_INST_PATH in CMake.");
+        xsdk_log_write("No song configured. Set ICX360_CATALOG_PATH or chart/audio paths in CMake.");
     }
 
     xsdk_log_write("Display ready: %ux%u", (unsigned)width, (unsigned)height);
@@ -238,8 +260,38 @@ int main(void)
             );
             if (input.exit_pressed)
                 running = false;
-            if (song_ready && audio_ready)
-                icx360_session_update(&session, &input);
+            if (catalog_ready && !song_ready) {
+                const bool left_edge = input.left && !menu_left_before;
+                const bool right_edge = input.right && !menu_right_before;
+                if (left_edge || input.down) icx360_catalog_move(&song_catalog, -1);
+                if (right_edge || input.up) icx360_catalog_move(&song_catalog, 1);
+                menu_left_before = input.left;
+                menu_right_before = input.right;
+                if (input.confirm_pressed) {
+                    const ICX360_CatalogEntry *entry = icx360_catalog_selected(&song_catalog);
+                    if (entry != NULL && icx360_song_load(&song, ICX360_CATALOG_LIBRARY,
+                            entry->chart, ICX360_CATALOG_LIBRARY, entry->instrumental,
+                            entry->vocals[0] != '\0' ? entry->vocals : NULL) &&
+                        icx360_session_init(&session, &song, &audio_mixer)) {
+                        song_ready = true;
+                        if (!icx360_session_start(&session)) {
+                            xsdk_log_write("Selected song could not start.");
+                            icx360_session_stop(&session);
+                            song_ready = false;
+                        }
+                    } else {
+                        xsdk_log_write("Selected song failed to load; verify chart and OGG paths.");
+                    }
+                }
+            } else if (song_ready && audio_ready) {
+                if (session.state == ICX360_SESSION_RESULTS && input.cancel_pressed &&
+                    catalog_ready) {
+                    icx360_session_stop(&session);
+                    song_ready = false;
+                } else {
+                    icx360_session_update(&session, &input);
+                }
+            }
         }
 
         if (character_ready && song_ready && song.loaded) {
@@ -280,7 +332,7 @@ int main(void)
                 break;
             }
             xsdk_gpu_resolve(front_buffer, width, height, CLEAR_ARGB);
-            draw_gameplay(width, height);
+            if (catalog_ready && !song_ready) {\n                const ICX360_CatalogEntry *entry = icx360_catalog_selected(&song_catalog);\n                char index_text[24];\n                draw_rect(0, 0, (float)width, (float)height, 0.025f,0.035f,0.07f,1.0f);\n                icx360_hud_draw_text(draw_hud_pixel, NULL, "INDIE CROSS", 60.0f, 70.0f, 4.0f, 0.25f,0.85f,1.0f,1.0f);\n                icx360_hud_draw_text(draw_hud_pixel, NULL, "SELECT SONG", 60.0f, 150.0f, 2.0f, 1.0f,1.0f,1.0f,1.0f);\n                if (entry != NULL)\n                    icx360_hud_draw_text(draw_hud_pixel, NULL, entry->name, 60.0f, 205.0f, 3.0f, 0.35f,1.0f,0.6f,1.0f);\n                (void)snprintf(index_text, sizeof(index_text), "%u / %u",\n                    (unsigned)(song_catalog.selected+1), (unsigned)song_catalog.count);\n                icx360_hud_draw_text(draw_hud_pixel, NULL, index_text, 60.0f, 270.0f, 2.0f, 0.8f,0.85f,0.95f,1.0f);\n                icx360_hud_draw_text(draw_hud_pixel, NULL, "DPAD SELECT", 60.0f, 390.0f, 2.0f, 0.7f,0.75f,0.85f,1.0f);\n                icx360_hud_draw_text(draw_hud_pixel, NULL, "A PLAY", 60.0f, 435.0f, 2.0f, 0.35f,1.0f,0.6f,1.0f);\n                icx360_hud_draw_text(draw_hud_pixel, NULL, "BACK EXIT", 60.0f, 480.0f, 2.0f, 1.0f,0.6f,0.6f,1.0f);\n            } else {\n                draw_gameplay(width, height);\n            }
             if (song_ready && song.loaded)
                 icx360_hud_draw(&song.rhythm, width, draw_hud_pixel, NULL);
             if (character_ready)
