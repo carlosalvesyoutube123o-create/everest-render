@@ -10,11 +10,11 @@ This is a native C/XSDK reimplementation scaffold. It does not run the original 
 - [x] Located the original game asset tree.
 - [x] Validated all 47 discovered original chart JSON files with the Xbox 360 importer (19 song folders; the 19 hard charts were also checked explicitly).
 - [x] Generated the song/difficulty inventory.
-- [x] Converted and staged the asset pack for the native runtime (4,678,917,787 staged bytes across 875 files).
+- [x] Converted and staged the asset pack for the native runtime (4,678,916,308 staged bytes across 875 files).
 - [x] Split the staged pack into three downloadable artifacts, each below 512 MB.
 - [x] Uploaded the three asset-pack parts and the source report/inventory artifact.
 
-Latest successful intake run: https://github.com/carlosalvesyoutube123o-create/everest-render/actions/runs/46985230570
+Latest successful intake run: https://github.com/carlosalvesyoutube123o-create/everest-render/actions/runs/46986773596
 
 The artifacts are temporary GitHub Actions artifacts and expire on 2026-12-16. They are staged source outputs, not an installed Xbox 360 game package. The XEX workflow now has a candidate/release packaging path that downloads these assets and combines them with the executable; that package has not yet been built or tested on-console.
 
@@ -28,7 +28,8 @@ The artifacts are temporary GitHub Actions artifacts and expire on 2026-12-16. T
 - [x] FNF/Psych chart JSON parsing, four lanes, sustain lengths, sorting, and source ownership retention for player, opponent and player-three notes.
 - [x] Preserve source chart player IDs, stage ID, note style and scroll-speed metadata; chart scroll speed drives note travel rate.
 - [x] Configurable directional animation prefixes for player, opponent and third-character atlases, including alternate player animations.
-- [x] Asset packer limits oversized ICXR/PNG textures to 4096 pixels per side and scales Sparrow atlas frame geometry with the resized texture; the latest full intake resized 47 textures.
+- [x] Default player slot uses the verified original BoyFriend_DA atlas and its source idle/left/down/up/right animation prefixes.
+- [x] Asset packer limits oversized ICXR/PNG textures to 4096 pixels per side and scales Sparrow atlas frame geometry with the resized texture; the latest full intake resized 47 textures and repaired 18 image-path mismatches.
 - [x] Song catalog contains all 47 discovered chart variants with real line breaks, accurate difficulty labels and difficulty-specific audio when supplied.
 - [x] Menu navigation advances once per D-pad/stick press instead of repeating continuously while held.
 - [x] XEX workflow can assemble the executable and staged assets into one distributable package; candidate build and console validation remain pending.
