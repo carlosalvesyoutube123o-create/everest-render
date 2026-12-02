@@ -2,29 +2,45 @@
 
 **Status: engineering scaffold only; not a Minecraft port and not a playable game.**
 
-This folder establishes a clean-room Xbox 360 title target using the public, MIT-licensed [xenosworks/xsdk](https://github.com/xenosworks/xsdk). It deliberately does not contain Minecraft code, proprietary assets, extracted game data, or a claim of compatibility.
+This folder establishes a clean-room Xbox 360 title target using the public [xenosworks/xsdk](https://github.com/xenosworks/xsdk). It does not contain Minecraft engine code or a compiled game binary.
 
-## Confirmed input
+## Verified input inspection
 
-- User-provided archive name: `Minecraft_Final - v1.26.52.3[64Bits]_Tekmods.com.zip.001`
-- The archive's ZIP directory was opened successfully and contains one APK entry.
-- Previous preliminary inspection identified an ARM64 native library named `libminecraftpe.so`. This has not yet been independently revalidated in this workspace.
-- The Android binary is not a PowerPC Xbox 360 executable. It cannot be renamed or repackaged into a working `.xex`.
+The supplied `Minecraft_Final - v1.26.52.3[64Bits]_Tekmods.com.zip.001` archive yielded an APK at:
 
-## Why a direct binary conversion is not available
+`Minecraft_Final - v1.26.52.3[64Bits]_Tekmods.com.apk`
 
-The Android package contains compiled ARM64 native code and Android platform dependencies. Xbox 360 titles use the PowerPC Xenon CPU, the Xenos GPU, and Xbox-specific kernel/runtime services. A real port requires source-level or clean-room replacement work: platform abstraction, rendering, input, audio, filesystem, threading, memory management, world storage, and a substantial game engine. An APK alone does not provide the original engine source.
+Direct inspection of that APK confirmed:
 
-## Current deliverable
+- Size: 703,153,956 bytes.
+- ZIP integrity: passed; 12,735 entries.
+- Ten native libraries, all located under `lib/arm64-v8a/`.
+- Main engine: `lib/arm64-v8a/libminecraftpe.so`, 328,419,680 bytes.
+- ELF header of the main engine: ELF64, little-endian, AArch64.
+- The engine dynamically depends on Android EGL/OpenGL ES and Android system libraries, plus FMOD, PlayFab, HTTP client and MAE SDK libraries.
+- Asset groups include resource packs, behavior packs, GUI, renderer materials and shaders.
 
-`src/main.c` and `CMakeLists.txt` form a small **diagnostic title scaffold**. Once built with xsdk, it should open a 720p display, clear it to a solid colour, and exit when Back is pressed. It is only a toolchain bring-up check; it does not load Minecraft or render Minecraft assets.
+See [analysis/APK_INSPECTION.md](analysis/APK_INSPECTION.md) for the detailed inventory. The archive filename labels the package as version 1.26.52.3; that version has not yet been independently confirmed from decoded manifest metadata.
+
+## Why a direct conversion is not available
+
+The main game engine is a precompiled ARM64 Android shared library. Xbox 360 uses the PowerPC Xenon CPU, Xenos GPU and Xbox-specific runtime services. The Android engine's binary and system dependencies cannot be converted by renaming or wrapping the APK.
+
+A real port requires a source-level port with appropriate rights, or a clean-room replacement of the engine and platform services. This includes rendering, input, audio, filesystem, threading, memory management, world storage and game systems.
+
+## Current deliverables
+
+- `src/main.c` and `CMakeLists.txt`: Xbox 360 diagnostic title scaffold. It is not Minecraft and has not yet been compiled or tested on console hardware.
+- `analysis/APK_INSPECTION.md`: verified APK structure and native dependency report.
+- `tools/inspect_apk.py`: repeatable standard-library ZIP/ELF inspection script.
+- `ROADMAP.md`: staged port plan and acceptance criteria.
 
 ## Build requirements
 
-Follow the upstream xsdk guide exactly:
+Follow the upstream xsdk guide:
 
-1. A Linux PC or Windows 10/11 with WSL2 and Debian.
-2. An RGH/JTAG Xbox 360 capable of launching unsigned homebrew `.xex` titles. Retail consoles do not run this unsigned homebrew output.
+1. Linux PC or Windows 10/11 with WSL2 and Debian.
+2. RGH/JTAG Xbox 360 capable of launching unsigned homebrew `.xex` titles.
 3. Build the xsdk PowerPC toolchain and xsdk itself as described in [xsdk Getting Started](https://github.com/xenosworks/xsdk/blob/main/docs/GETTING_STARTED.md).
 4. Configure and build this folder:
 
@@ -36,19 +52,8 @@ cmake -S minecraft-xbox360-port -B minecraft-xbox360-port/build -G Ninja \
 cmake --build minecraft-xbox360-port/build
 ```
 
-The expected output is `build/minecraft_port_probe.xex`. This is a diagnostic probe, **not Minecraft**. It has not been compiled or tested on hardware in this environment.
-
-## Work still required for an actual game port
-
-- Reinspect the complete APK and enumerate ABI splits, native libraries, asset bundles, manifests, and Android service dependencies.
-- Establish the applicable rights/licences for any code and assets intended for reuse.
-- Obtain the original engine source or implement a legally clean replacement engine.
-- Define a compatibility layer for the Xbox 360 CPU, GPU, audio, input, storage, threading, and memory limits.
-- Port or replace the renderer and shader pipeline for Xenos.
-- Port world storage and validate save compatibility.
-- Build, run on Xenia only as an early smoke check, then test on actual RGH/JTAG hardware.
-- Profile memory and frame time; optimize before calling it playable.
+The expected output is `build/minecraft_port_probe.xex`. This is only a diagnostic probe, not Minecraft. No compiled XEX is included in this repository.
 
 ## Important honesty note
 
-No `.xex` binary is included in this commit. A source scaffold is not a compiled artifact. The actual port is not complete, and no download should be described as a playable Minecraft build until a real build and hardware test pass.
+The project is not complete. No playable Minecraft Xbox 360 build exists yet. A release must not be described as playable until it has been compiled and tested on actual hardware.
