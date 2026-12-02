@@ -51,16 +51,26 @@ jobs:
           unzip -tq "$archive"
           mkdir -p "$RUNNER_TEMP/icx360-extracted"
           unzip -q "$archive" -d "$RUNNER_TEMP/icx360-extracted"
-          echo "Reconstructed archive passed ZIP integrity validation."
+          inner="$RUNNER_TEMP/icx360-extracted/indie-cross-build.zip"
+          if [ ! -s "$inner" ]; then
+            echo "Expected nested indie-cross-build.zip was not found in the uploaded container ZIP." >&2
+            find "$RUNNER_TEMP/icx360-extracted" -maxdepth 3 -type f -printf '%p (%s bytes)\\n'
+            exit 1
+          fi
+          unzip -tq "$inner"
+          mkdir -p "$RUNNER_TEMP/icx360-inner"
+          unzip -q "$inner" -d "$RUNNER_TEMP/icx360-inner"
+          echo "Both the uploaded container ZIP and nested original game ZIP passed integrity validation."
 
       - name: Inspect reconstructed archive contents
         shell: bash
         run: |
           set -euo pipefail
-          echo "Top-level ZIP entries:"
-          unzip -Z1 "$RUNNER_TEMP/indie-cross-build.zip" | head -120
-          echo "Extracted files:"
-          find "$RUNNER_TEMP/icx360-extracted" -maxdepth 3 -type f -printf '%p (%s bytes)\\n' | head -120
+          echo "Nested original game ZIP entries:"
+          unzip -Z1 "$RUNNER_TEMP/icx360-extracted/indie-cross-build.zip" > "$RUNNER_TEMP/icx360-inner-list.txt"
+          head -120 "$RUNNER_TEMP/icx360-inner-list.txt"
+          echo "Extracted original game files:"
+          find "$RUNNER_TEMP/icx360-inner" -maxdepth 4 -type f -printf '%p (%s bytes)\\n' | head -120
 
       - name: Locate and verify the original game assets
         shell: bash
@@ -74,7 +84,7 @@ jobs:
               asset_dir="$candidate"
               break
             fi
-          done < <(find "$RUNNER_TEMP/icx360-extracted" -type d -name assets -print0)
+          done < <(find "$RUNNER_TEMP/icx360-inner" -type d -name assets -print0)
           if [ -z "$asset_dir" ]; then
             echo "Could not locate the expected Indie Cross assets tree." >&2
             find "$RUNNER_TEMP/icx360-extracted" -maxdepth 4 -type d | head -200
