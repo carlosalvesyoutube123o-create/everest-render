@@ -188,6 +188,7 @@ static void play_chart_lane_animation(
     ICX360_Character *character,
     const char *idle_animation,
     const char *const lane_animations[4],
+    const char *const alt_animations[4],
     unsigned lane,
     uint8_t note_kind
 )
@@ -198,7 +199,11 @@ static void play_chart_lane_animation(
         note_kind == ICX360_NOTE_NO_ANIMATION)
         return;
 
-    if (lane_animations != NULL && lane_animations[lane] != NULL)
+    if (note_kind == ICX360_NOTE_ALT_ANIMATION &&
+        alt_animations != NULL && alt_animations[lane] != NULL)
+        started = icx360_character_set_animation(
+            character, alt_animations[lane], 100, 0);
+    if (!started && lane_animations != NULL && lane_animations[lane] != NULL)
         started = icx360_character_set_animation(
             character, lane_animations[lane], 100, 0);
     if (!started && idle_animation != NULL)
@@ -455,20 +460,30 @@ int main(void)
                     ICX360_PLAYER3_UP_ANIMATION,
                     ICX360_PLAYER3_RIGHT_ANIMATION
                 };
+                static const char *opponent_alt_lanes[4] = {
+                    "singLEFT-alt", "singDOWN-alt", "singUP-alt", "singRIGHT-alt"
+                };
+                static const char *player3_alt_lanes[4] = {
+                    "singLEFT-alt", "singDOWN-alt", "singUP-alt", "singRIGHT-alt"
+                };
                 const char *const *lanes = NULL;
+                const char *const *alt_lanes = NULL;
                 if (note->owner == ICX360_NOTE_OWNER_OPPONENT && opponent_ready) {
                     target = &opponent_character;
                     idle = ICX360_OPPONENT_ANIMATION;
                     lanes = opponent_lanes;
+                    alt_lanes = opponent_alt_lanes;
                 } else if (note->owner == ICX360_NOTE_OWNER_PLAYER3 && player3_ready) {
                     target = &player3_character;
                     idle = ICX360_PLAYER3_ANIMATION;
                     lanes = player3_lanes;
+                    alt_lanes = player3_alt_lanes;
                 }
                 if (target == NULL || note->presentation_started ||
                     now < note->time_ms) continue;
                 note->presentation_started = 1;
-                play_chart_lane_animation(target, idle, lanes, note->lane, note->kind);
+                play_chart_lane_animation(target, idle, lanes, alt_lanes,
+                    note->lane, note->kind);
             }
             const uint64_t elapsed = now >= last_character_time_ms
                 ? now - last_character_time_ms : 0;
