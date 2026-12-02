@@ -4,7 +4,7 @@
  * This is a graphics test, not Minecraft.
  */
 
-// voxel-probe: an indexed, textured voxel with depth, its matrix set in the vertex shader's constants every frame. The left
+// cube: an indexed, textured cube with depth, its matrix set in the vertex shader's constants every frame. The left
 // stick turns it; it starts with its red face to the front. It runs until Back, or until the title is left through the
 // Guide's Xbox Home.
 
@@ -13,7 +13,7 @@
 #include <stdint.h>
 #include <string.h>
 
-#include "voxel_shaders.h"
+#include "cube_shaders.h"
 #include "xsdk/gpu.h"
 #include "xsdk/kernel.h"
 #include "xsdk/log.h"
@@ -33,7 +33,7 @@ enum {
 	FACES = 6,
 	VERTICES = FACES * 4,
 	INDICES = FACES * 6,
-	// Position, colour, then texture coordinates: voxel.vert's a_position, a_color and a_uv.
+	// Position, colour, then texture coordinates: cube.vert's a_position, a_color and a_uv.
 	VERTEX_FLOATS = 8,
 	STRIDE_BYTES = VERTEX_FLOATS * 4,
 	COLOR_OFFSET_BYTES = 12,
@@ -93,7 +93,7 @@ typedef struct {
 	XsdkDepthStencilState depth;
 	volatile uint32_t *vertices;
 	volatile uint32_t *indices;
-} Voxel;
+} Cube;
 
 static void check_frame(uint32_t address, uint32_t width, uint32_t height);
 static void log_checks(void);
@@ -110,7 +110,7 @@ static void write_gpu(volatile uint32_t *memory, const void *data, uint32_t size
 }
 
 // Four corners a face, with the texture across each; two triangles a face. Indices are big-endian, as the CPU is.
-static bool make_mesh(Voxel *voxel)
+static bool make_mesh(Cube *cube)
 {
 	float vertices[VERTICES][VERTEX_FLOATS];
 	uint16_t indices[INDICES];
@@ -133,7 +133,7 @@ static bool make_mesh(Voxel *voxel)
 	cube->vertices = xsdk_gpu_alloc(VERTICES_BYTES);
 	cube->indices = xsdk_gpu_alloc(INDICES_BYTES);
 	if (!cube->vertices || !cube->indices) {
-		xsdk_log_write("voxel-probe: xsdk_gpu_alloc failed");
+		xsdk_log_write("cube: xsdk_gpu_alloc failed");
 		return false;
 	}
 	write_gpu(cube->vertices, vertices, VERTICES_BYTES);
@@ -142,12 +142,12 @@ static bool make_mesh(Voxel *voxel)
 }
 
 // White and grey checks, 0xAARRGGBB as the CPU holds them.
-static bool make_texture(Voxel *voxel)
+static bool make_texture(Cube *cube)
 {
 	const NTSTATUS status =
 		xsdk_texture_create(&cube->texture, XSDK_FORMAT_A8R8G8B8, TEXTURE_SIZE, TEXTURE_SIZE, 1, true);
 	if (!NT_SUCCESS(status)) {
-		xsdk_log_write("voxel-probe: xsdk_texture_create failed: 0x%08X", (unsigned)status);
+		xsdk_log_write("cube: xsdk_texture_create failed: 0x%08X", (unsigned)status);
 		return false;
 	}
 	static uint32_t texels[TEXTURE_SIZE][TEXTURE_SIZE];
@@ -165,16 +165,16 @@ static bool make_texture(Voxel *voxel)
 	return true;
 }
 
-static bool make_cube(Voxel *voxel)
+static bool make_cube(Cube *cube)
 {
-	NTSTATUS status = xsdk_shader_load(&cube->vertex, voxel_vert.container, voxel_vert.container_bytes);
+	NTSTATUS status = xsdk_shader_load(&cube->vertex, cube_vert.container, cube_vert.container_bytes);
 	if (NT_SUCCESS(status))
-		status = xsdk_shader_load(&cube->pixel, voxel_frag.container, voxel_frag.container_bytes);
+		status = xsdk_shader_load(&cube->pixel, cube_frag.container, cube_frag.container_bytes);
 	if (NT_SUCCESS(status))
 		status = xsdk_shader_set_vertex_layout(
 			&cube->vertex, layout, sizeof layout / sizeof layout[0], (const uint32_t[]){ STRIDE_BYTES });
 	if (!NT_SUCCESS(status)) {
-		xsdk_log_write("voxel-probe: loading the shaders failed: 0x%08X", (unsigned)status);
+		xsdk_log_write("cube: loading the shaders failed: 0x%08X", (unsigned)status);
 		return false;
 	}
 	const XsdkDepthStencil depth = {
@@ -188,7 +188,7 @@ static bool make_cube(Voxel *voxel)
 		.depth_compare = XSDK_COMPARE_LESS_EQUAL,
 	};
 	xsdk_gpu_depth_stencil_state(&cube->depth, &depth);
-	return make_mesh(voxel) && make_texture(voxel);
+	return make_mesh(cube) && make_texture(cube);
 }
 
 static Matrix multiply(const Matrix *a, const Matrix *b)
@@ -205,9 +205,9 @@ static Matrix multiply(const Matrix *a, const Matrix *b)
 	return product;
 }
 
-// The voxel turned by yaw about y and pitch about x, moved away from the eye, then in perspective: depth from 0 at NEAR
+// The cube turned by yaw about y and pitch about x, moved away from the eye, then in perspective: depth from 0 at NEAR
 // to 1 at FAR, and y up, as Xenos takes clip space.
-static Matrix voxel_matrix(float yaw, float pitch, float aspect)
+static Matrix cube_matrix(float yaw, float pitch, float aspect)
 {
 	const float f = 1.0f / tanf(FIELD_OF_VIEW / 2.0f);
 	const float fx = f / aspect;
@@ -230,14 +230,14 @@ static float stick(int16_t value)
 	return value > STICK_DEAD_ZONE || value < -STICK_DEAD_ZONE ? value / 32768.0f : 0.0f;
 }
 
-static void draw(const Voxel *voxel, const Matrix *matrix, uint32_t address, uint32_t width, uint32_t height)
+static void draw(const Cube *cube, const Matrix *matrix, uint32_t address, uint32_t width, uint32_t height)
 {
 	// A resolve leaves no target, depth test, shaders or texture slot 0 behind, so each frame sets them again.
 	xsdk_gpu_set_target(width, height);
 	xsdk_gpu_set_depth_stencil(&cube->depth);
 	xsdk_gpu_set_shaders(&cube->vertex, &cube->pixel);
-	xsdk_built_shader_set_literals(&voxel_vert);
-	xsdk_built_shader_set_literals(&voxel_frag);
+	xsdk_built_shader_set_literals(&cube_vert);
+	xsdk_built_shader_set_literals(&cube_frag);
 	xsdk_gpu_set_vertex_constants(CUBE_VERT_PUSH, matrix->m, CUBE_VERT_PUSH_REGISTERS);
 	xsdk_gpu_set_texture(CUBE_FRAG_SAMPLER_0_0, &cube->texture, &cube->sampler);
 	xsdk_gpu_set_vertices(0, xsdk_gpu_address(cube->vertices), VERTICES_BYTES);
@@ -246,7 +246,7 @@ static void draw(const Voxel *voxel, const Matrix *matrix, uint32_t address, uin
 	xsdk_gpu_resolve(address, width, height, CLEAR_ARGB);
 }
 
-static void run(const Voxel *voxel, uint32_t width, uint32_t height)
+static void run(const Cube *cube, uint32_t width, uint32_t height)
 {
 	float yaw = 0.0f;
 	float pitch = 0.0f;
@@ -259,11 +259,11 @@ static void run(const Voxel *voxel, uint32_t width, uint32_t height)
 		uint32_t address;
 		const NTSTATUS status = xsdk_present_begin(&address, BEGIN_TIMEOUT_MS);
 		if (!NT_SUCCESS(status)) {
-			xsdk_log_write("voxel-probe: xsdk_present_begin failed: 0x%08X", (unsigned)status);
+			xsdk_log_write("cube: xsdk_present_begin failed: 0x%08X", (unsigned)status);
 			return;
 		}
-		const Matrix matrix = voxel_matrix(yaw, pitch, (float)width / (float)height);
-		draw(voxel, &matrix, address, width, height);
+		const Matrix matrix = cube_matrix(yaw, pitch, (float)width / (float)height);
+		draw(cube, &matrix, address, width, height);
 		// Frame 0's colour and depth are whatever eDRAM held, so the check is at frame 1.
 		if (frame == 1)
 			check_frame(address, width, height);
@@ -273,37 +273,37 @@ static void run(const Voxel *voxel, uint32_t width, uint32_t height)
 
 int main(void)
 {
-	xsdk_log_write("voxel-probe: turn the voxel with the left stick; press Back to end");
+	xsdk_log_write("cube: turn the cube with the left stick; press Back to end");
 	const NTSTATUS splash = xsdk_splash_show(SPLASH_MS);
 	if (!NT_SUCCESS(splash))
-		xsdk_log_write("voxel-probe: xsdk_splash_show failed: 0x%08X", (unsigned)splash);
+		xsdk_log_write("cube: xsdk_splash_show failed: 0x%08X", (unsigned)splash);
 	NTSTATUS status = xsdk_gpu_open();
 	if (!NT_SUCCESS(status)) {
-		xsdk_log_write("voxel-probe: xsdk_gpu_open failed: 0x%08X", (unsigned)status);
+		xsdk_log_write("cube: xsdk_gpu_open failed: 0x%08X", (unsigned)status);
 		return 1;
 	}
 	// The title's exit frees GPU memory and gives the GPU back, should anything below fail.
-	static Voxel cube;
-	if (!make_cube(&voxel))
+	static Cube cube;
+	if (!make_cube(&cube))
 		return 1;
 	uint32_t width = 0;
 	uint32_t height = 0;
 	status = xsdk_present_open(XSDK_DISPLAY_720P, BUFFERS, SWAP_INTERVAL, &width, &height);
 	if (!NT_SUCCESS(status)) {
-		xsdk_log_write("voxel-probe: xsdk_present_open failed: 0x%08X", (unsigned)status);
+		xsdk_log_write("cube: xsdk_present_open failed: 0x%08X", (unsigned)status);
 		return 1;
 	}
-	run(&voxel, width, height);
+	run(&cube, width, height);
 	xsdk_present_close();
-	xsdk_texture_free(&voxel.texture);
-	xsdk_gpu_free(voxel.indices);
-	xsdk_gpu_free(voxel.vertices);
-	xsdk_shader_free(&voxel.pixel);
-	xsdk_shader_free(&voxel.vertex);
+	xsdk_texture_free(&cube.texture);
+	xsdk_gpu_free(cube.indices);
+	xsdk_gpu_free(cube.vertices);
+	xsdk_shader_free(&cube.pixel);
+	xsdk_shader_free(&cube.vertex);
 	status = xsdk_gpu_close();
 	if (!NT_SUCCESS(status))
-		xsdk_log_write("voxel-probe: xsdk_gpu_close failed: 0x%08X", (unsigned)status);
-	xsdk_log_write("voxel-probe: done");
+		xsdk_log_write("cube: xsdk_gpu_close failed: 0x%08X", (unsigned)status);
+	xsdk_log_write("cube: done");
 	log_checks();
 	return 0;
 }
@@ -352,14 +352,14 @@ static void check_frame(uint32_t address, uint32_t width, uint32_t height)
 {
 	const NTSTATUS status = xsdk_gpu_wait(xsdk_gpu_fence(), FENCE_TIMEOUT_MS);
 	if (!NT_SUCCESS(status))
-		xsdk_log_write("voxel-probe: xsdk_gpu_wait failed: 0x%08X", (unsigned)status);
+		xsdk_log_write("cube: xsdk_gpu_wait failed: 0x%08X", (unsigned)status);
 	const uint32_t middle = frame_pixel(address, width, height, width / 2, height / 2);
 	const uint32_t outside = frame_pixel(address, width, height, OUTSIDE_X, OUTSIDE_Y);
 	xsdk_log_write(
-		"voxel-probe: the middle of the first frame held %08X, its corner %08X", (unsigned)middle, (unsigned)outside);
+		"cube: the middle of the first frame held %08X, its corner %08X", (unsigned)middle, (unsigned)outside);
 	const bool red =
 		(middle >> 16 & 0xFF) > RED_LOW && (middle >> 8 & 0xFF) < OTHER_HIGH && (middle & 0xFF) < OTHER_HIGH;
-	check("voxel-probe: the first frame shows the red front face in the middle, in front of the blue back face",
+	check("cube: the first frame shows the red front face in the middle, in front of the blue back face",
 		NT_SUCCESS(status) && red);
-	check("voxel-probe: the first frame's corner holds the clear colour", NT_SUCCESS(status) && outside == CLEAR_ARGB);
+	check("cube: the first frame's corner holds the clear colour", NT_SUCCESS(status) && outside == CLEAR_ARGB);
 }
