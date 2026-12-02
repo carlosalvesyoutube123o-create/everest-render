@@ -1,89 +1,50 @@
-# Porting status and source-to-platform map
+# Porting status — Indie Cross Xbox 360
 
-## Source audit
+## Project truth
 
-The upstream project is a HaxeFlixel/OpenFL game. This native C port is a replacement runtime layer, not an execution environment for the original Haxe bytecode. Original assets and chart formats are being adapted incrementally.
+This is a native C/XSDK reimplementation scaffold. It does not run the original Haxe/OpenFL code. A successful XEX build is not a complete game port. No actual Xbox 360 gameplay validation has yet been recorded.
 
-## Implemented
+## Implemented in the current branch
 
-- [x] Native XSDK title entry point and 720p presentation loop.
+- [x] Native XSDK entry point and presentation loop.
 - [x] Four-lane controller input with pressed/held/released state.
-- [x] Logical asset-library path mapping and path traversal rejection.
-- [x] Host tests for input, assets, charts, rhythm, audio, atlas and session behavior.
-- [x] PNG-to-ICXR conversion, texture upload and textured-quad sprite renderer.
-- [x] Sparrow/Adobe Animate atlas parsing, trim metadata and prefix animation.
-- [x] Four-lane rhythm core with timing judgements, score, combo, misses and sustain handling.
-- [x] Six-channel 48 kHz PCM mixer and XSDK audio queue adapter.
-- [x] Incremental OGG/Vorbis decoding, bounded PCM rings and song streaming controller.
-- [x] Original FNF-style JSON chart importer.
-- [x] Session state controller for ready, playing, paused, results and restart, including audio stop at chart completion.
-- [x] Pause and results overlays with resume, retry and catalog-return prompts.
-- [x] Main-loop wiring for configured chart/audio paths, session input, audio device pumping and shutdown.
-- [x] Basic four-lane gameplay visualization: lane columns, receptors, falling notes and sustain bars using the Xenos textured-quad renderer.
-- [x] Optional character atlas loader with bounded Sparrow XML reads, ICXR texture upload, prefix animations, and four-direction sing animation hooks.
-- [x] Bitmap HUD rendering for score, combo, misses, accuracy and latest judgement using the existing textured-rectangle renderer.
-- [x] Audio producer and consumer are called serially on the main thread to respect the current non-thread-safe PCM ring contract.
-- [x] CMake cache settings to select chart, instrumental and optional vocal files without editing source.
-- [x] Validated song catalog manifest parser and D-pad song-selection screen with dynamic chart/OGG loading.
+- [x] Logical asset path mapping and path traversal rejection.
+- [x] PNG-to-ICXR conversion, texture upload and textured-quad renderer.
+- [x] Sparrow/Adobe Animate atlas parsing and basic prefix animation.
+- [x] FNF/Psych chart JSON parsing, four player lanes, sustain lengths and sorting.
+- [x] Rhythm judgement core, score, combo, misses, accuracy and pause/reset.
+- [x] Basic OGG/Vorbis decoding, PCM mixing and XSDK audio adapter.
+- [x] Song loading and explicit song catalog manifest.
+- [x] Basic four-lane gameplay visualization and HUD.
+- [x] Basic health meter, provisional health changes, Hurt Note penalty and game-over/retry state.
+- [x] Host tests for core input, assets, charts, rhythm, audio, atlas and session behavior.
 
-## Configure an optional character atlas
+## Partially implemented / not faithful yet
 
-Convert the character atlas PNG to .icxrgba with tools/png_to_icxr.py, then stage the XML and converted texture under the selected logical asset library. Example CMake settings (filenames are placeholders and must match the actual game archive):
+- [ ] Full original note-type and event behavior; only selected metadata and a basic Hurt Note penalty are represented.
+- [ ] Exact original health, scoring, judgement, miss and sustain rules across all songs.
+- [ ] Complete character definitions, offsets, animation state machines, opponent/player choreography and death/idle transitions.
+- [ ] Multiple characters on screen, stage layers, parallax, camera movement, zoom and scripted camera events.
+- [ ] Complete visual effects, shaders, note splashes, lighting, filters and transitions.
+- [ ] Full menu, story/week selection, difficulty selection, freeplay, options, credits, unlocks and save data.
+- [ ] Dialogue, intros, outros, cutscenes and video playback.
+- [ ] Song-specific boss encounters, attacks, dodges, parries, souls, hazards and other special mechanics.
+- [ ] Full original chart/event/script coverage and version-by-version content audit.
+- [ ] Memory, streaming, loading-time and frame-rate optimization for Xbox 360.
+- [ ] Controller mapping and audio timing validated on hardware.
 
-```sh
-cmake -S ports/indie-cross-xbox360 -B build \
-  -DICX360_CHARACTER_LIBRARY=preload \
-  -DICX360_CHARACTER_XML=characters/BF.xml \
-  -DICX360_CHARACTER_TEXTURE=characters/BF.icxrgba \
-  -DICX360_CHARACTER_ANIMATION=idle
-```
+## Required before calling the port complete
 
-The runtime tries singLEFT, singDOWN, singUP, and singRIGHT when a lane is pressed; if an animation prefix is absent, it falls back to the configured idle prefix. Character rendering is optional.
+- [ ] Confirm the exact original Indie Cross version/build being ported.
+- [ ] Audit all songs, charts, events, scripts and assets from that version.
+- [ ] Map every source gameplay state and mechanic to an Xbox 360 implementation.
+- [ ] Integrate authorized original assets without publishing them as a separate redistributable bundle.
+- [ ] Implement and test all songs, stages, characters, menus, cutscenes and boss mechanics.
+- [ ] Run automated regression tests and target builds after each subsystem.
+- [ ] Test the complete game on real Xbox 360 hardware.
+- [ ] Verify no missing assets, crashes, audio drift, input issues or progression blockers.
+- [ ] Produce a release artifact only after the complete acceptance checklist passes.
 
-## Configure the song-selection menu
+## Important
 
-Create `data/songs.txt` in the selected asset library. Each non-comment line has four pipe-separated fields: display name, chart JSON path, instrumental OGG path, and optional vocals OGG path. Example:
-
-```text
-Tutorial|data/tutorial/tutorial.json|songs/tutorial/Inst.ogg|songs/tutorial/Voices.ogg
-No Vocals|data/no-vocals/no-vocals.json|songs/no-vocals/Inst.ogg|
-```
-
-Configure with `-DICX360_CATALOG_LIBRARY=preload -DICX360_CATALOG_PATH=data/songs.txt`. The menu uses D-pad up/down or left/right to select, A to load and start, and Back to exit. After a song reaches results, B returns to the catalog. All paths are relative to the chosen logical asset library.
-
-## Configure a song
-
-Provide paths relative to the selected logical asset library when configuring CMake. Example:
-
-```sh
-cmake -S ports/indie-cross-xbox360 -B build \
-  -DICX360_CHART_LIBRARY=preload \
-  -DICX360_CHART_PATH=data/tutorial/tutorial.json \
-  -DICX360_AUDIO_LIBRARY=preload \
-  -DICX360_INST_PATH=songs/tutorial/Inst.ogg \
-  -DICX360_VOICES_PATH=songs/tutorial/Voices.ogg
-```
-
-The corresponding files must be staged under `game:\\assets\\` for the `preload` library. Omit `ICX360_VOICES_PATH` if the song has no vocal track. The example paths are a configuration example, not confirmation that those files exist in a particular build.
-
-## Still missing / not verified
-
-- [ ] Automatic discovery of song/chart/audio naming conventions across Indie Cross versions; the current selector uses an explicit manifest.
-- [ ] Multiple character definitions/positions, character-specific offsets and full original character state logic; rendered menus and full original gameplay HUD behavior.
-- [ ] Sprite batching, camera and clipping.
-- [ ] Special Indie Cross mechanics, note types and boss-specific gameplay.
-- [ ] Video/cutscene compatibility.
-- [ ] Full visual/gameplay integration with original game states.
-- [ ] Target compilation against the selected XSDK toolchain and verification of all Xenos shader/API calls.
-- [ ] Build and launch a .xex on an actual Xbox 360; no hardware test has been performed.
-
-## Critical technical constraint
-
-A native C XEX does not run the upstream Haxe code by itself. OpenFL/Lime do not provide an official Xbox 360 target. The port still needs substantial reimplementation of the game-facing Flixel systems. The current executable remains a runtime scaffold, not a complete playable Indie Cross port.
-
-
-## Chart note-type support (incremental)
-- The JSON importer now preserves three common Psych/FNF note-type tags: `Hurt Note`, `Alt Animation`, and `No Animation`.
-- `Hurt Note` is handled as a penalty when hit: it registers a miss, breaks combo, and does not award hit score.
-- Alt Animation and No Animation metadata are preserved for future character-animation routing; visual behavior is not wired yet.
-- This is not a complete implementation of Indie Cross-specific hazards or boss mechanics. Those require the original chart/event data and per-song scripting.
+The original project is Haxe/OpenFL/Flixel-based; this port is a native replacement runtime. Porting means reimplementing behavior, not simply compiling the original project as an XEX. The current branch is a foundation and must not be described as a finished or fully playable port.
