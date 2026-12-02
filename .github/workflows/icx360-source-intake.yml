@@ -235,12 +235,11 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      - name: Upload validated staged asset pack and report
+      - name: Upload source report and inventory
         uses: actions/upload-artifact@v4
         with:
-          name: indie-cross-xbox360-source-assets
+          name: indie-cross-xbox360-source-report
           path: |
-            ${{ runner.temp }}/indie-cross-xbox360-assets.zip
             ${{ runner.temp }}/icx360-source-report.md
             ${{ runner.temp }}/icx360-complete-source-inventory.json
           if-no-files-found: error
