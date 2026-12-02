@@ -42,7 +42,7 @@ jobs:
       - name: Build xsdk libraries and tools
         run: |
           cd "$HOME/xsdk"
-          make -j2
+          make -j2 TOOLCHAIN="$HOME/xsdk-gcc/bin/powerpc-xsdk-elf-"
 
       - name: Configure and build diagnostic XEX
         run: |
