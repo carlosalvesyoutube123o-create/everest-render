@@ -16,10 +16,10 @@ import shutil
 import struct
 from pathlib import Path
 
-IMAGE_PATH = re.compile(r'(\bimagePath\s*=\s*)(["\\'])(.*?)(\\2)', re.IGNORECASE)
+IMAGE_PATH = re.compile(r"(\bimagePath\s*=\s*)(['\"])(.*?)(\2)", re.IGNORECASE)
 SUBTEXTURE_TAG = re.compile(r'<SubTexture\b[^>]*>', re.IGNORECASE)
 GEOMETRY_ATTRIBUTE = re.compile(
-    r'(\b(x|y|width|height|frameX|frameY|frameWidth|frameHeight)\s*=\s*)(["\\'])(-?\\d+)(\\3)'
+    r"(\b(x|y|width|height|frameX|frameY|frameWidth|frameHeight)\s*=\s*)(['\"])(-?\d+)(\3)"
 )
 LIBRARIES = {
     "songs", "shared", "bendy", "sans", "cup",
@@ -144,7 +144,7 @@ def _atlas_image_scale(xml_path: Path, data: bytes, source: Path,
     match = IMAGE_PATH.search(text)
     if match is None:
         return 1.0, 1.0
-    image_path = Path(match.group(3).replace("\\\\", "/"))
+    image_path = Path(match.group(3).replace("\\", "/"))
     candidate = (xml_path.parent / image_path).resolve()
     try:
         relative = candidate.relative_to(source).as_posix()
