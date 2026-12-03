@@ -46,19 +46,35 @@ jobs:
       - name: Checkout XSDK
         run: git clone --depth 1 https://github.com/xenosworks/xsdk.git "$HOME/xsdk"
 
+      - name: Restore compiled XSDK toolchain cache
+        id: xsdk-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/xsdk-gcc
+          key: ${{ runner.os }}-xsdk-ppc-${{ hashFiles('.github/workflows/icx360-xbox360-build.yml') }}
+
       - name: Use GNU mirror for toolchain sources
+        if: steps.xsdk-cache.outputs.cache-hit != 'true'
         run: |
           cd "$HOME/xsdk"
           sed -i 's#https://ftp.gnu.org/gnu/#https://ftpmirror.gnu.org/#g' tools/toolchain/build.sh
 
       - name: Build PowerPC XSDK toolchain
+        if: steps.xsdk-cache.outputs.cache-hit != 'true'
         run: |
           cd "$HOME/xsdk"
           PREFIX="$HOME/xsdk-gcc" WORK="$HOME/xsdk-gcc-work" \
             JOBS="$(nproc)" bash tools/toolchain/build.sh
 
-      - name: Build Xenos shader compiler
+      - name: Build Xenos shader compiler when absent from cache
+        shell: bash
         run: |
+          set -euo pipefail
+          if [ -x "$HOME/xsdk-gcc/bin/glslang" ]; then
+            echo "Using cached Xenos shader compiler."
+            exit 0
+          fi
           git clone --depth 1 --branch xenon https://github.com/xenosworks/glslang-xenon.git "$HOME/glslang-xenon"
           cd "$HOME/glslang-xenon"
           python3 update_glslang_sources.py
