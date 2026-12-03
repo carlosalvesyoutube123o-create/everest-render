@@ -47,7 +47,7 @@ jobs:
         with:
           path: |
             ~/xsdk-gcc
-          key: ${{ runner.os }}-xsdk-ppc-${{ hashFiles('.github/workflows/icx360-xbox360-build.yml') }}
+          key: ${{ runner.os }}-xsdk-ppc-v1
 
       - name: Use GNU mirror for toolchain sources
         if: steps.xsdk-cache.outputs.cache-hit != 'true'
@@ -77,6 +77,14 @@ jobs:
             -DENABLE_OPT=ON -DSPIRV_SKIP_EXECUTABLES=ON -DGLSLANG_TESTS=OFF
           cmake --build build --parallel
           cp build/StandAlone/glslang "$HOME/xsdk-gcc/bin/glslang"
+
+      - name: Save compiled XSDK toolchain cache immediately
+        if: steps.xsdk-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/xsdk-gcc
+          key: ${{ runner.os }}-xsdk-ppc-v1
 
       - name: Build XSDK runtime
         run: |
