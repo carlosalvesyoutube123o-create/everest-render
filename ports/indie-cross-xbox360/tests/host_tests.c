@@ -3,6 +3,7 @@
 #include "icx360_audio.h"
 #include "icx360_chart.h"
 #include "icx360_atlas.h"
+#include "icx360_camera.h"
 #include "icx360_input.h"
 #include "icx360_hud.h"
 #include "icx360_ogg.h"
@@ -772,6 +773,38 @@ static void test_timeline_bpm_events_and_speed(void)
     assert(!icx360_chart_parse_timeline("{\"song\":{}}", 12, &tl));
 }
 
+static void test_camera_beats_and_events(void)
+{
+    ICX360_Timeline tl;
+    ICX360_Camera cam;
+    memset(&tl, 0, sizeof(tl));
+    tl.initial_bpm = 120.0f; /* one beat every 500 ms */
+    tl.event_count = 2;
+    tl.events[0].time_ms = 3000;
+    strcpy(tl.events[0].name, "Add Camera Zoom");
+    strcpy(tl.events[0].value1, "0.1");
+    tl.events[1].time_ms = 5000;
+    strcpy(tl.events[1].name, "Set Camera Zoom");
+    strcpy(tl.events[1].value1, "0.8");
+
+    icx360_camera_init(&cam, 1.0f);
+    icx360_camera_update(&cam, &tl, 1);
+    icx360_camera_update(&cam, &tl, 1900);
+    assert(cam.zoom < 1.001f);                 /* no bump before beat 4 */
+    icx360_camera_update(&cam, &tl, 2000);     /* beat 4 -> bump */
+    assert(cam.zoom > 1.01f && cam.hud_zoom > 1.02f);
+    icx360_camera_update(&cam, &tl, 2900);     /* decayed back toward base */
+    assert(cam.zoom < 1.002f);
+    icx360_camera_update(&cam, &tl, 3001);     /* chart event fires once */
+    assert(cam.zoom > 1.09f && cam.next_event == 1);
+    icx360_camera_update(&cam, &tl, 5000);
+    assert(cam.base_zoom == 0.8f && cam.next_event == 2);
+
+    /* Restart rewinds event dispatch. */
+    icx360_camera_update(&cam, &tl, 10);
+    assert(cam.next_event == 0);
+}
+
 int main(void)
 {
     test_hud();
@@ -784,6 +817,7 @@ int main(void)
     test_sustain_notes();
     test_original_chart_import();
     test_timeline_bpm_events_and_speed();
+    test_camera_beats_and_events();
     test_bonedoggle_chart_encoding();
     test_all_indie_cross_source_note_ids();
     test_nonplayer_notes_do_not_score();

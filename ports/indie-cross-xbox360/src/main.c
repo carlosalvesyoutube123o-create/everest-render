@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "icx360_camera.h"
 #include "icx360_audio.h"
 #include "icx360_character.h"
 #include "icx360_catalog.h"
@@ -208,6 +209,7 @@ enum {
 
 static ICX360_AudioMixer audio_mixer;
 static ICX360_Song song;
+static ICX360_Camera camera;
 static ICX360_Session session;
 static ICX360_Input input;
 static ICX360_SpriteRenderer sprite_renderer;
@@ -421,8 +423,10 @@ static void play_chart_lane_animation(
 
 static void draw_gameplay(uint32_t width, uint32_t height)
 {
-    const float lane_width = (float)LANE_WIDTH;
-    const float gap = (float)LANE_GAP;
+    /* HUD zoom from beat bumps / "Add Camera Zoom" events scales the note field. */
+    const float hud_zoom = camera.hud_zoom > 0.5f ? camera.hud_zoom : 1.0f;
+    const float lane_width = (float)LANE_WIDTH * hud_zoom;
+    const float gap = (float)LANE_GAP * hud_zoom;
     const float total = lane_width * 4.0f + gap * 3.0f;
     const float start_x = ((float)width - total) * 0.5f;
     const float receptor_y = (float)height * 0.78f;
@@ -660,6 +664,15 @@ int main(void)
                     icx360_session_update(&session, &input);
                 }
             }
+        }
+
+        if (song_ready && song.loaded) {
+            if (camera.base_zoom <= 0.0f) icx360_camera_init(&camera, 1.0f);
+            if (session.state == ICX360_SESSION_PLAYING)
+                icx360_camera_update(&camera, &song.timeline,
+                                     song.rhythm.song_time_ms);
+        } else {
+            camera.base_zoom = 0.0f; camera.hud_zoom = 1.0f;
         }
 
         if ((character_ready || opponent_ready || player3_ready) &&
