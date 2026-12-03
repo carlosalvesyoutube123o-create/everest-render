@@ -472,6 +472,52 @@ static void test_special_note_animation_events(void)
     assert(game.last_hit_kind == ICX360_NOTE_NO_ANIMATION);
 }
 
+static void test_indie_cross_mechanic_events(void)
+{
+    ICX360_Note notes[] = {
+        { .time_ms = 100, .lane = 0, .source_note_type = ICX360_SOURCE_NOTE_PARRY },
+        { .time_ms = 200, .lane = 1, .source_note_type = ICX360_SOURCE_NOTE_INK },
+        { .time_ms = 300, .lane = 2, .source_note_type = ICX360_SOURCE_NOTE_BLUE_BONES },
+        { .time_ms = 400, .lane = 3, .source_note_type = ICX360_SOURCE_NOTE_ORANGE_BONES }
+    };
+    ICX360_Rhythm game;
+    uint8_t pressed[4] = {0,0,0,0};
+    assert(icx360_rhythm_init(&game, notes, 4));
+
+    icx360_rhythm_update(&game, 100, pressed);
+    pressed[0] = 1;
+    icx360_rhythm_update(&game, 0, pressed);
+    assert(game.last_mechanic_event == ICX360_MECHANIC_PARRY);
+    assert(game.last_mechanic_source_type == ICX360_SOURCE_NOTE_PARRY);
+    assert(game.last_mechanic_was_hit && game.parry_count == 1);
+    assert(game.mechanic_event_serial == 1);
+
+    pressed[0] = 0; pressed[1] = 1;
+    icx360_rhythm_update(&game, 100, pressed);
+    assert(game.last_mechanic_event == ICX360_MECHANIC_INK);
+    assert(game.ink_progress == 1 && game.mechanic_event_serial == 2);
+
+    /* Blue bones are hazardous on contact; the engine emits an event rather
+       than guessing a difficulty-specific health penalty here. */
+    pressed[1] = 0; pressed[2] = 1;
+    icx360_rhythm_update(&game, 100, pressed);
+    assert(game.last_mechanic_event == ICX360_MECHANIC_HAZARD);
+    assert(game.last_mechanic_was_hit && game.mechanic_event_serial == 3);
+
+    /* Orange bones punish a miss, not a successful dodge. */
+    pressed[2] = 0;
+    icx360_rhythm_update(&game, 235, pressed);
+    assert(game.last_mechanic_event == ICX360_MECHANIC_HAZARD);
+    assert(!game.last_mechanic_was_hit);
+    assert(game.last_mechanic_source_type == ICX360_SOURCE_NOTE_ORANGE_BONES);
+    assert(game.mechanic_event_serial == 4);
+
+    icx360_rhythm_reset(&game);
+    assert(game.mechanic_event_serial == 0);
+    assert(game.last_mechanic_event == ICX360_MECHANIC_NONE);
+    assert(game.parry_count == 0 && game.ink_progress == 0);
+}
+
 static void test_health_game_over(void)
 {
     ICX360_Note notes[] = {
@@ -662,6 +708,7 @@ int main(void)
     test_nonplayer_notes_do_not_score();
     test_hurt_note_penalty();
     test_special_note_animation_events();
+    test_indie_cross_mechanic_events();
     test_health_game_over();
     test_audio_mixer();
     test_pcm_ring_buffer();
