@@ -57,6 +57,16 @@ typedef struct {
 } ICX360_Note;
 
 typedef enum {
+    ICX360_MECHANIC_NONE = 0,
+    ICX360_MECHANIC_HAZARD,
+    ICX360_MECHANIC_INK,
+    ICX360_MECHANIC_PARRY,
+    ICX360_MECHANIC_TRICKY,
+    ICX360_MECHANIC_FLASH,
+    ICX360_MECHANIC_DEVIL_FIRE
+} ICX360_MechanicEvent;
+
+typedef enum {
     ICX360_JUDGE_NONE = 0,
     ICX360_JUDGE_SICK,
     ICX360_JUDGE_GOOD,
@@ -89,6 +99,13 @@ typedef struct {
     uint8_t last_miss_lane;
     uint8_t last_miss_kind;
     uint8_t last_miss_source_type;
+    /* Source-specific event consumed by character, HUD, audio and stage code. */
+    ICX360_MechanicEvent last_mechanic_event;
+    uint8_t last_mechanic_source_type;
+    uint8_t last_mechanic_was_hit;
+    uint32_t mechanic_event_serial;
+    uint16_t parry_count;
+    uint8_t ink_progress;
 } ICX360_Rhythm;
 
 int icx360_rhythm_init(
