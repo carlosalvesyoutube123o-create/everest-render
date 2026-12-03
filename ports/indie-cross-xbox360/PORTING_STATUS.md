@@ -53,6 +53,8 @@ The artifacts are temporary GitHub Actions artifacts and expire on 2026-12-16. T
 
 - [x] Gameplay camera: song-clock beat bumps (every 4 beats across tempo changes) and "Add Camera Zoom"/"Set Camera Zoom" events drive a decaying zoom; the HUD zoom currently scales the note field. Character/stage layer zoom is still pending (no stage layers exist yet).
 
+- [x] Battle state (`icx360_battle`): Bendy ink level/overlay with temporary vocals muting (wired to the vocals voice volume), Cuphead card meter and parry flash, flash-note sequence on miss, Devil-fire burn and hazard feedback; all driven by rhythm mechanic events and rendered as HUD overlays. Durations are provisional. Sans attack/dodge prompts, Cuphead bullets/dodge, Bendy actors and Devil attack patterns remain unimplemented and need the target archive's per-song scripts.
+
 ## Partially implemented / not faithful yet
 
 - [ ] Full original note-type and event behavior; source note IDs 0–13 are explicitly named and preserved, but their original gameplay effects are not yet implemented.

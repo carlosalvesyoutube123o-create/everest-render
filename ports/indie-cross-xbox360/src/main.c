@@ -819,6 +819,31 @@ int main(void)
                 draw_gameplay(width, height);
             }
             if (song_ready && song.loaded) {
+                const ICX360_Battle *bt = &session.battle;
+                /* Bendy ink screen, flash sequence, Devil-fire burn and hazard
+                   hit feedback, all driven by the song-clock battle state. */
+                if (bt->ink_overlay > 0.0f)
+                    draw_rect(0, 0, (float)width, (float)height,
+                        0.02f, 0.01f, 0.0f, 0.55f * bt->ink_overlay);
+                if (bt->flash_ms > 0)
+                    draw_rect(0, 0, (float)width, (float)height, 1.0f, 1.0f, 1.0f,
+                        (float)bt->flash_ms / (float)ICX360_FLASH_MS);
+                if (bt->burn_ms > 0)
+                    draw_rect(0, 0, (float)width, (float)height, 1.0f, 0.35f, 0.05f,
+                        0.35f * (float)bt->burn_ms / (float)ICX360_BURN_MS);
+                if (bt->hazard_flash_ms > 0)
+                    draw_rect(0, 0, (float)width, (float)height, 0.9f, 0.05f, 0.1f,
+                        0.4f * (float)bt->hazard_flash_ms / (float)ICX360_HAZARD_FLASH_MS);
+                if (bt->parry_flash_ms > 0)
+                    draw_rect(0, 0, (float)width, (float)height, 1.0f, 0.4f, 0.7f,
+                        0.3f * (float)bt->parry_flash_ms / (float)ICX360_PARRY_FLASH_MS);
+                for (unsigned card = 0; card < ICX360_CARD_MAX; ++card)
+                    draw_rect(60.0f + (float)card * 34.0f, 110.0f, 26.0f, 38.0f,
+                        card < bt->cards ? 1.0f : 0.18f,
+                        card < bt->cards ? 0.95f : 0.20f,
+                        card < bt->cards ? 0.80f : 0.26f, 0.95f);
+            }
+            if (song_ready && song.loaded) {
                 float health_width = 360.0f * (float)song.rhythm.health_milli / 1000.0f;
                 icx360_hud_draw(&song.rhythm, width, draw_hud_pixel, NULL);
                 draw_rect(((float)width-360.0f)*0.5f, 82.0f, 360.0f, 12.0f, 0.12f,0.14f,0.19f,0.95f);

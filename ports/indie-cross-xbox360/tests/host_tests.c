@@ -3,6 +3,7 @@
 #include "icx360_audio.h"
 #include "icx360_chart.h"
 #include "icx360_atlas.h"
+#include "icx360_battle.h"
 #include "icx360_camera.h"
 #include "icx360_input.h"
 #include "icx360_hud.h"
@@ -805,6 +806,59 @@ static void test_camera_beats_and_events(void)
     assert(cam.next_event == 0);
 }
 
+static void test_battle_state(void)
+{
+    ICX360_Rhythm rhythm;
+    ICX360_Battle b;
+    memset(&rhythm, 0, sizeof(rhythm));
+    icx360_battle_reset(&b);
+
+    /* Ink hit: level + overlay up, vocals muted, then recovers. */
+    rhythm.mechanic_event_serial = 1;
+    rhythm.last_mechanic_event = ICX360_MECHANIC_INK;
+    rhythm.last_mechanic_was_hit = 1;
+    icx360_battle_update(&b, &rhythm, 0);
+    assert(b.ink_level == 1 && b.ink_overlay > 0.19f && b.ink_overlay < 0.21f);
+    assert(icx360_battle_vocals_gain(&b) == 0.0f);
+    icx360_battle_update(&b, &rhythm, ICX360_INK_VOCALS_MUTE_MS);
+    assert(icx360_battle_vocals_gain(&b) == 1.0f && b.ink_level == 1);
+
+    /* The same serial is never consumed twice. */
+    icx360_battle_update(&b, &rhythm, 10);
+    assert(b.ink_level == 1);
+
+    /* Parry hits fill cards up to the cap and cards can be spent. */
+    for (unsigned i = 0; i < 7; ++i) {
+        rhythm.mechanic_event_serial = 2 + i;
+        rhythm.last_mechanic_event = ICX360_MECHANIC_PARRY;
+        icx360_battle_update(&b, &rhythm, 0);
+    }
+    assert(b.cards == ICX360_CARD_MAX && b.parry_total == 7);
+    assert(icx360_battle_spend_card(&b) && b.cards == ICX360_CARD_MAX - 1);
+
+    /* Missing a flash note starts the flash; hitting one does not. */
+    rhythm.mechanic_event_serial = 20;
+    rhythm.last_mechanic_event = ICX360_MECHANIC_FLASH;
+    rhythm.last_mechanic_was_hit = 1;
+    icx360_battle_update(&b, &rhythm, 0);
+    assert(b.flash_ms == 0);
+    rhythm.mechanic_event_serial = 21;
+    rhythm.last_mechanic_was_hit = 0;
+    icx360_battle_update(&b, &rhythm, 0);
+    assert(b.flash_ms == ICX360_FLASH_MS);
+
+    /* Devil fire contact burns; hazards flash; a rhythm reset resyncs. */
+    rhythm.mechanic_event_serial = 22;
+    rhythm.last_mechanic_event = ICX360_MECHANIC_DEVIL_FIRE;
+    rhythm.last_mechanic_was_hit = 1;
+    icx360_battle_update(&b, &rhythm, 0);
+    assert(b.burn_ms == ICX360_BURN_MS);
+    rhythm.mechanic_event_serial = 1;
+    rhythm.last_mechanic_event = ICX360_MECHANIC_HAZARD;
+    icx360_battle_update(&b, &rhythm, 0);
+    assert(b.hazard_flash_ms == ICX360_HAZARD_FLASH_MS);
+}
+
 int main(void)
 {
     test_hud();
@@ -825,6 +879,7 @@ int main(void)
     test_special_note_animation_events();
     test_indie_cross_mechanic_events();
     test_hazard_rules();
+    test_battle_state();
     test_health_game_over();
     test_audio_mixer();
     test_pcm_ring_buffer();

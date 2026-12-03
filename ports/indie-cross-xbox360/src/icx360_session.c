@@ -24,6 +24,8 @@ int icx360_session_start(ICX360_Session *session)
         session->state = ICX360_SESSION_ERROR;
         return 0;
     }
+    icx360_battle_reset(&session->battle);
+    session->last_battle_time_ms = 0;
     session->state = ICX360_SESSION_PLAYING;
     return 1;
 }
@@ -63,6 +65,15 @@ void icx360_session_update(ICX360_Session *session, const ICX360_Input *input)
             (const uint8_t *)input->lane_pressed,
             (const uint8_t *)input->lane_held
         );
+        {
+            const int64_t now = session->song->rhythm.song_time_ms;
+            const int64_t step = now - session->last_battle_time_ms;
+            icx360_battle_update(&session->battle, &session->song->rhythm,
+                step > 0 && step < 1000000 ? (uint32_t)step : 0u);
+            session->last_battle_time_ms = now;
+        }
+        session->mixer->voices[1].volume =
+            icx360_battle_vocals_gain(&session->battle);
         if (session->song->rhythm.game_over) {
             icx360_audio_voice_stop(session->mixer, 0);
             icx360_audio_voice_stop(session->mixer, 1);
