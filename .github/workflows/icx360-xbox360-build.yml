@@ -1,6 +1,11 @@
 name: Indie Cross Xbox 360 XEX build and package
 
 on:
+  push:
+    branches:
+      - indie-cross-prep
+    paths:
+      - '.github/workflows/icx360-xbox360-build.yml'
   workflow_dispatch:
     inputs:
       confirm_final_release:
@@ -25,7 +30,7 @@ permissions:
 
 jobs:
   xbox360-xex:
-    if: ${{ inputs.confirm_final_release == true || inputs.build_candidate == true }}
+    if: ${{ github.event_name == 'push' || inputs.confirm_final_release == true || inputs.build_candidate == true }}
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     steps:
