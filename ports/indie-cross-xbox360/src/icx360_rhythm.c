@@ -57,6 +57,64 @@ int icx360_rhythm_init(
     return 1;
 }
 
+static void publish_mechanic_event(
+    ICX360_Rhythm *game,
+    ICX360_Note *note,
+    ICX360_MechanicEvent event,
+    int was_hit
+)
+{
+    if (event == ICX360_MECHANIC_NONE)
+        return;
+    game->last_mechanic_event = event;
+    game->last_mechanic_source_type = note->source_note_type;
+    game->last_mechanic_was_hit = was_hit != 0;
+    ++game->mechanic_event_serial;
+    if (event == ICX360_MECHANIC_PARRY && was_hit &&
+        game->parry_count < UINT16_MAX)
+        ++game->parry_count;
+    if (event == ICX360_MECHANIC_INK && was_hit &&
+        game->ink_progress < 5)
+        ++game->ink_progress;
+}
+
+static ICX360_MechanicEvent mechanic_on_hit(uint8_t type)
+{
+    switch (type) {
+    case ICX360_SOURCE_NOTE_BLUE_BONES:
+    case ICX360_SOURCE_NOTE_DEATH_INK:
+    case ICX360_SOURCE_NOTE_TUNNEL_DEATH:
+    case ICX360_SOURCE_NOTE_BLUE_BOUNCE:
+        return ICX360_MECHANIC_HAZARD;
+    case ICX360_SOURCE_NOTE_INK:
+    case ICX360_SOURCE_NOTE_TUNNEL_INK:
+        return ICX360_MECHANIC_INK;
+    case ICX360_SOURCE_NOTE_PARRY:
+        return ICX360_MECHANIC_PARRY;
+    case ICX360_SOURCE_NOTE_TRICKY:
+        return ICX360_MECHANIC_TRICKY;
+    case ICX360_SOURCE_NOTE_FLASH:
+        return ICX360_MECHANIC_FLASH;
+    case ICX360_SOURCE_NOTE_DEVIL_FIRE:
+        return ICX360_MECHANIC_DEVIL_FIRE;
+    default:
+        return ICX360_MECHANIC_NONE;
+    }
+}
+
+static ICX360_MechanicEvent mechanic_on_miss(uint8_t type)
+{
+    switch (type) {
+    case ICX360_SOURCE_NOTE_ORANGE_BONES:
+    case ICX360_SOURCE_NOTE_ORANGE_BOUNCE:
+        return ICX360_MECHANIC_HAZARD;
+    case ICX360_SOURCE_NOTE_FLASH:
+        return ICX360_MECHANIC_FLASH;
+    default:
+        return ICX360_MECHANIC_NONE;
+    }
+}
+
 static void register_miss(ICX360_Rhythm *game, ICX360_Note *note)
 {
     note->state = ICX360_NOTE_MISSED;
@@ -71,6 +129,8 @@ static void register_miss(ICX360_Rhythm *game, ICX360_Note *note)
     game->last_miss_kind = note->kind;
     game->last_miss_source_type = note->source_note_type;
     ++game->miss_serial;
+    publish_mechanic_event(game, note,
+        mechanic_on_miss(note->source_note_type), 0);
 }
 
 static void register_hit(ICX360_Rhythm *game, ICX360_Note *note, uint32_t delta)
@@ -89,6 +149,8 @@ static void register_hit(ICX360_Rhythm *game, ICX360_Note *note, uint32_t delta)
         game->last_miss_kind = note->kind;
         game->last_miss_source_type = note->source_note_type;
         ++game->miss_serial;
+        publish_mechanic_event(game, note,
+            mechanic_on_hit(note->source_note_type), 0);
         return;
     }
     game->health_milli += 20;
@@ -111,6 +173,8 @@ static void register_hit(ICX360_Rhythm *game, ICX360_Note *note, uint32_t delta)
     game->last_hit_kind = note->kind;
     game->last_hit_source_type = note->source_note_type;
     ++game->hit_serial;
+    publish_mechanic_event(game, note,
+        mechanic_on_hit(note->source_note_type), 1);
 }
 
 static void update_holds(
@@ -247,6 +311,12 @@ void icx360_rhythm_reset(ICX360_Rhythm *game)
     game->last_miss_lane = 0;
     game->last_miss_kind = ICX360_NOTE_NORMAL;
     game->last_miss_source_type = ICX360_SOURCE_NOTE_STANDARD;
+    game->last_mechanic_event = ICX360_MECHANIC_NONE;
+    game->last_mechanic_source_type = ICX360_SOURCE_NOTE_STANDARD;
+    game->last_mechanic_was_hit = 0;
+    game->mechanic_event_serial = 0;
+    game->parry_count = 0;
+    game->ink_progress = 0;
 }
 
 uint32_t icx360_rhythm_remaining(const ICX360_Rhythm *game)
