@@ -10,6 +10,7 @@ int main(int argc, char **argv)
     char *json;
     ICX360_Note *notes;
     ICX360_ChartInfo info;
+    ICX360_Timeline *timeline;
     size_t note_count = 0;
     unsigned long data_jump;
 
@@ -64,9 +65,22 @@ int main(int argc, char **argv)
         return 1;
     }
 
-    printf("PASS %s | BPM %.2f | sections %u | player notes %zu | data_jump %u\n",
+    timeline = calloc(1, sizeof(*timeline));
+    if (timeline == NULL ||
+        !icx360_chart_parse_timeline(json, (size_t)file_size, timeline)) {
+        fprintf(stderr, "timeline parser rejected: %s\n", argv[1]);
+        free(timeline);
+        free(json);
+        free(notes);
+        return 1;
+    }
+
+    printf("PASS %s | BPM %.2f | sections %u | player notes %zu | data_jump %u"
+        " | bpm changes %zu | events %zu\n",
         argv[1], info.initial_bpm, (unsigned)info.section_count,
-        note_count, (unsigned)info.data_jump);
+        note_count, (unsigned)info.data_jump,
+        timeline->bpm_count, timeline->event_count);
+    free(timeline);
 
     free(json);
     free(notes);

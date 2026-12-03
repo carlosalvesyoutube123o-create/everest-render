@@ -69,6 +69,8 @@ int icx360_song_load(
     if (!icx360_chart_parse(json, json_size, data_jump, song->notes,
         ICX360_RHYTHM_MAX_NOTES, &song->note_count, &song->chart_info))
         goto cleanup;
+    if (!icx360_chart_parse_timeline(json, json_size, &song->timeline))
+        goto cleanup;
     free(json);
     json = NULL;
 

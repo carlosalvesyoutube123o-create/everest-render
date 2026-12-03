@@ -334,3 +334,133 @@ int icx360_chart_parse(
     free(tokens);
     return 1;
 }
+
+static void copy_token_text(
+    const char *src, const JsonToken *t, char *out, size_t capacity)
+{
+    size_t n;
+    out[0] = '\0';
+    if (t->type != JT_STRING && t->type != JT_PRIMITIVE) return;
+    n = t->end - t->start;
+    if (t->type == JT_PRIMITIVE && n == 4 && memcmp(src + t->start, "null", 4) == 0)
+        return;
+    if (n >= capacity) n = capacity - 1;
+    memcpy(out, src + t->start, n);
+    out[n] = '\0';
+}
+
+static int compare_events(const void *a, const void *b)
+{
+    const ICX360_ChartEvent *ea = a, *eb = b;
+    return ea->time_ms < eb->time_ms ? -1 : ea->time_ms > eb->time_ms;
+}
+
+int icx360_chart_parse_timeline(
+    const char *json, size_t json_size, ICX360_Timeline *timeline)
+{
+    JsonToken *tokens;
+    JsonParser parser;
+    size_t song, sections, events, i, bpm_token;
+    double bpm = 100.0, section_start_ms = 0.0;
+    int ok = 1;
+
+    if (json == NULL || json_size == 0 || timeline == NULL) return 0;
+    memset(timeline, 0, sizeof(*timeline));
+    tokens = calloc(JSON_MAX_TOKENS, sizeof(*tokens));
+    if (tokens == NULL) return 0;
+    parser = (JsonParser){ json, json_size, 0, 0, tokens, SIZE_MAX };
+    if (!parse_value(&parser, SIZE_MAX)) { free(tokens); return 0; }
+    skip_space(&parser);
+    if (parser.pos != parser.length || tokens[0].type != JT_OBJECT) {
+        free(tokens); return 0;
+    }
+    song = object_get(json, tokens, parser.count, 0, "song");
+    if (song == SIZE_MAX || tokens[song].type != JT_OBJECT) { free(tokens); return 0; }
+    sections = object_get(json, tokens, parser.count, song, "notes");
+    if (sections == SIZE_MAX || tokens[sections].type != JT_ARRAY) { free(tokens); return 0; }
+    bpm_token = object_get(json, tokens, parser.count, song, "bpm");
+    if (bpm_token != SIZE_MAX) {
+        double n = token_number(json, &tokens[bpm_token], &ok);
+        if (!ok || n <= 0 || n > 1000) { free(tokens); return 0; }
+        bpm = n;
+    }
+    timeline->initial_bpm = (float)bpm;
+
+    /* Tempo map: FNF sections are lengthInSteps (default 16) quarter-beat
+       steps long at the tempo in force; changeBPM sections switch tempo at
+       their start. */
+    i = sections + 1;
+    while (i < parser.count && tokens[i].start < tokens[sections].end) {
+        size_t change_t, bpm_t, length_t;
+        double steps = 16.0;
+        if (tokens[i].type != JT_OBJECT) { free(tokens); return 0; }
+        change_t = object_get(json, tokens, parser.count, i, "changeBPM");
+        bpm_t = object_get(json, tokens, parser.count, i, "bpm");
+        length_t = object_get(json, tokens, parser.count, i, "lengthInSteps");
+        if (change_t != SIZE_MAX && token_true(json, &tokens[change_t]) &&
+            bpm_t != SIZE_MAX) {
+            int local_ok = 1;
+            double n = token_number(json, &tokens[bpm_t], &local_ok);
+            if (local_ok && n > 0 && n <= 1000 && n != bpm &&
+                timeline->bpm_count < ICX360_TIMELINE_MAX_BPM_POINTS) {
+                bpm = n;
+                timeline->bpm[timeline->bpm_count++] = (ICX360_BpmPoint){
+                    (uint32_t)(section_start_ms + 0.5), (float)n };
+            }
+        }
+        if (length_t != SIZE_MAX) {
+            int local_ok = 1;
+            double n = token_number(json, &tokens[length_t], &local_ok);
+            if (local_ok && n > 0 && n <= 256) steps = n;
+        }
+        section_start_ms += steps * (15000.0 / bpm);
+        i = subtree_end(tokens, parser.count, i);
+    }
+
+    events = object_get(json, tokens, parser.count, song, "events");
+    if (events != SIZE_MAX && tokens[events].type == JT_ARRAY) {
+        i = events + 1;
+        while (i < parser.count && tokens[i].start < tokens[events].end) {
+            size_t group_end = subtree_end(tokens, parser.count, i);
+            size_t time_t = i + 1, list_t, item;
+            int local_ok = 1;
+            double time;
+            if (tokens[i].type != JT_ARRAY || time_t >= group_end) {
+                i = group_end; continue;
+            }
+            time = token_number(json, &tokens[time_t], &local_ok);
+            list_t = subtree_end(tokens, parser.count, time_t);
+            if (local_ok && time >= 0 && time <= 4294967295.0 &&
+                list_t < group_end && tokens[list_t].type == JT_ARRAY) {
+                item = list_t + 1;
+                while (item < group_end && tokens[item].start < tokens[list_t].end) {
+                    size_t item_end = subtree_end(tokens, parser.count, item);
+                    size_t name_t = item + 1, v1_t, v2_t;
+                    if (tokens[item].type == JT_ARRAY && name_t < item_end &&
+                        timeline->event_count < ICX360_TIMELINE_MAX_EVENTS) {
+                        ICX360_ChartEvent *e =
+                            &timeline->events[timeline->event_count++];
+                        e->time_ms = (uint32_t)(time + 0.5);
+                        copy_token_text(json, &tokens[name_t],
+                            e->name, sizeof(e->name));
+                        v1_t = subtree_end(tokens, parser.count, name_t);
+                        if (v1_t < item_end) {
+                            copy_token_text(json, &tokens[v1_t],
+                                e->value1, sizeof(e->value1));
+                            v2_t = subtree_end(tokens, parser.count, v1_t);
+                            if (v2_t < item_end)
+                                copy_token_text(json, &tokens[v2_t],
+                                    e->value2, sizeof(e->value2));
+                        }
+                    }
+                    item = item_end;
+                }
+            }
+            i = group_end;
+        }
+        qsort(timeline->events, timeline->event_count,
+              sizeof(timeline->events[0]), compare_events);
+    }
+    free(tokens);
+    return 1;
+}

@@ -692,6 +692,42 @@ static void test_audio_mixer(void)
     assert(!mixer.voices[0].playing);
 }
 
+static void test_timeline_bpm_events_and_speed(void)
+{
+    static const char json[] =
+        "{\"song\":{\"bpm\":120,\"speed\":2,\"notes\":["
+        "{\"lengthInSteps\":16,\"mustHitSection\":true,\"sectionNotes\":[]},"
+        "{\"lengthInSteps\":16,\"changeBPM\":true,\"bpm\":60,\"sectionNotes\":[]},"
+        "{\"lengthInSteps\":16,\"sectionNotes\":[]}],"
+        "\"events\":[[9000,[[\"Change Scroll Speed\",\"2\",\"0\"]]],"
+        "[3000,[[\"Change Scroll Speed\",\"1.5\",\"2\"],[\"Camera Zoom\",0.9,null]]]]}}";
+    ICX360_Timeline tl;
+
+    assert(icx360_chart_parse_timeline(json, sizeof(json) - 1, &tl));
+    /* 16 steps at 120 BPM = 2000 ms, so the tempo change lands at 2000 ms. */
+    assert(tl.initial_bpm == 120.0f && tl.bpm_count == 1);
+    assert(tl.bpm[0].time_ms == 2000 && tl.bpm[0].bpm == 60.0f);
+    assert(icx360_timeline_bpm_at(&tl, 1999) == 120.0f);
+    assert(icx360_timeline_bpm_at(&tl, 2000) == 60.0f);
+    /* 2000 ms @120 = 4 beats, then 1000 ms @60 = 1 beat. */
+    assert(icx360_timeline_beat_at(&tl, 3000) > 4.999 &&
+           icx360_timeline_beat_at(&tl, 3000) < 5.001);
+
+    assert(tl.event_count == 3);
+    assert(tl.events[0].time_ms == 3000 && tl.events[2].time_ms == 9000);
+    assert(strcmp(tl.events[1].name, "Camera Zoom") == 0);
+    assert(strcmp(tl.events[1].value1, "0.9") == 0 && tl.events[1].value2[0] == '\0');
+    assert(icx360_timeline_first_event_at_or_after(&tl, 3001) == 2);
+
+    /* Base 2.0: unchanged, tween midpoint (2 -> 3 over 2 s), settled, snap. */
+    assert(icx360_timeline_scroll_speed_at(&tl, 2.0f, 2999) == 2.0f);
+    assert(icx360_timeline_scroll_speed_at(&tl, 2.0f, 4000) == 2.5f);
+    assert(icx360_timeline_scroll_speed_at(&tl, 2.0f, 6000) == 3.0f);
+    assert(icx360_timeline_scroll_speed_at(&tl, 2.0f, 9000) == 4.0f);
+
+    assert(!icx360_chart_parse_timeline("{\"song\":{}}", 12, &tl));
+}
+
 int main(void)
 {
     test_hud();
@@ -703,6 +739,7 @@ int main(void)
     test_rhythm_judgement();
     test_sustain_notes();
     test_original_chart_import();
+    test_timeline_bpm_events_and_speed();
     test_bonedoggle_chart_encoding();
     test_all_indie_cross_source_note_ids();
     test_nonplayer_notes_do_not_score();

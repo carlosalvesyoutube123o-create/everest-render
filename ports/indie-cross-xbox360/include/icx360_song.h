@@ -11,6 +11,8 @@ typedef struct {
     ICX360_Note *notes;
     size_t note_count;
     ICX360_ChartInfo chart_info;
+    ICX360_Timeline timeline;
+    size_t next_event; /* first chart event not yet dispatched */
     ICX360_Rhythm rhythm;
     ICX360_OggStream instrumental_stream;
     ICX360_OggStream vocals_stream;

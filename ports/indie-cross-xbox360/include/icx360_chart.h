@@ -2,6 +2,7 @@
 #define ICX360_CHART_H
 
 #include "icx360_rhythm.h"
+#include "icx360_timeline.h"
 
 #include <stddef.h>
 #include <stdint.h>
@@ -31,6 +32,15 @@ int icx360_chart_parse(
     size_t note_capacity,
     size_t *note_count,
     ICX360_ChartInfo *info
+);
+
+/* Builds the tempo map and Psych-style event list from the same chart JSON.
+   Section changeBPM/bpm/lengthInSteps drive the tempo map; song.events are
+   copied, time-sorted, and bounded by ICX360_TIMELINE_MAX_*. */
+int icx360_chart_parse_timeline(
+    const char *json,
+    size_t json_size,
+    ICX360_Timeline *timeline
 );
 
 #endif
