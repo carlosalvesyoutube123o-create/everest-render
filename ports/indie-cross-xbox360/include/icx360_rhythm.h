@@ -74,6 +74,19 @@ typedef enum {
     ICX360_JUDGE_MISS
 } ICX360_Judgement;
 
+/* Source mechanic-difficulty setting (matrix: lethal in the strictest mode,
+   health penalties otherwise, and fully removable in ordinary songs).
+   Zero-initialised default is PENALTY. */
+typedef enum {
+    ICX360_HAZARD_PENALTY = 0,
+    ICX360_HAZARD_LETHAL,
+    ICX360_HAZARD_DISABLED
+} ICX360_HazardMode;
+
+/* Provisional "big hit" health cost in 1/1000 units. The exact original value
+   is not yet verified against the target archive. */
+#define ICX360_BIG_HIT_HEALTH_MILLI 250
+
 typedef struct {
     ICX360_Note *notes;
     size_t note_count;
@@ -90,6 +103,8 @@ typedef struct {
     uint32_t bad_window_ms;
     uint8_t paused;
     uint8_t game_over;
+    uint8_t hazard_mode; /* ICX360_HazardMode */
+    uint32_t big_hit_serial; /* increments on every hazard penalty */
     ICX360_Judgement last_judgement;
     uint32_t hit_serial;
     uint8_t last_hit_lane;

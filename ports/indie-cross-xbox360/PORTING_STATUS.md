@@ -49,6 +49,8 @@ The artifacts are temporary GitHub Actions artifacts and expire on 2026-12-16. T
 
 - [x] Chart timeline: per-section changeBPM tempo map, beat position across tempo changes, Psych `events` import (sorted, bounded) and "Change Scroll Speed" tweening drive note travel speed (host-tested; hardware-unverified). Event consumers other than scroll speed (camera, battle systems) are still pending.
 
+- [x] Hazard rules per the behavior matrix: avoid-notes (blue bones, death ink, tunnel death, blue bounce, Devil fire) penalize contact with no score/combo and despawn silently when dodged; ink/parry notes despawn silently when late; orange bones/bounce apply a big-hit penalty on miss; hazard mode (penalty/lethal/disabled) supported. The big-hit health value (250/1000) is provisional until verified against the target archive.
+
 ## Partially implemented / not faithful yet
 
 - [ ] Full original note-type and event behavior; source note IDs 0–13 are explicitly named and preserved, but their original gameplay effects are not yet implemented.

@@ -503,6 +503,7 @@ static void test_indie_cross_mechanic_events(void)
     icx360_rhythm_update(&game, 100, pressed);
     assert(game.last_mechanic_event == ICX360_MECHANIC_HAZARD);
     assert(game.last_mechanic_was_hit && game.mechanic_event_serial == 3);
+    assert(game.big_hit_serial == 1 && game.hits == 2);
 
     /* Orange bones punish a miss, not a successful dodge. */
     pressed[2] = 0;
@@ -516,6 +517,49 @@ static void test_indie_cross_mechanic_events(void)
     assert(game.mechanic_event_serial == 0);
     assert(game.last_mechanic_event == ICX360_MECHANIC_NONE);
     assert(game.parry_count == 0 && game.ink_progress == 0);
+}
+
+static void test_hazard_rules(void)
+{
+    ICX360_Note notes[] = {
+        { .time_ms = 100, .lane = 0, .source_note_type = ICX360_SOURCE_NOTE_BLUE_BONES },
+        { .time_ms = 300, .lane = 1, .source_note_type = ICX360_SOURCE_NOTE_INK },
+        { .time_ms = 500, .lane = 2, .source_note_type = ICX360_SOURCE_NOTE_DEVIL_FIRE },
+        { .time_ms = 700, .lane = 3, .source_note_type = ICX360_SOURCE_NOTE_ORANGE_BONES }
+    };
+    ICX360_Rhythm game;
+    const uint8_t none[4] = {0,0,0,0};
+    uint8_t press[4] = {0,0,0,0};
+
+    /* Dodging avoid-notes and ignoring ink/parry never costs a miss. */
+    assert(icx360_rhythm_init(&game, notes, 3));
+    icx360_rhythm_update(&game, 1000, none);
+    assert(game.misses == 0 && game.combo == 0 && game.health_milli == 500);
+    assert(game.big_hit_serial == 0 && icx360_rhythm_remaining(&game) == 0);
+
+    /* Touching blue bones / Devil fire hurts and earns nothing. */
+    assert(icx360_rhythm_init(&game, notes, 3));
+    icx360_rhythm_update(&game, 100, none);
+    press[0] = 1;
+    icx360_rhythm_update(&game, 0, press);
+    assert(game.health_milli == 500 - ICX360_BIG_HIT_HEALTH_MILLI);
+    assert(game.hits == 0 && game.score == 0 && game.combo == 0);
+
+    /* Missing orange bones is a big hit and a miss; lethal mode kills. */
+    assert(icx360_rhythm_init(&game, notes + 3, 1));
+    icx360_rhythm_update(&game, 836, none);
+    assert(game.misses == 1 && game.big_hit_serial == 1);
+    assert(game.health_milli == 500 - ICX360_BIG_HIT_HEALTH_MILLI);
+    assert(icx360_rhythm_init(&game, notes + 3, 1));
+    game.hazard_mode = ICX360_HAZARD_LETHAL;
+    icx360_rhythm_update(&game, 836, none);
+    assert(game.game_over && game.health_milli == 0);
+
+    /* Disabled mechanics cost no health but still count the orange miss. */
+    assert(icx360_rhythm_init(&game, notes + 3, 1));
+    game.hazard_mode = ICX360_HAZARD_DISABLED;
+    icx360_rhythm_update(&game, 836, none);
+    assert(game.big_hit_serial == 1 && game.health_milli == 500);
 }
 
 static void test_health_game_over(void)
@@ -746,6 +790,7 @@ int main(void)
     test_hurt_note_penalty();
     test_special_note_animation_events();
     test_indie_cross_mechanic_events();
+    test_hazard_rules();
     test_health_game_over();
     test_audio_mixer();
     test_pcm_ring_buffer();

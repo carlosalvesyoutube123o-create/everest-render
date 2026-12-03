@@ -115,15 +115,67 @@ static ICX360_MechanicEvent mechanic_on_miss(uint8_t type)
     }
 }
 
+/* Notes the player must NOT touch: contact is the penalty (matrix IDs 1, 4,
+   9, 11 and Devil fire 13). */
+static int is_avoid_note(uint8_t type)
+{
+    return type == ICX360_SOURCE_NOTE_BLUE_BONES ||
+        type == ICX360_SOURCE_NOTE_DEATH_INK ||
+        type == ICX360_SOURCE_NOTE_TUNNEL_DEATH ||
+        type == ICX360_SOURCE_NOTE_BLUE_BOUNCE ||
+        type == ICX360_SOURCE_NOTE_DEVIL_FIRE;
+}
+
+/* Special notes that simply despawn when late: no miss, no combo loss. */
+static int is_silent_when_late(uint8_t type)
+{
+    return is_avoid_note(type) ||
+        type == ICX360_SOURCE_NOTE_INK ||
+        type == ICX360_SOURCE_NOTE_PARRY ||
+        type == ICX360_SOURCE_NOTE_TUNNEL_INK;
+}
+
+/* Notes that must be hit; missing them is the big-hit penalty (IDs 2, 12). */
+static int is_big_hit_on_miss(uint8_t type)
+{
+    return type == ICX360_SOURCE_NOTE_ORANGE_BONES ||
+        type == ICX360_SOURCE_NOTE_ORANGE_BOUNCE;
+}
+
+static void apply_big_hit(ICX360_Rhythm *game)
+{
+    ++game->big_hit_serial;
+    if (game->hazard_mode == ICX360_HAZARD_DISABLED)
+        return;
+    if (game->hazard_mode == ICX360_HAZARD_LETHAL)
+        game->health_milli = 0;
+    else
+        game->health_milli -= ICX360_BIG_HIT_HEALTH_MILLI;
+    if (game->health_milli <= 0) {
+        game->health_milli = 0;
+        game->game_over = 1;
+    }
+}
+
 static void register_miss(ICX360_Rhythm *game, ICX360_Note *note)
 {
+    if (note->kind != ICX360_NOTE_HURT &&
+        is_silent_when_late(note->source_note_type)) {
+        note->state = ICX360_NOTE_HIT; /* consumed without any penalty */
+        return;
+    }
     note->state = ICX360_NOTE_MISSED;
     game->misses++;
     game->combo = 0;
     game->score -= 10;
-    game->health_milli -= 100;
-    if (game->health_milli < 0) game->health_milli = 0;
-    if (game->health_milli == 0) game->game_over = 1;
+    if (note->kind != ICX360_NOTE_HURT &&
+        is_big_hit_on_miss(note->source_note_type)) {
+        apply_big_hit(game);
+    } else {
+        game->health_milli -= 100;
+        if (game->health_milli < 0) game->health_milli = 0;
+        if (game->health_milli == 0) game->game_over = 1;
+    }
     game->last_judgement = ICX360_JUDGE_MISS;
     game->last_miss_lane = note->lane;
     game->last_miss_kind = note->kind;
@@ -151,6 +203,15 @@ static void register_hit(ICX360_Rhythm *game, ICX360_Note *note, uint32_t delta)
         ++game->miss_serial;
         publish_mechanic_event(game, note,
             mechanic_on_hit(note->source_note_type), 0);
+        return;
+    }
+    /* Contact with an avoid-note is the penalty: it is neither a hit nor a
+       miss, and earns no score or combo. */
+    if (is_avoid_note(note->source_note_type)) {
+        note->state = ICX360_NOTE_HIT;
+        apply_big_hit(game);
+        publish_mechanic_event(game, note,
+            mechanic_on_hit(note->source_note_type), 1);
         return;
     }
     game->health_milli += 20;
@@ -302,6 +363,7 @@ void icx360_rhythm_reset(ICX360_Rhythm *game)
     game->health_milli = 500;
     game->paused = 0;
     game->game_over = 0;
+    game->big_hit_serial = 0;
     game->last_judgement = ICX360_JUDGE_NONE;
     game->hit_serial = 0;
     game->last_hit_lane = 0;
