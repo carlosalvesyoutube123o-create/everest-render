@@ -203,7 +203,7 @@ static void test_rhythm_judgement(void)
     pressed[0] = 1;
     icx360_rhythm_update(&game, 0, pressed);
     assert(game.hits == 1 && game.combo == 1 && game.score == 350);
-    assert(game.health_milli == 520);
+    assert(game.health_milli == 550); /* sick: +0.1 source health */
     assert(game.last_judgement == ICX360_JUDGE_SICK);
     assert(game.accuracy_milli == 1000);
     assert(game.hit_serial == 1 && game.last_hit_lane == 0);
@@ -211,17 +211,17 @@ static void test_rhythm_judgement(void)
     assert(game.last_hit_source_type == 0);
 
     pressed[0] = 0;
-    icx360_rhythm_update(&game, 336, pressed);
+    icx360_rhythm_update(&game, 367, pressed); /* late past the 166 ms window */
     assert(game.misses == 1 && game.combo == 0);
     assert(game.miss_serial == 1 && game.last_miss_lane == 1);
     assert(game.last_miss_kind == ICX360_NOTE_NORMAL);
-    assert(game.score == 340 && game.health_milli == 420);
+    assert(game.score == 340 && game.health_milli == 470 && game.vocals_muted);
 
     icx360_rhythm_pause(&game, 1);
     icx360_rhythm_update(&game, 500, pressed);
-    assert(game.song_time_ms == 1336);
+    assert(game.song_time_ms == 1367);
     icx360_rhythm_pause(&game, 0);
-    icx360_rhythm_update(&game, 64, pressed);
+    icx360_rhythm_update(&game, 33, pressed);
     pressed[2] = 1;
     icx360_rhythm_update(&game, 0, pressed);
     assert(game.hits == 2 && game.last_judgement == ICX360_JUDGE_SICK);
@@ -276,10 +276,12 @@ static void test_sustain_notes(void)
     held[1] = 0;
     icx360_rhythm_update_input(&game, 50, pressed, held);
     assert(notes[1].state == ICX360_NOTE_MISSED);
-    assert(game.misses == 1 && game.combo == 0);
-    assert(game.health_milli == 445);
+    /* Dropping a sustain costs 0.2 source health and a miss, but the source
+       does not reset the combo for it. */
+    assert(game.misses == 1 && game.combo == 2);
+    assert(game.health_milli == 425); /* second head was a "bad" hit (100 ms) */
     assert(icx360_rhythm_remaining(&game) == 0);
-    assert(game.accuracy_milli == 666);
+    assert(game.accuracy_milli == 500); /* (sick 1000 + bad 500) / 3 */
 }
 
 static void test_original_chart_import(void)
@@ -454,7 +456,7 @@ static void test_hurt_note_penalty(void)
 static void test_special_note_animation_events(void)
 {
     ICX360_Note notes[] = {
-        { .time_ms = 100, .lane = 1, .kind = ICX360_NOTE_ALT_ANIMATION, .source_note_type = 3 },
+        { .time_ms = 100, .lane = 1, .kind = ICX360_NOTE_ALT_ANIMATION, .source_note_type = 6 },
         { .time_ms = 200, .lane = 2, .kind = ICX360_NOTE_NO_ANIMATION }
     };
     ICX360_Rhythm game;
@@ -466,7 +468,7 @@ static void test_special_note_animation_events(void)
     assert(game.hit_serial == 1);
     assert(game.last_hit_lane == 1);
     assert(game.last_hit_kind == ICX360_NOTE_ALT_ANIMATION);
-    assert(game.last_hit_source_type == 3);
+    assert(game.last_hit_source_type == 6);
     pressed[1] = 0; pressed[2] = 1;
     icx360_rhythm_update(&game, 100, pressed);
     assert(game.hit_serial == 2);
@@ -505,11 +507,11 @@ static void test_indie_cross_mechanic_events(void)
     icx360_rhythm_update(&game, 100, pressed);
     assert(game.last_mechanic_event == ICX360_MECHANIC_HAZARD);
     assert(game.last_mechanic_was_hit && game.mechanic_event_serial == 3);
-    assert(game.big_hit_serial == 1 && game.hits == 2);
+    assert(game.big_hit_serial == 1 && game.hits == 1);
 
     /* Orange bones punish a miss, not a successful dodge. */
     pressed[2] = 0;
-    icx360_rhythm_update(&game, 236, pressed);
+    icx360_rhythm_update(&game, 267, pressed);
     assert(game.last_mechanic_event == ICX360_MECHANIC_HAZARD);
     assert(!game.last_mechanic_was_hit);
     assert(game.last_mechanic_source_type == ICX360_SOURCE_NOTE_ORANGE_BONES);
@@ -527,41 +529,158 @@ static void test_hazard_rules(void)
         { .time_ms = 100, .lane = 0, .source_note_type = ICX360_SOURCE_NOTE_BLUE_BONES },
         { .time_ms = 300, .lane = 1, .source_note_type = ICX360_SOURCE_NOTE_INK },
         { .time_ms = 500, .lane = 2, .source_note_type = ICX360_SOURCE_NOTE_DEVIL_FIRE },
-        { .time_ms = 700, .lane = 3, .source_note_type = ICX360_SOURCE_NOTE_ORANGE_BONES }
+        { .time_ms = 700, .lane = 3, .source_note_type = ICX360_SOURCE_NOTE_ORANGE_BONES },
+        { .time_ms = 900, .lane = 0, .source_note_type = ICX360_SOURCE_NOTE_FLASH },
+        { .time_ms = 1100, .lane = 1, .source_note_type = ICX360_SOURCE_NOTE_BLUE_BOUNCE }
     };
     ICX360_Rhythm game;
     const uint8_t none[4] = {0,0,0,0};
     uint8_t press[4] = {0,0,0,0};
 
-    /* Dodging avoid-notes and ignoring ink/parry never costs a miss. */
+    /* Dodging avoid-notes and ignoring ink never costs a miss. */
     assert(icx360_rhythm_init(&game, notes, 3));
     icx360_rhythm_update(&game, 1000, none);
     assert(game.misses == 0 && game.combo == 0 && game.health_milli == 500);
     assert(game.big_hit_serial == 0 && icx360_rhythm_remaining(&game) == 0);
 
-    /* Touching blue bones / Devil fire hurts and earns nothing. */
+    /* Touching blue bones costs 0.8 source health (400) and earns nothing. */
     assert(icx360_rhythm_init(&game, notes, 3));
     icx360_rhythm_update(&game, 100, none);
     press[0] = 1;
     icx360_rhythm_update(&game, 0, press);
     assert(game.health_milli == 500 - ICX360_BIG_HIT_HEALTH_MILLI);
     assert(game.hits == 0 && game.score == 0 && game.combo == 0);
+    assert(game.vocals_muted && game.miss_serial == 1); /* miss animation */
 
-    /* Missing orange bones is a big hit and a miss; lethal mode kills. */
+    /* Devil fire contact is -0.4 and ignores the lethal setting. */
+    assert(icx360_rhythm_init(&game, notes + 2, 1));
+    game.hazard_mode = ICX360_HAZARD_LETHAL;
+    icx360_rhythm_update(&game, 500, none);
+    press[0] = 0; press[2] = 1;
+    icx360_rhythm_update(&game, 0, press);
+    assert(game.health_milli == 500 - ICX360_FIRE_HEALTH_MILLI && !game.game_over);
+    press[2] = 0;
+
+    /* Missing orange bones is a big hit but not a combo-breaking miss. */
     assert(icx360_rhythm_init(&game, notes + 3, 1));
-    icx360_rhythm_update(&game, 836, none);
-    assert(game.misses == 1 && game.big_hit_serial == 1);
+    icx360_rhythm_update(&game, 867, none);
+    assert(game.misses == 0 && game.big_hit_serial == 1);
     assert(game.health_milli == 500 - ICX360_BIG_HIT_HEALTH_MILLI);
+    /* Lethal mode (source mechanicType 0) kills on any big hit. */
     assert(icx360_rhythm_init(&game, notes + 3, 1));
     game.hazard_mode = ICX360_HAZARD_LETHAL;
-    icx360_rhythm_update(&game, 836, none);
+    icx360_rhythm_update(&game, 867, none);
     assert(game.game_over && game.health_milli == 0);
-
-    /* Disabled mechanics cost no health but still count the orange miss. */
+    /* Disabled mechanics convert orange bones into a normal note. */
     assert(icx360_rhythm_init(&game, notes + 3, 1));
     game.hazard_mode = ICX360_HAZARD_DISABLED;
-    icx360_rhythm_update(&game, 836, none);
-    assert(game.big_hit_serial == 1 && game.health_milli == 500);
+    icx360_rhythm_update(&game, 867, none);
+    assert(game.misses == 1 && game.big_hit_serial == 0 &&
+           game.health_milli == 500 - ICX360_MISS_HEALTH_MILLI);
+
+    /* Disabled mechanics remove flash notes, except in Nightmare songs. */
+    assert(icx360_rhythm_init(&game, notes + 4, 1));
+    game.hazard_mode = ICX360_HAZARD_DISABLED;
+    icx360_rhythm_update(&game, 1200, none);
+    assert(game.mechanic_event_serial == 0 && game.misses == 0);
+    assert(icx360_rhythm_init(&game, notes + 4, 1));
+    game.hazard_mode = ICX360_HAZARD_DISABLED;
+    game.nightmare_song = 1;
+    icx360_rhythm_update(&game, 1200, none);
+    assert(game.mechanic_event_serial == 1 && !game.last_mechanic_was_hit);
+    assert(game.misses == 0 && game.vocals_muted); /* flash sequence, no miss */
+
+    /* Blue bounce (11): contact is a big hit, but late is a NORMAL miss. */
+    assert(icx360_rhythm_init(&game, notes + 5, 1));
+    icx360_rhythm_update(&game, 1267, none);
+    assert(game.misses == 1 && game.big_hit_serial == 0);
+}
+
+static void test_judgement_windows_and_ink(void)
+{
+    ICX360_Note notes[] = {
+        { .time_ms = 1000, .lane = 0 },
+        { .time_ms = 2000, .lane = 1 },
+        { .time_ms = 3000, .lane = 2, .source_note_type = ICX360_SOURCE_NOTE_INK },
+        { .time_ms = 4000, .lane = 3 }
+    };
+    ICX360_Rhythm game;
+    const uint8_t none[4] = {0,0,0,0};
+    uint8_t press[4] = {0,0,0,0};
+
+    /* 150 ms late is a "shit": -300, -0.2 health, a miss, combo restarts at 1. */
+    assert(icx360_rhythm_init(&game, notes, 4));
+    icx360_rhythm_update(&game, 1150, none);
+    press[0] = 1;
+    icx360_rhythm_update(&game, 0, press);
+    assert(game.last_judgement == ICX360_JUDGE_SHIT && game.score == -300);
+    assert(game.misses == 1 && game.combo == 1 && game.health_milli == 400);
+    press[0] = 0;
+
+    /* 120 ms early is "bad": score 0, -0.06 health. */
+    icx360_rhythm_update(&game, 730, none);
+    press[1] = 1;
+    icx360_rhythm_update(&game, 0, press);
+    assert(game.last_judgement == ICX360_JUDGE_BAD && game.score == -300);
+    assert(game.health_milli == 370);
+    press[1] = 0;
+
+    /* Ink notes only accept the narrow +/-33 ms window and award no score. */
+    icx360_rhythm_update(&game, 1000, none);   /* song time 2880... */
+    assert(game.song_time_ms == 2880);
+    press[2] = 1;
+    icx360_rhythm_update(&game, 0, press);     /* 120 ms early: too wide */
+    assert(game.ink_progress == 0);
+    icx360_rhythm_update(&game, 100, press);   /* 20 ms early: inside */
+    assert(game.ink_progress == 1 && game.mechanic_event_serial == 1);
+    assert(game.vocals_muted && game.hits == 1);
+    press[2] = 0;
+
+    /* The ink counter resets 3.2 s after the last ink hit. */
+    icx360_rhythm_update(&game, ICX360_INK_RESET_MS - 1, none);
+    assert(game.ink_progress == 1);
+    icx360_rhythm_update(&game, 1, none);
+    assert(game.ink_progress == 0);
+
+    /* A normal hit un-mutes the vocals. */
+    assert(icx360_rhythm_init(&game, notes + 3, 1));
+    game.vocals_muted = 1;
+    icx360_rhythm_update(&game, 4000, none);
+    press[3] = 1;
+    icx360_rhythm_update(&game, 0, press);
+    assert(game.hits == 1 && !game.vocals_muted);
+}
+
+static void test_ink_death_and_parry_card(void)
+{
+    ICX360_Note notes[7];
+    ICX360_Rhythm game;
+    uint8_t press[4] = {0,0,0,0};
+    for (unsigned i = 0; i < 6; ++i)
+        notes[i] = (ICX360_Note){ .time_ms = 100u * (i + 1), .lane = 0,
+            .source_note_type = ICX360_SOURCE_NOTE_INK };
+    notes[6] = (ICX360_Note){ .time_ms = 800, .lane = 1,
+        .source_note_type = ICX360_SOURCE_NOTE_PARRY };
+    assert(icx360_rhythm_init(&game, notes, 7));
+    icx360_rhythm_update(&game, 100, press);
+    press[0] = 1;
+    for (unsigned i = 0; i < 5; ++i) {
+        icx360_rhythm_update(&game, 0, press);
+        assert(game.ink_progress == i + 1 && !game.game_over);
+        press[0] = 0;
+        icx360_rhythm_update(&game, 100, press);
+        press[0] = 1;
+    }
+    /* The sixth ink hit inside the window kills regardless of the mode. */
+    icx360_rhythm_update(&game, 0, press);
+    assert(game.game_over && game.health_milli == 0);
+
+    assert(icx360_rhythm_init(&game, notes + 6, 1));
+    icx360_rhythm_update(&game, 800, (const uint8_t[4]){0,0,0,0});
+    press[0] = 0; press[1] = 1;
+    icx360_rhythm_update(&game, 0, press);
+    assert(game.card_ready && game.parry_count == 1 && game.hits == 1);
+    assert(game.health_milli == 600); /* extra heal on a sick parry: +0.2 */
 }
 
 static void test_health_game_over(void)
@@ -569,17 +688,20 @@ static void test_health_game_over(void)
     ICX360_Note notes[] = {
         { .time_ms=100, .lane=0 }, { .time_ms=300, .lane=1 },
         { .time_ms=500, .lane=2 }, { .time_ms=700, .lane=3 },
-        { .time_ms=900, .lane=0 }
+        { .time_ms=900, .lane=0 }, { .time_ms=1100, .lane=1 },
+        { .time_ms=1300, .lane=2 }
     };
     ICX360_Rhythm game;
     const uint8_t no_press[4] = {0,0,0,0};
-    assert(icx360_rhythm_init(&game, notes, 5));
-    for (unsigned i=0; i<5; ++i)
-        icx360_rhythm_update(&game, i==0 ? 236 : 200, no_press);
-    assert(game.misses==5 && game.health_milli==0 && game.game_over);
-    assert(game.miss_serial == 5);
+    assert(icx360_rhythm_init(&game, notes, 7));
+    /* Each late normal note costs 0.16 source health (80), so seven misses
+       are needed to empty the 500 starting health. */
+    for (unsigned i=0; i<7; ++i)
+        icx360_rhythm_update(&game, i==0 ? 267 : 200, no_press);
+    assert(game.misses==7 && game.health_milli==0 && game.game_over);
+    assert(game.miss_serial == 7);
     icx360_rhythm_update(&game, 1000, no_press);
-    assert(game.song_time_ms==1036);
+    assert(game.song_time_ms==1467);
     icx360_rhythm_reset(&game);
     assert(game.health_milli==500 && !game.game_over);
     assert(game.miss_serial == 0);
@@ -813,28 +935,38 @@ static void test_battle_state(void)
     memset(&rhythm, 0, sizeof(rhythm));
     icx360_battle_reset(&b);
 
-    /* Ink hit: level + overlay up, vocals muted, then recovers. */
-    rhythm.mechanic_event_serial = 1;
-    rhythm.last_mechanic_event = ICX360_MECHANIC_INK;
-    rhythm.last_mechanic_was_hit = 1;
+    /* Ink overlay follows the source opacity table and fades after 2 s. */
+    rhythm.ink_progress = 1;
     icx360_battle_update(&b, &rhythm, 0);
-    assert(b.ink_level == 1 && b.ink_overlay > 0.19f && b.ink_overlay < 0.21f);
-    assert(icx360_battle_vocals_gain(&b) == 0.0f);
-    icx360_battle_update(&b, &rhythm, ICX360_INK_VOCALS_MUTE_MS);
-    assert(icx360_battle_vocals_gain(&b) == 1.0f && b.ink_level == 1);
+    assert(b.ink_overlay > 0.29f && b.ink_overlay < 0.31f);
+    rhythm.ink_progress = 5;
+    icx360_battle_update(&b, &rhythm, 0);
+    assert(b.ink_overlay == 1.0f);
+    rhythm.ink_timer_ms = 2600; /* halfway through the 1.2 s fade */
+    icx360_battle_update(&b, &rhythm, 0);
+    assert(b.ink_overlay > 0.49f && b.ink_overlay < 0.51f);
+    rhythm.hazard_mode = ICX360_HAZARD_LETHAL;
+    rhythm.ink_timer_ms = 0; rhythm.ink_progress = 1;
+    icx360_battle_update(&b, &rhythm, 0);
+    assert(b.ink_overlay == 1.0f);
+    rhythm.hazard_mode = ICX360_HAZARD_PENALTY;
 
-    /* The same serial is never consumed twice. */
-    icx360_battle_update(&b, &rhythm, 10);
-    assert(b.ink_level == 1);
+    assert(icx360_battle_vocals_gain(&rhythm) == 1.0f);
+    rhythm.vocals_muted = 1;
+    assert(icx360_battle_vocals_gain(&rhythm) == 0.0f);
 
-    /* Parry hits fill cards up to the cap and cards can be spent. */
-    for (unsigned i = 0; i < 7; ++i) {
-        rhythm.mechanic_event_serial = 2 + i;
+    /* A parry hit fills the single attack slot once; it can be spent. */
+    for (unsigned i = 0; i < 3; ++i) {
+        rhythm.mechanic_event_serial = 1 + i;
         rhythm.last_mechanic_event = ICX360_MECHANIC_PARRY;
+        rhythm.last_mechanic_was_hit = 1;
         icx360_battle_update(&b, &rhythm, 0);
     }
-    assert(b.cards == ICX360_CARD_MAX && b.parry_total == 7);
-    assert(icx360_battle_spend_card(&b) && b.cards == ICX360_CARD_MAX - 1);
+    assert(b.cards == ICX360_CARD_MAX && b.parry_total == 3);
+    rhythm.card_ready = 1;
+    assert(icx360_battle_spend_card(&b, &rhythm) && b.cards == 0 &&
+           rhythm.card_ready == 0);
+    assert(!icx360_battle_spend_card(&b, &rhythm));
 
     /* Missing a flash note starts the flash; hitting one does not. */
     rhythm.mechanic_event_serial = 20;
@@ -879,6 +1011,8 @@ int main(void)
     test_special_note_animation_events();
     test_indie_cross_mechanic_events();
     test_hazard_rules();
+    test_judgement_windows_and_ink();
+    test_ink_death_and_parry_card();
     test_battle_state();
     test_health_game_over();
     test_audio_mixer();

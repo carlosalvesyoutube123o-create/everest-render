@@ -13,12 +13,31 @@ static int32_t tick_down(int32_t value, uint32_t elapsed_ms)
     return (int64_t)value > (int64_t)elapsed_ms ? value - (int32_t)elapsed_ms : 0;
 }
 
+/* Opacity after the Nth ink hit: 0.3, 0.5, 0.7, 0.8, then 1.0 (source table
+   for mechanic mode 1; the lethal mode keeps the overlay fully opaque). */
+static float ink_alpha(const ICX360_Rhythm *rhythm)
+{
+    static const float table[ICX360_INK_DEATH_PROGRESS + 1] =
+        { 0.0f, 0.3f, 0.5f, 0.7f, 0.8f, 1.0f };
+    float alpha;
+    if (rhythm->ink_progress == 0) return 0.0f;
+    alpha = rhythm->hazard_mode == ICX360_HAZARD_LETHAL ? 1.0f :
+        table[rhythm->ink_progress > ICX360_INK_DEATH_PROGRESS ?
+              ICX360_INK_DEATH_PROGRESS : rhythm->ink_progress];
+    /* 2 s hold, then a 1.2 s fade-out, after which inkProg resets. */
+    if (rhythm->ink_timer_ms > ICX360_INK_FADE_START_MS) {
+        const float t = (float)(rhythm->ink_timer_ms - ICX360_INK_FADE_START_MS) /
+            (float)(ICX360_INK_RESET_MS - ICX360_INK_FADE_START_MS);
+        alpha *= t >= 1.0f ? 0.0f : 1.0f - t;
+    }
+    return alpha;
+}
+
 void icx360_battle_update(
     ICX360_Battle *battle, const ICX360_Rhythm *rhythm, uint32_t elapsed_ms)
 {
     if (battle == NULL || rhythm == NULL) return;
 
-    battle->vocals_mute_ms = tick_down(battle->vocals_mute_ms, elapsed_ms);
     battle->flash_ms = tick_down(battle->flash_ms, elapsed_ms);
     battle->burn_ms = tick_down(battle->burn_ms, elapsed_ms);
     battle->hazard_flash_ms = tick_down(battle->hazard_flash_ms, elapsed_ms);
@@ -30,15 +49,9 @@ void icx360_battle_update(
     if (rhythm->mechanic_event_serial != battle->seen_event_serial) {
         battle->seen_event_serial = rhythm->mechanic_event_serial;
         switch (rhythm->last_mechanic_event) {
-        case ICX360_MECHANIC_INK:
-            if (rhythm->last_mechanic_was_hit) {
-                if (battle->ink_level < ICX360_INK_MAX) ++battle->ink_level;
-                battle->vocals_mute_ms = ICX360_INK_VOCALS_MUTE_MS;
-            }
-            break;
         case ICX360_MECHANIC_PARRY:
             if (rhythm->last_mechanic_was_hit) {
-                if (battle->cards < ICX360_CARD_MAX) ++battle->cards;
+                battle->cards = ICX360_CARD_MAX;
                 ++battle->parry_total;
                 battle->parry_flash_ms = ICX360_PARRY_FLASH_MS;
             }
@@ -58,17 +71,18 @@ void icx360_battle_update(
             break;
         }
     }
-    battle->ink_overlay = (float)battle->ink_level / (float)ICX360_INK_MAX;
+    battle->ink_overlay = ink_alpha(rhythm);
 }
 
-float icx360_battle_vocals_gain(const ICX360_Battle *battle)
+float icx360_battle_vocals_gain(const ICX360_Rhythm *rhythm)
 {
-    return battle != NULL && battle->vocals_mute_ms > 0 ? 0.0f : 1.0f;
+    return rhythm != NULL && rhythm->vocals_muted ? 0.0f : 1.0f;
 }
 
-int icx360_battle_spend_card(ICX360_Battle *battle)
+int icx360_battle_spend_card(ICX360_Battle *battle, ICX360_Rhythm *rhythm)
 {
     if (battle == NULL || battle->cards == 0) return 0;
-    --battle->cards;
+    battle->cards = 0;
+    if (rhythm != NULL) rhythm->card_ready = 0;
     return 1;
 }

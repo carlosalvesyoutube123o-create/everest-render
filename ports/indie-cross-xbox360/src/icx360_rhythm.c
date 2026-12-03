@@ -2,6 +2,14 @@
 
 #include <string.h>
 
+/* Rules below follow the public Indie Cross 1.5.0 source (Note.hx and
+   PlayState.hx: popUpScore, goodNoteHit, noteMiss, bigHit, updateInkProg).
+   Source health is 0..2; here it is 0..1000, so one source unit = 500. */
+
+#define WINDOW_NARROW_MS 33   /* 0.2 * safeZoneOffset(166): types 1,3,4,7,9,10,13 */
+#define WINDOW_ORANGE_MS 199  /* 1.2 * safeZoneOffset: type 2 (early side) */
+#define TYPE_REMOVED 0xFFu
+
 static void refresh_next(ICX360_Rhythm *game)
 {
     while (game->next_note < game->note_count &&
@@ -12,10 +20,11 @@ static void refresh_next(ICX360_Rhythm *game)
 
 static void refresh_accuracy(ICX360_Rhythm *game)
 {
-    int64_t possible = (int64_t)game->hits + game->misses;
-    int64_t earned = (int64_t)game->hits * 1000;
-    game->accuracy_milli = possible == 0 ? 1000 :
-        (int32_t)(earned / possible);
+    int64_t played = (int64_t)game->hits + game->misses;
+    int64_t points = game->accuracy_points;
+    if (points < 0) points = 0;
+    game->accuracy_milli = played == 0 ? 1000 :
+        (int32_t)(points / played);
 }
 
 int icx360_rhythm_init(
@@ -43,18 +52,69 @@ int icx360_rhythm_init(
     game->sick_window_ms = 45;
     game->good_window_ms = 90;
     game->bad_window_ms = 135;
+    game->shit_window_ms = 166;
     game->accuracy_milli = 1000;
     game->health_milli = 500;
     game->last_judgement = ICX360_JUDGE_NONE;
-    game->hit_serial = 0;
-    game->last_hit_lane = 0;
     game->last_hit_kind = ICX360_NOTE_NORMAL;
-    game->last_hit_source_type = 0;
-    game->miss_serial = 0;
-    game->last_miss_lane = 0;
     game->last_miss_kind = ICX360_NOTE_NORMAL;
     game->last_miss_source_type = ICX360_SOURCE_NOTE_STANDARD;
     return 1;
+}
+
+/* Type after the mechanic-difficulty setting is applied (Note.hx): with
+   mechanics disabled outside Nightmare songs, special notes are removed
+   (1,3,4,6,7,9,10,13) or become normal notes (2,5,11,12). */
+static uint8_t effective_type(const ICX360_Rhythm *game, const ICX360_Note *note)
+{
+    const uint8_t type = note->source_note_type;
+    if (game->hazard_mode == ICX360_HAZARD_DISABLED && !game->nightmare_song) {
+        switch (type) {
+        case ICX360_SOURCE_NOTE_BLUE_BONES:
+        case ICX360_SOURCE_NOTE_INK:
+        case ICX360_SOURCE_NOTE_DEATH_INK:
+        case ICX360_SOURCE_NOTE_TRICKY:
+        case ICX360_SOURCE_NOTE_FLASH:
+        case ICX360_SOURCE_NOTE_TUNNEL_DEATH:
+        case ICX360_SOURCE_NOTE_TUNNEL_INK:
+        case ICX360_SOURCE_NOTE_DEVIL_FIRE:
+            return TYPE_REMOVED;
+        case ICX360_SOURCE_NOTE_ORANGE_BONES:
+        case ICX360_SOURCE_NOTE_PARRY:
+        case ICX360_SOURCE_NOTE_BLUE_BOUNCE:
+        case ICX360_SOURCE_NOTE_ORANGE_BOUNCE:
+            return ICX360_SOURCE_NOTE_STANDARD;
+        default:
+            break;
+        }
+    }
+    return type;
+}
+
+/* Early-side hit window (Note.hx canBeHit). */
+static uint32_t early_window(const ICX360_Rhythm *game, uint8_t type)
+{
+    switch (type) {
+    case ICX360_SOURCE_NOTE_BLUE_BONES:
+    case ICX360_SOURCE_NOTE_INK:
+    case ICX360_SOURCE_NOTE_DEATH_INK:
+    case ICX360_SOURCE_NOTE_FLASH:
+    case ICX360_SOURCE_NOTE_TUNNEL_DEATH:
+    case ICX360_SOURCE_NOTE_TUNNEL_INK:
+    case ICX360_SOURCE_NOTE_DEVIL_FIRE:
+        return WINDOW_NARROW_MS;
+    case ICX360_SOURCE_NOTE_ORANGE_BONES:
+        return WINDOW_ORANGE_MS;
+    default:
+        return game->shit_window_ms;
+    }
+}
+
+/* Late-side hit window; every type is also "tooLate" after shit_window_ms. */
+static uint32_t late_window(const ICX360_Rhythm *game, uint8_t type)
+{
+    const uint32_t early = early_window(game, type);
+    return early < game->shit_window_ms ? early : game->shit_window_ms;
 }
 
 static void publish_mechanic_event(
@@ -73,169 +133,228 @@ static void publish_mechanic_event(
     if (event == ICX360_MECHANIC_PARRY && was_hit &&
         game->parry_count < UINT16_MAX)
         ++game->parry_count;
-    if (event == ICX360_MECHANIC_INK && was_hit &&
-        game->ink_progress < 5)
-        ++game->ink_progress;
 }
 
-static ICX360_MechanicEvent mechanic_on_hit(uint8_t type)
+static void clamp_health(ICX360_Rhythm *game)
 {
-    switch (type) {
-    case ICX360_SOURCE_NOTE_BLUE_BONES:
-    case ICX360_SOURCE_NOTE_DEATH_INK:
-    case ICX360_SOURCE_NOTE_TUNNEL_DEATH:
-    case ICX360_SOURCE_NOTE_BLUE_BOUNCE:
-        return ICX360_MECHANIC_HAZARD;
-    case ICX360_SOURCE_NOTE_INK:
-    case ICX360_SOURCE_NOTE_TUNNEL_INK:
-        return ICX360_MECHANIC_INK;
-    case ICX360_SOURCE_NOTE_PARRY:
-        return ICX360_MECHANIC_PARRY;
-    case ICX360_SOURCE_NOTE_TRICKY:
-        return ICX360_MECHANIC_TRICKY;
-    case ICX360_SOURCE_NOTE_FLASH:
-        return ICX360_MECHANIC_FLASH;
-    case ICX360_SOURCE_NOTE_DEVIL_FIRE:
-        return ICX360_MECHANIC_DEVIL_FIRE;
-    default:
-        return ICX360_MECHANIC_NONE;
-    }
-}
-
-static ICX360_MechanicEvent mechanic_on_miss(uint8_t type)
-{
-    switch (type) {
-    case ICX360_SOURCE_NOTE_ORANGE_BONES:
-    case ICX360_SOURCE_NOTE_ORANGE_BOUNCE:
-        return ICX360_MECHANIC_HAZARD;
-    case ICX360_SOURCE_NOTE_FLASH:
-        return ICX360_MECHANIC_FLASH;
-    default:
-        return ICX360_MECHANIC_NONE;
-    }
-}
-
-/* Notes the player must NOT touch: contact is the penalty (matrix IDs 1, 4,
-   9, 11 and Devil fire 13). */
-static int is_avoid_note(uint8_t type)
-{
-    return type == ICX360_SOURCE_NOTE_BLUE_BONES ||
-        type == ICX360_SOURCE_NOTE_DEATH_INK ||
-        type == ICX360_SOURCE_NOTE_TUNNEL_DEATH ||
-        type == ICX360_SOURCE_NOTE_BLUE_BOUNCE ||
-        type == ICX360_SOURCE_NOTE_DEVIL_FIRE;
-}
-
-/* Special notes that simply despawn when late: no miss, no combo loss. */
-static int is_silent_when_late(uint8_t type)
-{
-    return is_avoid_note(type) ||
-        type == ICX360_SOURCE_NOTE_INK ||
-        type == ICX360_SOURCE_NOTE_PARRY ||
-        type == ICX360_SOURCE_NOTE_TUNNEL_INK;
-}
-
-/* Notes that must be hit; missing them is the big-hit penalty (IDs 2, 12). */
-static int is_big_hit_on_miss(uint8_t type)
-{
-    return type == ICX360_SOURCE_NOTE_ORANGE_BONES ||
-        type == ICX360_SOURCE_NOTE_ORANGE_BOUNCE;
-}
-
-static void apply_big_hit(ICX360_Rhythm *game)
-{
-    ++game->big_hit_serial;
-    if (game->hazard_mode == ICX360_HAZARD_DISABLED)
-        return;
-    if (game->hazard_mode == ICX360_HAZARD_LETHAL)
-        game->health_milli = 0;
-    else
-        game->health_milli -= ICX360_BIG_HIT_HEALTH_MILLI;
+    if (game->health_milli > 1000) game->health_milli = 1000;
     if (game->health_milli <= 0) {
         game->health_milli = 0;
         game->game_over = 1;
     }
 }
 
-static void register_miss(ICX360_Rhythm *game, ICX360_Note *note)
+static void record_miss_presentation(ICX360_Rhythm *game, const ICX360_Note *note)
 {
-    if (note->kind != ICX360_NOTE_HURT &&
-        is_silent_when_late(note->source_note_type)) {
-        note->state = ICX360_NOTE_HIT; /* consumed without any penalty */
-        return;
-    }
-    note->state = ICX360_NOTE_MISSED;
-    game->misses++;
-    game->combo = 0;
-    game->score -= 10;
-    if (note->kind != ICX360_NOTE_HURT &&
-        is_big_hit_on_miss(note->source_note_type)) {
-        apply_big_hit(game);
-    } else {
-        game->health_milli -= 100;
-        if (game->health_milli < 0) game->health_milli = 0;
-        if (game->health_milli == 0) game->game_over = 1;
-    }
-    game->last_judgement = ICX360_JUDGE_MISS;
     game->last_miss_lane = note->lane;
     game->last_miss_kind = note->kind;
     game->last_miss_source_type = note->source_note_type;
     ++game->miss_serial;
-    publish_mechanic_event(game, note,
-        mechanic_on_miss(note->source_note_type), 0);
 }
 
-static void register_hit(ICX360_Rhythm *game, ICX360_Note *note, uint32_t delta)
+/* PlayState.bigHit(): lethal in mechanic mode 0, otherwise -0.8 health. The
+   note is consumed, vocals mute, and the miss animation plays, but it is not
+   a combo-breaking miss. */
+static void big_hit(
+    ICX360_Rhythm *game, ICX360_Note *note, int was_hit)
 {
-    /* Psych-style Hurt Notes punish contact instead of awarding a hit. */
-    if (note->kind == ICX360_NOTE_HURT) {
-        note->state = ICX360_NOTE_MISSED;
-        game->misses++;
-        game->combo = 0;
-        game->score -= 50;
-        game->health_milli -= 200;
-        if (game->health_milli < 0) game->health_milli = 0;
-        if (game->health_milli == 0) game->game_over = 1;
-        game->last_judgement = ICX360_JUDGE_MISS;
-        game->last_miss_lane = note->lane;
-        game->last_miss_kind = note->kind;
-        game->last_miss_source_type = note->source_note_type;
-        ++game->miss_serial;
-        publish_mechanic_event(game, note,
-            mechanic_on_hit(note->source_note_type), 0);
-        return;
+    note->state = ICX360_NOTE_HIT;
+    ++game->big_hit_serial;
+    if (game->hazard_mode == ICX360_HAZARD_LETHAL) {
+        game->health_milli = 0;
+        game->game_over = 1;
+    } else {
+        game->health_milli -= ICX360_BIG_HIT_HEALTH_MILLI;
     }
-    /* Contact with an avoid-note is the penalty: it is neither a hit nor a
-       miss, and earns no score or combo. */
-    if (is_avoid_note(note->source_note_type)) {
-        note->state = ICX360_NOTE_HIT;
-        apply_big_hit(game);
-        publish_mechanic_event(game, note,
-            mechanic_on_hit(note->source_note_type), 1);
-        return;
+    clamp_health(game);
+    game->vocals_muted = 1;
+    record_miss_presentation(game, note);
+    publish_mechanic_event(game, note, ICX360_MECHANIC_HAZARD, was_hit);
+}
+
+static void ink_hit(ICX360_Rhythm *game, ICX360_Note *note)
+{
+    note->state = ICX360_NOTE_HIT; /* ink notes are consumed without score */
+    game->vocals_muted = 1;
+    game->ink_timer_ms = 0;
+    if (game->ink_progress < ICX360_INK_DEATH_PROGRESS) {
+        ++game->ink_progress;
+    } else {
+        game->health_milli = 0; /* playerDie() ignores the mechanic mode */
+        game->game_over = 1;
     }
-    game->health_milli += 20;
-    if (game->health_milli > 1000) game->health_milli = 1000;
+    publish_mechanic_event(game, note, ICX360_MECHANIC_INK, 1);
+}
+
+/* popUpScore + hitGoodNote for a normal-path hit. */
+static void normal_hit(
+    ICX360_Rhythm *game, ICX360_Note *note, uint32_t delta, int extra_heal)
+{
+    int32_t heal;
     note->state = note->sustain_ms > 0 ?
         ICX360_NOTE_HOLDING : ICX360_NOTE_HIT;
-    game->hits++;
-    game->combo++;
+
     if (delta <= game->sick_window_ms) {
         game->score += 350;
+        heal = extra_heal ? 100 : 50;
+        game->accuracy_points += 1000;
+        game->hits++;
         game->last_judgement = ICX360_JUDGE_SICK;
     } else if (delta <= game->good_window_ms) {
         game->score += 200;
+        heal = extra_heal ? 40 : 20;
+        game->accuracy_points += 750;
+        game->hits++;
         game->last_judgement = ICX360_JUDGE_GOOD;
-    } else {
-        game->score += 50;
+    } else if (delta <= game->bad_window_ms) {
+        heal = -ICX360_BAD_HEALTH_MILLI;
+        game->accuracy_points += 500;
+        game->hits++;
         game->last_judgement = ICX360_JUDGE_BAD;
+    } else {
+        /* "shit": -300 score, -0.2 health, counted as a miss. The source
+           zeroes the combo and then hitGoodNote adds one, leaving combo 1. */
+        game->score -= 300;
+        heal = -ICX360_SHIT_HEALTH_MILLI;
+        game->misses++;
+        game->combo = 0;
+        game->last_judgement = ICX360_JUDGE_SHIT;
     }
+    game->health_milli += heal;
+    game->combo++;
+    game->vocals_muted = 0;
+    clamp_health(game);
     game->last_hit_lane = note->lane;
     game->last_hit_kind = note->kind;
     game->last_hit_source_type = note->source_note_type;
     ++game->hit_serial;
-    publish_mechanic_event(game, note,
-        mechanic_on_hit(note->source_note_type), 1);
+}
+
+/* Psych-style Hurt Notes punish contact instead of awarding a hit. */
+static void hurt_hit(ICX360_Rhythm *game, ICX360_Note *note)
+{
+    note->state = ICX360_NOTE_MISSED;
+    game->misses++;
+    game->combo = 0;
+    game->score -= 50;
+    game->health_milli -= 200;
+    clamp_health(game);
+    game->last_judgement = ICX360_JUDGE_MISS;
+    record_miss_presentation(game, note);
+}
+
+static void register_hit(ICX360_Rhythm *game, ICX360_Note *note, uint32_t delta)
+{
+    const uint8_t type = effective_type(game, note);
+
+    if (note->kind == ICX360_NOTE_HURT) {
+        hurt_hit(game, note);
+        publish_mechanic_event(game, note,
+            type == ICX360_SOURCE_NOTE_STANDARD ? ICX360_MECHANIC_NONE :
+            ICX360_MECHANIC_HAZARD, 0);
+        return;
+    }
+
+    switch (type) {
+    case ICX360_SOURCE_NOTE_BLUE_BONES:
+    case ICX360_SOURCE_NOTE_DEATH_INK:
+    case ICX360_SOURCE_NOTE_TUNNEL_DEATH:
+    case ICX360_SOURCE_NOTE_BLUE_BOUNCE:
+        big_hit(game, note, 1);
+        break;
+    case ICX360_SOURCE_NOTE_INK:
+    case ICX360_SOURCE_NOTE_TUNNEL_INK:
+        ink_hit(game, note);
+        break;
+    case ICX360_SOURCE_NOTE_DEVIL_FIRE:
+        note->state = ICX360_NOTE_HIT;
+        game->health_milli -= ICX360_FIRE_HEALTH_MILLI;
+        clamp_health(game);
+        publish_mechanic_event(game, note, ICX360_MECHANIC_DEVIL_FIRE, 1);
+        break;
+    case ICX360_SOURCE_NOTE_PARRY:
+        normal_hit(game, note, delta, 1);
+        game->card_ready = 1; /* meterUpdate(): cardfloat += 200 (cap 200) */
+        publish_mechanic_event(game, note, ICX360_MECHANIC_PARRY, 1);
+        break;
+    case ICX360_SOURCE_NOTE_ORANGE_BONES:
+    case ICX360_SOURCE_NOTE_ORANGE_BOUNCE:
+        normal_hit(game, note, delta, 1);
+        break;
+    case ICX360_SOURCE_NOTE_TRICKY:
+        normal_hit(game, note, delta, 1);
+        publish_mechanic_event(game, note, ICX360_MECHANIC_TRICKY, 1);
+        break;
+    case ICX360_SOURCE_NOTE_FLASH:
+        normal_hit(game, note, delta, 0);
+        publish_mechanic_event(game, note, ICX360_MECHANIC_FLASH, 1);
+        break;
+    default:
+        normal_hit(game, note, delta, 0);
+        break;
+    }
+}
+
+/* Late note handling per type (PlayState.update). */
+static void register_late(ICX360_Rhythm *game, ICX360_Note *note)
+{
+    const uint8_t type = effective_type(game, note);
+
+    if (note->kind == ICX360_NOTE_HURT) {
+        /* Not-a-source type: late Hurt Notes keep the previous behaviour. */
+        note->state = ICX360_NOTE_MISSED;
+        game->misses++;
+        game->combo = 0;
+        game->score -= 10;
+        game->health_milli -= ICX360_MISS_HEALTH_MILLI;
+        clamp_health(game);
+        game->last_judgement = ICX360_JUDGE_MISS;
+        record_miss_presentation(game, note);
+        return;
+    }
+
+    switch (type) {
+    case ICX360_SOURCE_NOTE_ORANGE_BONES:
+    case ICX360_SOURCE_NOTE_ORANGE_BOUNCE:
+        big_hit(game, note, 0);
+        return;
+    case ICX360_SOURCE_NOTE_FLASH:
+        note->state = ICX360_NOTE_HIT;
+        game->vocals_muted = 1;
+        publish_mechanic_event(game, note, ICX360_MECHANIC_FLASH, 0);
+        return;
+    case ICX360_SOURCE_NOTE_BLUE_BONES:
+    case ICX360_SOURCE_NOTE_INK:
+    case ICX360_SOURCE_NOTE_DEATH_INK:
+    case ICX360_SOURCE_NOTE_PARRY:
+    case ICX360_SOURCE_NOTE_TUNNEL_DEATH:
+    case ICX360_SOURCE_NOTE_TUNNEL_INK:
+    case ICX360_SOURCE_NOTE_DEVIL_FIRE:
+        note->state = ICX360_NOTE_HIT; /* despawns with no penalty */
+        return;
+    default:
+        break; /* 0, 6, 8, 11: normal miss */
+    }
+
+    note->state = ICX360_NOTE_MISSED;
+    game->misses++;
+    game->combo = 0;
+    game->score -= 10;
+    game->health_milli -= ICX360_MISS_HEALTH_MILLI;
+    clamp_health(game);
+    game->vocals_muted = 1;
+    game->last_judgement = ICX360_JUDGE_MISS;
+    record_miss_presentation(game, note);
+}
+
+static void drop_hold(ICX360_Rhythm *game, ICX360_Note *note)
+{
+    note->state = ICX360_NOTE_MISSED;
+    game->misses++;
+    game->health_milli -= ICX360_HOLD_DROP_HEALTH_MILLI;
+    clamp_health(game);
+    game->last_judgement = ICX360_JUDGE_MISS;
+    record_miss_presentation(game, note);
 }
 
 static void update_holds(
@@ -253,9 +372,9 @@ static void update_holds(
             note->state = ICX360_NOTE_HIT;
             game->score += 50;
             game->health_milli += 5;
-            if (game->health_milli > 1000) game->health_milli = 1000;
+            clamp_health(game);
         } else if (lane_held == NULL || !lane_held[note->lane]) {
-            register_miss(game, note);
+            drop_hold(game, note);
         }
     }
 }
@@ -271,14 +390,25 @@ void icx360_rhythm_update_input(
         return;
 
     game->song_time_ms += elapsed_ms;
+    if (game->ink_progress > 0) {
+        game->ink_timer_ms += elapsed_ms;
+        if (game->ink_timer_ms >= ICX360_INK_RESET_MS)
+            game->ink_progress = 0; /* inkProg resets after timer + fade */
+    }
+
     /* Opponent and third-character notes are timed by the song, not judged
-       against the local controller. Resolve their visual notes on schedule. */
+       against the local controller; mechanic-disabled specials are removed. */
     for (size_t i = 0; i < game->note_count; ++i) {
         ICX360_Note *note = &game->notes[i];
-        if (note->owner != ICX360_NOTE_OWNER_PLAYER &&
-            note->state == ICX360_NOTE_PENDING &&
-            game->song_time_ms > (int64_t)note->time_ms + game->bad_window_ms)
+        if (note->state != ICX360_NOTE_PENDING)
+            continue;
+        if (note->owner != ICX360_NOTE_OWNER_PLAYER) {
+            if (game->song_time_ms >
+                (int64_t)note->time_ms + game->bad_window_ms)
+                note->state = ICX360_NOTE_HIT;
+        } else if (effective_type(game, note) == TYPE_REMOVED) {
             note->state = ICX360_NOTE_HIT;
+        }
     }
     update_holds(game, lane_held);
     if (game->game_over) { refresh_accuracy(game); return; }
@@ -290,19 +420,24 @@ void icx360_rhythm_update_input(
         if (lane_pressed != NULL && lane_pressed[lane]) {
             for (size_t i = game->next_note; i < game->note_count; ++i) {
                 ICX360_Note *note = &game->notes[i];
+                uint8_t type;
                 int64_t difference;
                 uint32_t delta;
                 if (note->state != ICX360_NOTE_PENDING ||
                     note->owner != ICX360_NOTE_OWNER_PLAYER)
                     continue;
                 if (note->time_ms > (uint64_t)game->song_time_ms +
-                    game->bad_window_ms)
+                    WINDOW_ORANGE_MS)
                     break;
                 if (note->lane != lane)
                     continue;
+                type = effective_type(game, note);
                 difference = (int64_t)note->time_ms - game->song_time_ms;
                 delta = (uint32_t)(difference < 0 ? -difference : difference);
-                if (delta <= game->bad_window_ms && delta < best_delta) {
+                if (difference >= 0 ? delta > early_window(game, type) :
+                                      delta > late_window(game, type))
+                    continue;
+                if (delta < best_delta) {
                     best = note;
                     best_delta = delta;
                 }
@@ -319,8 +454,8 @@ void icx360_rhythm_update_input(
             note->owner != ICX360_NOTE_OWNER_PLAYER)
             continue;
         if ((int64_t)game->song_time_ms >
-            (int64_t)note->time_ms + game->bad_window_ms)
-            register_miss(game, note);
+            (int64_t)note->time_ms + game->shit_window_ms)
+            register_late(game, note);
         else
             break;
         if (game->game_over) break;
@@ -347,6 +482,8 @@ void icx360_rhythm_pause(ICX360_Rhythm *game, int paused)
 
 void icx360_rhythm_reset(ICX360_Rhythm *game)
 {
+    const uint8_t hazard_mode = game != NULL ? game->hazard_mode : 0;
+    const uint8_t nightmare = game != NULL ? game->nightmare_song : 0;
     if (game == NULL || game->notes == NULL)
         return;
     for (size_t i = 0; i < game->note_count; ++i) {
@@ -360,10 +497,16 @@ void icx360_rhythm_reset(ICX360_Rhythm *game)
     game->misses = 0;
     game->hits = 0;
     game->accuracy_milli = 1000;
+    game->accuracy_points = 0;
     game->health_milli = 500;
     game->paused = 0;
     game->game_over = 0;
+    game->hazard_mode = hazard_mode;     /* settings survive a retry */
+    game->nightmare_song = nightmare;
     game->big_hit_serial = 0;
+    game->vocals_muted = 0;
+    game->card_ready = 0;
+    game->ink_timer_ms = 0;
     game->last_judgement = ICX360_JUDGE_NONE;
     game->hit_serial = 0;
     game->last_hit_lane = 0;

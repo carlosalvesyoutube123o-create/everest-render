@@ -73,7 +73,7 @@ void icx360_session_update(ICX360_Session *session, const ICX360_Input *input)
             session->last_battle_time_ms = now;
         }
         session->mixer->voices[1].volume =
-            icx360_battle_vocals_gain(&session->battle);
+            icx360_battle_vocals_gain(&session->song->rhythm);
         if (session->song->rhythm.game_over) {
             icx360_audio_voice_stop(session->mixer, 0);
             icx360_audio_voice_stop(session->mixer, 1);

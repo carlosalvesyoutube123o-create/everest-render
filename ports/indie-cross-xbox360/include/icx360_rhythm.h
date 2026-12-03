@@ -71,21 +71,31 @@ typedef enum {
     ICX360_JUDGE_SICK,
     ICX360_JUDGE_GOOD,
     ICX360_JUDGE_BAD,
-    ICX360_JUDGE_MISS
+    ICX360_JUDGE_MISS,
+    ICX360_JUDGE_SHIT /* appended: keeps existing enum values stable */
 } ICX360_Judgement;
 
-/* Source mechanic-difficulty setting (matrix: lethal in the strictest mode,
-   health penalties otherwise, and fully removable in ordinary songs).
-   Zero-initialised default is PENALTY. */
+/* Source mechanicType (PlayState.hx): 0 = lethal hazards, 1 = health
+   penalties (default), 2 = mechanics disabled (special notes removed or
+   converted to normal notes outside Nightmare songs). The zero-initialised
+   default here is PENALTY, so the enum order differs from the source ints. */
 typedef enum {
     ICX360_HAZARD_PENALTY = 0,
     ICX360_HAZARD_LETHAL,
     ICX360_HAZARD_DISABLED
 } ICX360_HazardMode;
 
-/* Provisional "big hit" health cost in 1/1000 units. The exact original value
-   is not yet verified against the target archive. */
-#define ICX360_BIG_HIT_HEALTH_MILLI 250
+/* Health is stored in 1/1000 units. The source uses 0..2, so one source unit
+   is 500 milli. Values below are the source constants converted. */
+#define ICX360_BIG_HIT_HEALTH_MILLI 400     /* bigHit(): -0.8 */
+#define ICX360_FIRE_HEALTH_MILLI 200        /* Devil fire: -0.4 */
+#define ICX360_MISS_HEALTH_MILLI 80         /* late normal note: -0.1 + -0.06 */
+#define ICX360_SHIT_HEALTH_MILLI 100        /* "shit" rating: -0.2 */
+#define ICX360_BAD_HEALTH_MILLI 30          /* "bad" rating: -0.06 */
+#define ICX360_HOLD_DROP_HEALTH_MILLI 100   /* dropped sustain: -0.2 */
+#define ICX360_INK_FADE_START_MS 2000       /* ink timer before fade */
+#define ICX360_INK_RESET_MS 3200            /* + 1.2 s fade, then inkProg = 0 */
+#define ICX360_INK_DEATH_PROGRESS 5         /* a hit at progress > 4 kills */
 
 typedef struct {
     ICX360_Note *notes;
@@ -101,9 +111,15 @@ typedef struct {
     uint32_t sick_window_ms;
     uint32_t good_window_ms;
     uint32_t bad_window_ms;
+    uint32_t shit_window_ms; /* outer hit window and tooLate boundary (166 ms) */
     uint8_t paused;
     uint8_t game_over;
     uint8_t hazard_mode; /* ICX360_HazardMode */
+    uint8_t nightmare_song; /* Nightmare songs keep mechanics even when disabled */
+    uint8_t vocals_muted;   /* set by ink/big hits/misses, cleared by the next hit */
+    uint8_t card_ready;     /* Cuphead meter full (cardfloat >= 200) */
+    uint32_t ink_timer_ms;  /* time since the last ink hit */
+    int32_t accuracy_points; /* sick 1000, good 750, bad 500 */
     uint32_t big_hit_serial; /* increments on every hazard penalty */
     ICX360_Judgement last_judgement;
     uint32_t hit_serial;
