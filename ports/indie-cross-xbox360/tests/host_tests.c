@@ -506,7 +506,7 @@ static void test_indie_cross_mechanic_events(void)
 
     /* Orange bones punish a miss, not a successful dodge. */
     pressed[2] = 0;
-    icx360_rhythm_update(&game, 235, pressed);
+    icx360_rhythm_update(&game, 236, pressed);
     assert(game.last_mechanic_event == ICX360_MECHANIC_HAZARD);
     assert(!game.last_mechanic_was_hit);
     assert(game.last_mechanic_source_type == ICX360_SOURCE_NOTE_ORANGE_BONES);
