@@ -135,13 +135,58 @@ static void publish_mechanic_event(
         ++game->parry_count;
 }
 
+/* PlayState.update(): at zero health the hall stage spends karma (kr) first;
+   other stages die immediately. Health is left at 2/99 (10 milli) while karma
+   remains. */
+static void check_death(ICX360_Rhythm *game)
+{
+    if (game->health_milli > 0) return;
+    if (!game->kr_enabled) {
+        game->health_milli = 0;
+        game->game_over = 1;
+        return;
+    }
+    if (game->kr_micro <= 0) {
+        game->health_milli = 0;
+        game->game_over = 1;
+        return;
+    }
+    game->kr_micro += (int64_t)game->health_milli * 1000;
+    game->health_milli = game->kr_micro > 0 ? 10 : 0;
+}
+
 static void clamp_health(ICX360_Rhythm *game)
 {
     if (game->health_milli > 1000) game->health_milli = 1000;
-    if (game->health_milli <= 0) {
+    check_death(game);
+}
+
+/* kr trails health upward instantly and drains 1/5.5 source health per
+   second above it (about 90.9 milli per second). */
+static void update_karma(ICX360_Rhythm *game, uint32_t elapsed_ms)
+{
+    const int64_t health_micro = (int64_t)game->health_milli * 1000;
+    if (!game->kr_enabled) return;
+    if (game->kr_micro < health_micro) {
+        game->kr_micro = health_micro;
+    } else if (game->kr_micro > health_micro) {
+        game->kr_micro -= (int64_t)elapsed_ms * 909 / 10;
+    }
+    if (game->kr_micro > 1000000) game->kr_micro = 1000000;
+}
+
+void icx360_rhythm_apply_damage(
+    ICX360_Rhythm *game, int32_t milli, int lethal_in_mode0)
+{
+    if (game == NULL) return;
+    if (lethal_in_mode0 && game->hazard_mode == ICX360_HAZARD_LETHAL) {
+        game->kr_micro = 0; /* playerDie() ignores karma */
         game->health_milli = 0;
         game->game_over = 1;
+        return;
     }
+    game->health_milli -= milli;
+    clamp_health(game);
 }
 
 static void record_miss_presentation(ICX360_Rhythm *game, const ICX360_Note *note)
@@ -390,6 +435,9 @@ void icx360_rhythm_update_input(
         return;
 
     game->song_time_ms += elapsed_ms;
+    update_karma(game, elapsed_ms);
+    check_death(game);
+    if (game->game_over) return;
     if (game->ink_progress > 0) {
         game->ink_timer_ms += elapsed_ms;
         if (game->ink_timer_ms >= ICX360_INK_RESET_MS)
@@ -484,6 +532,7 @@ void icx360_rhythm_reset(ICX360_Rhythm *game)
 {
     const uint8_t hazard_mode = game != NULL ? game->hazard_mode : 0;
     const uint8_t nightmare = game != NULL ? game->nightmare_song : 0;
+    const uint8_t kr_enabled = game != NULL ? game->kr_enabled : 0;
     if (game == NULL || game->notes == NULL)
         return;
     for (size_t i = 0; i < game->note_count; ++i) {
@@ -503,9 +552,11 @@ void icx360_rhythm_reset(ICX360_Rhythm *game)
     game->game_over = 0;
     game->hazard_mode = hazard_mode;     /* settings survive a retry */
     game->nightmare_song = nightmare;
+    game->kr_enabled = kr_enabled;
     game->big_hit_serial = 0;
     game->vocals_muted = 0;
     game->card_ready = 0;
+    game->kr_micro = 0;
     game->ink_timer_ms = 0;
     game->last_judgement = ICX360_JUDGE_NONE;
     game->hit_serial = 0;

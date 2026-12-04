@@ -23,6 +23,8 @@ typedef struct {
     bool pause_pressed;
     bool reset_pressed;
     bool exit_pressed;
+    bool dodge_pressed;  /* RB: dodge prompt (source SPACE) */
+    bool attack_pressed; /* R3: attack slot (source attack left/right) */
 } ICX360_Input;
 
 /*

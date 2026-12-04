@@ -115,6 +115,8 @@ typedef struct {
     uint8_t paused;
     uint8_t game_over;
     uint8_t hazard_mode; /* ICX360_HazardMode */
+    uint8_t kr_enabled;     /* Sans hall stage: karma buffer before death */
+    int64_t kr_micro;       /* karma in 1/1,000,000 health-range units (milli*1000) */
     uint8_t nightmare_song; /* Nightmare songs keep mechanics even when disabled */
     uint8_t vocals_muted;   /* set by ink/big hits/misses, cleared by the next hit */
     uint8_t card_ready;     /* Cuphead meter full (cardfloat >= 200) */
@@ -159,5 +161,9 @@ void icx360_rhythm_update(
 void icx360_rhythm_pause(ICX360_Rhythm *game, int paused);
 void icx360_rhythm_reset(ICX360_Rhythm *game);
 uint32_t icx360_rhythm_remaining(const ICX360_Rhythm *game);
+/* Scripted damage (dodge attacks): lethal_in_mode0 kills in LETHAL mode like
+   playerDie(); otherwise milli health is removed. Honors the hall karma rule. */
+void icx360_rhythm_apply_damage(
+    ICX360_Rhythm *game, int32_t milli, int lethal_in_mode0);
 
 #endif

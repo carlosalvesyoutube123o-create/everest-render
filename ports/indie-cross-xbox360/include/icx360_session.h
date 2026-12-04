@@ -2,6 +2,7 @@
 #define ICX360_SESSION_H
 
 #include "icx360_battle.h"
+#include "icx360_dodge.h"
 #include "icx360_input.h"
 #include "icx360_song.h"
 
@@ -21,6 +22,9 @@ typedef struct {
     ICX360_SessionState state;
     ICX360_Battle battle;
     int64_t last_battle_time_ms;
+    ICX360_Dodge dodge;
+    size_t dodge_cursor;     /* first scripted event not yet dispatched */
+    int64_t last_dodge_time_ms;
 } ICX360_Session;
 
 /* Binds an already loaded song to a mixer. */

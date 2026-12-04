@@ -837,6 +837,26 @@ int main(void)
                 if (bt->parry_flash_ms > 0)
                     draw_rect(0, 0, (float)width, (float)height, 1.0f, 0.4f, 0.7f,
                         0.3f * (float)bt->parry_flash_ms / (float)ICX360_PARRY_FLASH_MS);
+                {
+                    const ICX360_Dodge *dg = &session.dodge;
+                    /* Dodge prompt: press RB; blue bones mean stand still. */
+                    if (dg->active && dg->can_press && dg->hud_enabled) {
+                        const int blue = dg->type == ICX360_DODGE_BLUE;
+                        draw_rect(((float)width - 360.0f) * 0.5f, 170.0f, 360.0f, 60.0f,
+                            blue ? 0.10f : 0.95f, blue ? 0.45f : 0.55f,
+                            blue ? 1.00f : 0.10f, 0.85f);
+                        icx360_hud_draw_text(draw_hud_pixel, NULL,
+                            blue ? "DONT MOVE" : "RB DODGE",
+                            ((float)width - 300.0f) * 0.5f, 185.0f, 3.0f,
+                            1.0f, 1.0f, 1.0f, 1.0f);
+                    }
+                    /* Karma buffer (Sans hall stage) trails the health bar. */
+                    if (song.rhythm.kr_enabled && song.rhythm.kr_micro > 0) {
+                        const float kr = (float)song.rhythm.kr_micro / 1000000.0f;
+                        draw_rect(((float)width - 360.0f) * 0.5f, 96.0f,
+                            360.0f * kr, 6.0f, 1.0f, 0.0f, 1.0f, 0.9f);
+                    }
+                }
                 for (unsigned card = 0; card < ICX360_CARD_MAX; ++card)
                     draw_rect(60.0f + (float)card * 34.0f, 110.0f, 26.0f, 38.0f,
                         card < bt->cards ? 1.0f : 0.18f,

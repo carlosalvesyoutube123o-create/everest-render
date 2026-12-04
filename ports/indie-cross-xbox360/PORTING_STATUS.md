@@ -57,6 +57,8 @@ The artifacts are temporary GitHub Actions artifacts and expire on 2026-12-16. T
 
 - [x] Verified on the host (2026-12-03/04): the current importer, including the new timeline/event parser, accepted all 47 chart JSON files taken from the user's 36-part archive (`validate_all_source_charts.py`). The archive is a compiled Windows build (assets + one `modchart.lua`, no Haxe), so per-song boss logic must come from the public upstream source (brightfyregit/Indie-Cross-Public, 1.5.0), whose `PlayState.hx` is ~12.8k lines and is not yet ported.
 
+- [x] Scripted events: `tools/extract_scripts.py` extracts the original per-song step events (dodge attacks, camera zoom punches, bump rate, dodge-HUD off) from `PlayState.defineSteps()` into `icx360_scripts_data.c` (120 events, 11 songs, plus Devil's Gambit's 48-beat hadoken); they are merged into the song timeline with tempo-aware step conversion. Dodge attacks (`icx360_dodge`) follow `dodgeAttackEvent()`: sans/orange/sammy/cuphead must be dodged (RB), blue must NOT be pressed, chaser always costs 0.1, hadoken 1.4 (lethal with Mugman), roundabout 0.6, lethal in mode 0, disabled in mode 2. Hall-stage karma buffer ported. NOT ported: character/stage animations, tweens and shader effects in those scripts, Cuphead bullets/projectile visuals, Sans bone-attack visuals, striker/piper attack actors (`bfAttack`), roundabout→rb_back chaining (depends on animation length), and all other songs' non-dodge scripts.
+
 ## Partially implemented / not faithful yet
 
 - [ ] Full original note-type and event behavior; source note IDs 0–13 are explicitly named and preserved, but their original gameplay effects are not yet implemented.

@@ -5,6 +5,8 @@
 #include "icx360_atlas.h"
 #include "icx360_battle.h"
 #include "icx360_camera.h"
+#include "icx360_dodge.h"
+#include "icx360_script.h"
 #include "icx360_input.h"
 #include "icx360_hud.h"
 #include "icx360_ogg.h"
@@ -928,6 +930,158 @@ static void test_camera_beats_and_events(void)
     assert(cam.next_event == 0);
 }
 
+static void test_dodge_attacks(void)
+{
+    ICX360_Note notes[1] = {{ .time_ms = 99999, .lane = 0 }};
+    ICX360_Rhythm game;
+    ICX360_Dodge d;
+    assert(icx360_rhythm_init(&game, notes, 1));
+    icx360_dodge_reset(&d);
+
+    /* Sans alarm: waits two beats (crochet 500 ms -> 1000 ms). */
+    assert(icx360_dodge_trigger(&d, &game, ICX360_DODGE_SANS, 0, 500.0f));
+    assert(d.active && d.can_press && !d.can_pause && d.resolve_in_ms == 1000);
+    assert(!icx360_dodge_trigger(&d, &game, ICX360_DODGE_SANS, 0, 500.0f));
+    icx360_dodge_press(&d, &game);
+    assert(d.pressed && d.dodge_count == 1 && !d.can_press);
+    icx360_dodge_update(&d, &game, 1000);
+    assert(d.last_outcome == ICX360_DODGE_OUTCOME_DODGED && game.health_milli == 500);
+    assert(d.active && d.can_pause);
+    icx360_dodge_update(&d, &game, ICX360_DODGE_CLEAR_AFTER_MS);
+    assert(!d.active);
+
+    /* Not pressing costs 1.0 source health (500) -> exactly dead from 500. */
+    assert(icx360_dodge_trigger(&d, &game, ICX360_DODGE_ORANGE, 0, 500.0f));
+    icx360_dodge_update(&d, &game, 1000);
+    assert(d.last_outcome == ICX360_DODGE_OUTCOME_HIT && game.game_over);
+
+    /* Blue: standing still is safe, pressing is the penalty (-0.5 health). */
+    assert(icx360_rhythm_init(&game, notes, 1));
+    icx360_dodge_reset(&d);
+    assert(icx360_dodge_trigger(&d, &game, ICX360_DODGE_BLUE, 0, 500.0f));
+    icx360_dodge_update(&d, &game, 1000);
+    assert(d.last_outcome == ICX360_DODGE_OUTCOME_AVOIDED && game.health_milli == 500);
+    icx360_dodge_update(&d, &game, ICX360_DODGE_CLEAR_AFTER_MS);
+    game.health_milli = 900;
+    assert(icx360_dodge_trigger(&d, &game, ICX360_DODGE_BLUE, 0, 500.0f));
+    icx360_dodge_press(&d, &game);
+    assert(game.health_milli == 400 && d.last_outcome == ICX360_DODGE_OUTCOME_BLUE_PRESSED);
+    icx360_dodge_update(&d, &game, 1000);
+    assert(game.health_milli == 400); /* no second penalty at resolution */
+    icx360_dodge_update(&d, &game, ICX360_DODGE_CLEAR_AFTER_MS);
+
+    /* Cuphead default is a hadoken (-1.4 = 700), chaser always -0.1 and
+       cannot be dodged, roundabout is -0.6. */
+    game.health_milli = 1000;
+    assert(icx360_dodge_trigger(&d, &game, ICX360_DODGE_CUPHEAD, 0, 500.0f));
+    assert(d.special == ICX360_DODGE_SPECIAL_HADOKEN && d.resolve_in_ms == 700);
+    icx360_dodge_update(&d, &game, 700);
+    assert(game.health_milli == 300);
+    icx360_dodge_update(&d, &game, ICX360_DODGE_CLEAR_AFTER_MS);
+    game.health_milli = 1000;
+    assert(icx360_dodge_trigger(&d, &game, ICX360_DODGE_CUPHEAD,
+                                ICX360_DODGE_SPECIAL_CHASER, 500.0f));
+    assert(d.resolve_in_ms == 2200);
+    icx360_dodge_press(&d, &game);
+    icx360_dodge_update(&d, &game, 2200);
+    assert(game.health_milli == 950);
+    icx360_dodge_update(&d, &game, ICX360_DODGE_CLEAR_AFTER_MS);
+    game.health_milli = 1000;
+    assert(icx360_dodge_trigger(&d, &game, ICX360_DODGE_CUPHEAD,
+                                ICX360_DODGE_SPECIAL_ROUNDABOUT, 500.0f));
+    assert(d.resolve_in_ms == 900);
+    icx360_dodge_update(&d, &game, 900);
+    assert(game.health_milli == 700 && !d.can_pause); /* roundabout keeps pause off */
+    /* RB_BACK may interrupt a running event. */
+    assert(icx360_dodge_trigger(&d, &game, ICX360_DODGE_CUPHEAD,
+                                ICX360_DODGE_SPECIAL_RB_BACK, 500.0f));
+
+    /* Lethal mode: any failed dodge is death; disabled mode never starts one. */
+    assert(icx360_rhythm_init(&game, notes, 1));
+    icx360_dodge_reset(&d);
+    game.hazard_mode = ICX360_HAZARD_LETHAL;
+    assert(icx360_dodge_trigger(&d, &game, ICX360_DODGE_SANS, 0, 500.0f));
+    icx360_dodge_update(&d, &game, 1000);
+    assert(game.game_over);
+    assert(icx360_rhythm_init(&game, notes, 1));
+    icx360_dodge_reset(&d);
+    game.hazard_mode = ICX360_HAZARD_DISABLED;
+    assert(!icx360_dodge_trigger(&d, &game, ICX360_DODGE_SANS, 0, 500.0f));
+
+    /* Knockout: with Mugman on stage a missed hadoken is lethal. */
+    assert(icx360_rhythm_init(&game, notes, 1));
+    icx360_dodge_reset(&d);
+    d.mug_can_hit = 1;
+    assert(icx360_dodge_trigger(&d, &game, ICX360_DODGE_CUPHEAD, 0, 500.0f));
+    icx360_dodge_update(&d, &game, 700);
+    assert(game.game_over);
+}
+
+static void test_script_events_and_dispatch(void)
+{
+    ICX360_Timeline tl;
+    ICX360_Note notes[1] = {{ .time_ms = 99999, .lane = 0 }};
+    ICX360_Rhythm game;
+    ICX360_Dodge d;
+    size_t cursor = 0;
+    unsigned dodges = 0, blues = 0;
+
+    memset(&tl, 0, sizeof(tl));
+    tl.initial_bpm = 120.0f; /* 125 ms per step */
+    assert(icx360_timeline_time_at_step(&tl, 4) == 500);
+    assert(icx360_script_apply(&tl, "bad-time") == 18);
+    for (size_t i = 0; i < tl.event_count; ++i) {
+        if (strcmp(tl.events[i].name, "Dodge") == 0) {
+            ++dodges;
+            if (strcmp(tl.events[i].value1, "blue") == 0) ++blues;
+        }
+    }
+    assert(dodges == 18 && blues == 9);          /* strictly alternating */
+    assert(icx360_script_apply(&tl, "no-such-song") == 0);
+
+    /* The first scripted bad-time event is a blue dodge at step 32 (4000 ms). */
+    assert(icx360_rhythm_init(&game, notes, 1));
+    icx360_dodge_reset(&d);
+    icx360_dodge_dispatch_events(&d, &game, &tl, &cursor, 3999);
+    assert(!d.active);
+    icx360_dodge_dispatch_events(&d, &game, &tl, &cursor, 4000);
+    assert(d.active && d.type == ICX360_DODGE_BLUE);
+
+    /* Tempo changes feed through the step conversion: 16 steps at 120 BPM
+       are 2000 ms, then the tempo halves so a step takes 250 ms. */
+    memset(&tl, 0, sizeof(tl));
+    tl.initial_bpm = 120.0f;
+    tl.bpm_count = 1;
+    tl.bpm[0] = (ICX360_BpmPoint){ 2000, 60.0f };
+    assert(icx360_timeline_time_at_step(&tl, 16) == 2000);
+    assert(icx360_timeline_time_at_step(&tl, 20) == 3000);
+}
+
+static void test_hall_karma(void)
+{
+    ICX360_Note notes[1] = {{ .time_ms = 99999, .lane = 0 }};
+    ICX360_Rhythm game;
+    const uint8_t none[4] = {0,0,0,0};
+    assert(icx360_rhythm_init(&game, notes, 1));
+    game.kr_enabled = 1;
+    icx360_rhythm_update(&game, 10, none);
+    assert(game.kr_micro == 500000);             /* kr tracks full health */
+    icx360_rhythm_apply_damage(&game, 400, 0);   /* health 100, kr stays 500 */
+    icx360_rhythm_update(&game, 1000, none);
+    assert(game.kr_micro < 500000 && game.kr_micro > 400000); /* drains ~91/s */
+    /* Dropping to zero spends karma instead of dying. */
+    icx360_rhythm_apply_damage(&game, 100, 0);
+    assert(!game.game_over && game.health_milli == 10);
+    /* Lethal scripted damage ignores karma. */
+    game.hazard_mode = ICX360_HAZARD_LETHAL;
+    icx360_rhythm_apply_damage(&game, 1, 1);
+    assert(game.game_over);
+    /* Outside the hall, zero health is immediate death. */
+    assert(icx360_rhythm_init(&game, notes, 1));
+    icx360_rhythm_apply_damage(&game, 500, 0);
+    assert(game.game_over);
+}
+
 static void test_battle_state(void)
 {
     ICX360_Rhythm rhythm;
@@ -1013,6 +1167,9 @@ int main(void)
     test_hazard_rules();
     test_judgement_windows_and_ink();
     test_ink_death_and_parry_card();
+    test_dodge_attacks();
+    test_script_events_and_dispatch();
+    test_hall_karma();
     test_battle_state();
     test_health_game_over();
     test_audio_mixer();

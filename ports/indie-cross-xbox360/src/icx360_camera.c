@@ -54,6 +54,9 @@ void icx360_camera_update(
         if (strcmp(e->name, "Add Camera Zoom") == 0) {
             camera->zoom += e->value1[0] ? (float)atof(e->value1) : 0.015f;
             camera->hud_zoom += e->value2[0] ? (float)atof(e->value2) : 0.03f;
+        } else if (strcmp(e->name, "Bump Rate") == 0) {
+            const int rate = atoi(e->value1);
+            if (rate > 0) camera->bump_every_beats = rate;
         } else if (strcmp(e->name, "Set Camera Zoom") == 0) {
             float z = (float)atof(e->value1);
             if (z > 0.0f) { camera->base_zoom = z; camera->zoom = z; }

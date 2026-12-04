@@ -1,4 +1,5 @@
 #include "icx360_song.h"
+#include "icx360_script.h"
 
 #include "icx360_assets.h"
 
@@ -71,11 +72,30 @@ int icx360_song_load(
         goto cleanup;
     if (!icx360_chart_parse_timeline(json, json_size, &song->timeline))
         goto cleanup;
+    {
+        /* Chart folder is the song id ("data/knockout/knockout-hard.json"). */
+        char song_id[64] = {0};
+        const char *end = strrchr(chart_path, '/');
+        if (end != NULL && end != chart_path) {
+            const char *start = end;
+            size_t n;
+            while (start > chart_path && start[-1] != '/') --start;
+            n = (size_t)(end - start);
+            if (n > 0 && n < sizeof(song_id)) memcpy(song_id, start, n);
+        }
+        (void)icx360_script_apply(&song->timeline, song_id);
+    }
     free(json);
     json = NULL;
 
     if (!icx360_rhythm_init(&song->rhythm, song->notes, song->note_count))
         goto cleanup;
+    /* The hall stage (Sans) uses the karma buffer before death. */
+    song->rhythm.kr_enabled = strcmp(song->chart_info.stage, "hall") == 0;
+    /* PlayState.create(): inNightmareSong = devils-gambit, bad-time, despair. */
+    song->rhythm.nightmare_song = strstr(chart_path, "devils-gambit") != NULL ||
+        strstr(chart_path, "bad-time") != NULL ||
+        strstr(chart_path, "despair") != NULL;
     if (!icx360_asset_resolve(resolved, sizeof(resolved),
         audio_library, instrumental_path) ||
         !icx360_ogg_stream_open(&song->instrumental_stream, resolved))

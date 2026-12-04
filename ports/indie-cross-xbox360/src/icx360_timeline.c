@@ -74,3 +74,19 @@ size_t icx360_timeline_first_event_at_or_after(
     while (i < tl->event_count && (int64_t)tl->events[i].time_ms < from_ms) ++i;
     return i;
 }
+
+uint32_t icx360_timeline_time_at_step(const ICX360_Timeline *tl, int step)
+{
+    double target_beats, beats = 0.0, at = 0.0, bpm;
+    if (tl == NULL || step <= 0) return 0;
+    target_beats = (double)step / 4.0;
+    bpm = tl->initial_bpm > 0.0f ? tl->initial_bpm : 100.0;
+    for (size_t i = 0; i < tl->bpm_count; ++i) {
+        const double t = (double)tl->bpm[i].time_ms;
+        const double segment_end = beats + (t - at) * bpm / 60000.0;
+        if (target_beats <= segment_end) break;
+        beats = segment_end; at = t;
+        if (tl->bpm[i].bpm > 0.0f) bpm = tl->bpm[i].bpm;
+    }
+    return (uint32_t)(at + (target_beats - beats) * 60000.0 / bpm + 0.5);
+}
