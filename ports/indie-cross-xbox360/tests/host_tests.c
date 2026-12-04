@@ -1420,6 +1420,7 @@ static void test_save_profile(void)
     assert(icx360_save_get_score(&save, "knockout", ICX360_DIFFICULTY_HARD) == 5000);
     assert(icx360_save_get_combo_rank(&save, "knockout", ICX360_DIFFICULTY_HARD) == 4);
     assert(!icx360_save_record_song(&save, "knockout", ICX360_DIFFICULTY_EASY, 9999, 4, 1));
+    assert(!icx360_save_record_song(&save, "knockout", ICX360_DIFFICULTY_EASY, -1, 4, 0));
     assert(icx360_save_get_score(&save, "knockout", ICX360_DIFFICULTY_EASY) == 0);
 
     /* Unlock rules from PlayState.endSong()/checkHiddenChars(). */
@@ -1450,6 +1451,9 @@ static void test_save_profile(void)
         assert(icx360_save_serialize(&invalid, blob, sizeof(blob)) == 0);
         invalid = save;
         invalid.secret_chars_locked[0] = 2;
+        assert(icx360_save_serialize(&invalid, blob, sizeof(blob)) == 0);
+        invalid = save;
+        invalid.entries[0].score = -1;
         assert(icx360_save_serialize(&invalid, blob, sizeof(blob)) == 0);
     }
 
