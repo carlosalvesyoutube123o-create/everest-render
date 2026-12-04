@@ -51,9 +51,11 @@ The artifacts are temporary GitHub Actions artifacts and expire on 2026-12-16. T
 
 - [x] Note rules ported from the public Indie Cross 1.5.0 source (Note.hx / PlayState.hx), with health converted to the 0..1000 scale: 166/135/90/45 ms windows including the "shit" rating (-300, -0.2 health, combo restarts at 1), narrow 33 ms windows for blue/ink/death/flash/tunnel/fire notes, wider orange window; late normal notes (0,6,8,11) cost -0.16 health; avoid-notes (1,4,9,11 on contact) cost -0.8 (lethal in mechanic mode 0); orange (2,12) late = big hit; Devil fire contact -0.4; ink notes build a 5-step counter (6th hit inside 3.2 s kills) and mute vocals until the next normal hit; parry hits fill the single Cuphead attack slot; Technicolor Tussle, Knockout and Devil's Gambit gain 1.75 card meter per sick (115 sicks fill the 200-point slot), with meter reset on use; late flash notes trigger the flash sequence with no miss; mechanic mode 2 removes or normalises special notes outside Nightmare songs. The mechanic-mode score multiplier is now applied when recording saved results; full parity across every results path still needs validation.
 
-- [x] Gameplay camera: song-clock beat bumps (every 4 beats across tempo changes) and "Add Camera Zoom"/"Set Camera Zoom" events drive a decaying zoom; the HUD zoom currently scales the note field. Character/stage layer zoom is still pending (no stage layers exist yet).
+- [x] Gameplay camera: song-clock beat bumps (every 4 beats across tempo changes) and "Add Camera Zoom"/"Set Camera Zoom" events drive a decaying zoom; the HUD zoom currently scales the note field. Character/stage layer zoom remains pending.
 
-- [x] Battle state (`icx360_battle`): Bendy ink level/overlay with temporary vocals muting (wired to the vocals voice volume), Cuphead card meter and parry flash, flash-note sequence on miss, Devil-fire burn and hazard feedback; all driven by rhythm mechanic events and rendered as HUD overlays. Flash/burn durations are presentation values. Generic scripted dodge prompts and RB input are wired; Cuphead bullet/projectile visuals, Sans bone-attack visuals, Bendy actors and Devil attack patterns remain unimplemented and need the target archive's per-song scripts.
+- [x] Static stage background layers: source-mapped first-pass backgrounds for Cuphead field (including Knockout), Sans hall (including Burning in Hell), selected Bendy factory songs, Devil Hall, Papyrus and the default stage. Texture dimensions are read from ICXR headers and stage textures are released on song exit. Animated Nightmare Run layers, full parallax motion, stage actors, lighting and scripted transitions remain unimplemented.
+
+- [x] Battle state (`icx360_battle`): Bendy ink level/overlay with temporary vocals muting, Cuphead card meter and parry flash, flash-note sequence on miss, Devil-fire burn and hazard feedback. Spending a charged Cuphead card now restores sustain healing and triggers the source `hit`/`hit-alt` opponent reaction when that animation exists. Generic scripted dodge prompts and RB input are wired; Cuphead bullet/projectile visuals, Sans bone-attack visuals, Bendy actors and Devil attack patterns remain unimplemented.
 
 - [x] Verified on the host (2026-12-03/04): the current importer, including the new timeline/event parser, accepted all 47 chart JSON files taken from the user's 36-part archive (`validate_all_source_charts.py`). The archive is a compiled Windows build (assets + one `modchart.lua`, no Haxe), so per-song boss logic must come from the public upstream source (brightfyregit/Indie-Cross-Public, 1.5.0), whose `PlayState.hx` is ~12.8k lines and is not yet ported.
 
@@ -75,7 +77,7 @@ The artifacts are temporary GitHub Actions artifacts and expire on 2026-12-16. T
 - [ ] Complete visual effects, shaders, note splashes, lighting, filters and transitions.
 - [ ] Full menu, story/week selection, difficulty selection, freeplay, options, credits, unlocks and save data.
 - [ ] Dialogue, intros, outros, cutscenes and video playback.
-- [ ] Song-specific boss encounters, attacks, dodges, parries, souls, hazards and other special mechanics.
+- [ ] Song-specific boss encounters, attacks, dodges, parries, souls, hazards and other special mechanics; Cuphead card attack reaction and per-song healing restrictions are now partially ported.
 - [ ] Full original chart/event/script coverage and version-by-version content audit.
 - [ ] Memory, streaming, loading-time and frame-rate optimization for Xbox 360.
 - [ ] Controller mapping and audio timing validated on hardware.
