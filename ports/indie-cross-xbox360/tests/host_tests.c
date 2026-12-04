@@ -376,6 +376,24 @@ static void test_original_chart_import(void)
         }
     }
 
+    /* Excessively nested input must fail cleanly instead of exhausting
+       the game thread's stack. */
+    {
+        char deeply_nested[320];
+        size_t pos = 0, depth_i, rejected_count = 0;
+        const char prefix[] = "{\"song\":{\"notes\":[],\"deep\":";
+        memcpy(deeply_nested + pos, prefix, sizeof(prefix) - 1);
+        pos += sizeof(prefix) - 1;
+        for (depth_i = 0; depth_i < 140; ++depth_i)
+            deeply_nested[pos++] = '[';
+        for (depth_i = 0; depth_i < 140; ++depth_i)
+            deeply_nested[pos++] = ']';
+        deeply_nested[pos++] = '}';
+        deeply_nested[pos++] = '}';
+        assert(!icx360_chart_parse(deeply_nested, pos, 8, notes, 8,
+            &rejected_count, &info));
+    }
+
     /* A valid JSON prefix with trailing non-JSON bytes must be rejected. */
     {
         static const char trailing[] = "{\"song\":{\"notes\":[]}}garbage";
