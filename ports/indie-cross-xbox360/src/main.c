@@ -1205,6 +1205,30 @@ int main(void)
                 if (bt->parry_flash_ms > 0)
                     draw_rect(0, 0, (float)width, (float)height, 1.0f, 0.4f, 0.7f,
                         0.3f * (float)bt->parry_flash_ms / (float)ICX360_PARRY_FLASH_MS);
+                /* Cuphead's attack-slot meter: show charge progress and the
+                   ready state so the player can time the RB/R3 attack input. */
+                {
+                    const float meter_x = 24.0f;
+                    const float meter_y = (float)height - 54.0f;
+                    const float meter_w = 190.0f;
+                    const float fill = bt->cards != 0 ? 1.0f :
+                        (float)bt->card_meter_milli / 200000.0f;
+                    draw_rect(meter_x - 5.0f, meter_y - 19.0f,
+                        meter_w + 10.0f, 46.0f, 0.02f, 0.02f, 0.04f, 0.78f);
+                    draw_rect(meter_x, meter_y, meter_w, 12.0f,
+                        0.18f, 0.18f, 0.22f, 0.95f);
+                    if (fill > 0.0f)
+                        draw_rect(meter_x, meter_y, meter_w * fill, 12.0f,
+                            bt->cards != 0 ? 1.0f : 0.95f,
+                            bt->cards != 0 ? 0.72f : 0.48f,
+                            bt->cards != 0 ? 0.25f : 0.12f, 1.0f);
+                    icx360_hud_draw_text(draw_hud_pixel, NULL,
+                        bt->cards != 0 ? "CARD READY - RB" : "CARD METER",
+                        meter_x, meter_y - 16.0f, 1.35f,
+                        bt->cards != 0 ? 1.0f : 0.85f,
+                        bt->cards != 0 ? 0.78f : 0.9f,
+                        bt->cards != 0 ? 0.35f : 1.0f, 1.0f);
+                }
                 {
                     const ICX360_Dodge *dg = &session.dodge;
                     /* Script-specific dodge prompts and resolution feedback. */
