@@ -67,7 +67,7 @@ The artifacts are temporary GitHub Actions artifacts and expire on 2026-12-16. T
 
 - [x] Sustain heal ticks: each held sustain piece heals +0.015 source health (7.5 milli, sub-milli remainder carried) as in `goodNoteHit()`. Retry/reset now restores the source default `canheal=true`, preventing a prior attempt's scripted `Set Healing 0` from leaking into the next attempt. The active tick interval is refreshed from the tempo map at the end of each audio-clock update, so BPM changes also affect sustains already in progress. `hold_heal_disabled` mirrors the source `canheal` flag; extracted per-song `Set Healing` events now toggle it on the song clock for Devil's Gambit and Knockout. Host-tested; hardware-unverified.
 
-- [x] Reused player atlases now re-enter their configured looping idle animation at each song start, preventing the previous song's final sing/miss pose from carrying into the next track; the character clock is resynchronized to the new song clock. Hit/miss animation fallbacks also use the configured idle prefix instead of assuming the default Boyfriend atlas. Host/XEX build validation pending.
+- [x] Reused player atlases now re-enter their configured looping idle animation at each song start, preventing the previous song's final sing/miss pose from carrying into the next track; the character clock is resynchronized to the new song clock. Hit/miss animation fallbacks also use the configured idle prefix instead of assuming the default Boyfriend atlas. Reused opponent and third-character atlases likewise reset to their configured idle at each new song. Host/XEX build validation pending.
 
 ## Partially implemented / not faithful yet
 
