@@ -591,8 +591,7 @@ int icx360_chart_parse_timeline(
             }
             i = group_end;
         }
-        qsort(timeline->events, timeline->event_count,
-              sizeof(timeline->events[0]), compare_events);
+        sort_timeline_events_stable(timeline);
     }
     free(tokens);
     return 1;
