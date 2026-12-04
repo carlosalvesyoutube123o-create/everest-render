@@ -694,6 +694,11 @@ int main(void)
                         song.rhythm.hazard_mode = profile.hazard_mode;
                         icx360_save_on_song_start(&profile, current_song_id,
                             song.chart_info.player2);
+                        /* Secret-character unlocks happen when the song starts,
+                           not only after a successful clear. Persist them now so
+                           leaving or losing the song cannot discard the unlock. */
+                        if (!icx360_save_write_file(&profile, ICX360_PROFILE_PATH))
+                            xsdk_log_write("Profile unlock update could not be saved.");
                         results_recorded = false;
                         configure_player_character_for_song();
                         configure_opponent_character_for_song();
