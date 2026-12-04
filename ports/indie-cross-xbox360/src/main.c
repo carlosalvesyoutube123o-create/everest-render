@@ -316,10 +316,12 @@ static void stage_add_layer(
 static void configure_stage_for_song(void)
 {
     const char *stage;
+    float base_zoom = 0.9f;
     stage_unload();
     if (!song.loaded) return;
     stage = song.chart_info.stage;
     if (strcmp(stage, "field") == 0) {
+        base_zoom = 0.61f;
         if (strcmp(current_song_id, "knockout") == 0) {
             stage_add_layer("cup", "images/angry/CH-RN-00.icxrgba", 0, 0, 2.8f);
             stage_add_layer("cup", "images/angry/CH-RN-01.icxrgba", -75, 0, 2.8f);
@@ -330,11 +332,17 @@ static void configure_stage_for_song(void)
             stage_add_layer("cup", "images/Foreground.icxrgba", -100, -200, 3.6f);
         }
     } else if (strcmp(stage, "hall") == 0) {
+        base_zoom = 0.9f;
         stage_add_layer("sans",
             strcmp(current_song_id, "burning-in-hell") == 0
                 ? "images/halldark.icxrgba" : "images/hall.icxrgba",
             -300, 0, 1.5f);
     } else if (strcmp(stage, "factory") == 0) {
+        base_zoom = strcmp(current_song_id, "nightmare-run") == 0 ? 0.45f :
+            strcmp(current_song_id, "despair") == 0 ? 0.65f :
+            strcmp(current_song_id, "ritual") == 0 ? 0.375f :
+            strcmp(current_song_id, "imminent-demise") == 0 ? 0.55f :
+            strcmp(current_song_id, "freaky-machine") == 0 ? 0.85f : 0.65f;
         if (strcmp(current_song_id, "ritual") == 0)
             stage_add_layer("bendy", "images/SammyS.icxrgba", 0, 0, 1.0f);
         else if (strcmp(current_song_id, "imminent-demise") == 0)
@@ -342,17 +350,23 @@ static void configure_stage_for_song(void)
         else if (strcmp(current_song_id, "despair") == 0)
             stage_add_layer("bendy", "images/inky depths.icxrgba", -220, 200, 2.0f);
     } else if (strcmp(stage, "devilHall") == 0) {
+        base_zoom = strcmp(current_song_id, "devils-gambit") == 0 ? 0.65f : 0.45f;
         if (strcmp(current_song_id, "devils-gambit") == 0)
             stage_add_layer("cup", "images/nightmarecupbg.icxrgba", 0, 0, 2.0f);
         else
             stage_add_layer("shared", "images/bonusSongs/devil.icxrgba", 0, 0, 2.0f);
     } else if (strcmp(stage, "papyrus") == 0) {
+        base_zoom = 0.85f;
         stage_add_layer("shared", "images/bonusSongs/Papyrus_BG.icxrgba", 0, 0, 1.2f);
+    } else if (strcmp(stage, "theVoid") == 0) {
+        base_zoom = 0.575f;
     } else {
+        base_zoom = 0.9f;
         stage_add_layer_at("shared", "images/stageback.icxrgba", -600, -200, 1.0f, 0);
         stage_add_layer_at("shared", "images/stagefront.icxrgba", -650, 600, 1.1f, 0);
         stage_add_layer_at("shared", "images/stagecurtains.icxrgba", -500, -300, 0.9f, 0);
     }
+    icx360_camera_init(&camera, base_zoom);
 }
 
 static void draw_stage_background(uint32_t width, uint32_t height)
@@ -362,15 +376,21 @@ static void draw_stage_background(uint32_t width, uint32_t height)
     if (!renderer_ready || width == 0 || height == 0) return;
     for (size_t i = 0; i < stage_layer_count; ++i) {
         const ICX360_StageLayer *layer = &stage_layers[i];
-        const float w = (float)layer->width * layer->scale * sx;
-        const float h = (float)layer->height * layer->scale * sy;
+        const float zoom = camera.zoom > 0.1f ? camera.zoom : 1.0f;
+        const float w = (float)layer->width * layer->scale * sx * zoom;
+        const float h = (float)layer->height * layer->scale * sy * zoom;
         const float center_x = layer->centered
             ? (1280.0f - (float)layer->width * layer->scale) * 0.5f : 0.0f;
         const float center_y = layer->centered
             ? (720.0f - (float)layer->height * layer->scale) * 0.5f : 0.0f;
+        const float source_x = (layer->x + center_x) * sx;
+        const float source_y = (layer->y + center_y) * sy;
+        const float x = (float)width * 0.5f +
+            (source_x - (float)width * 0.5f) * zoom;
+        const float y = (float)height * 0.5f +
+            (source_y - (float)height * 0.5f) * zoom;
         icx360_sprite_renderer_draw(&sprite_renderer, &layer->texture,
-            (layer->x + center_x) * sx, (layer->y + center_y) * sy,
-            w, h, 1.0f, 1.0f, 1.0f, 1.0f);
+            x, y, w, h, 1.0f, 1.0f, 1.0f, 1.0f);
     }
 }
 
