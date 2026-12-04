@@ -245,6 +245,94 @@ static XsdkTexture white_texture;
 static bool renderer_ready;
 static bool texture_ready;
 
+typedef struct {
+    XsdkTexture texture;
+    float x, y, scale;
+} ICX360_StageLayer;
+
+static ICX360_StageLayer stage_layers[3];
+static size_t stage_layer_count;
+
+static void stage_unload(void)
+{
+    for (size_t i = 0; i < stage_layer_count; ++i)
+        icx360_texture_unload(&stage_layers[i].texture);
+    memset(stage_layers, 0, sizeof(stage_layers));
+    stage_layer_count = 0;
+}
+
+static void stage_add_layer(
+    const char *library, const char *path, float x, float y, float scale)
+{
+    ICX360_StageLayer *layer;
+    if (stage_layer_count >= sizeof(stage_layers) / sizeof(stage_layers[0]) ||
+        !renderer_ready || path == NULL || path[0] == '\\0' ||
+        scale <= 0.0f)
+        return;
+    layer = &stage_layers[stage_layer_count];
+    if (!icx360_texture_load(&layer->texture, library, path))
+        return;
+    layer->x = x;
+    layer->y = y;
+    layer->scale = scale;
+    ++stage_layer_count;
+}
+
+/* First-pass static stage layers using the exact source library/path IDs.
+   Song-specific animated actors and parallax tweens remain separate work. */
+static void configure_stage_for_song(void)
+{
+    const char *stage;
+    stage_unload();
+    if (!song.loaded) return;
+    stage = song.chart_info.stage;
+    if (strcmp(stage, "field") == 0) {
+        if (strcmp(current_song_id, "knockout") == 0) {
+            stage_add_layer("cup", "images/angry/CH-RN-00.icxrgba", 0, 0, 2.8f);
+            stage_add_layer("cup", "images/angry/CH-RN-01.icxrgba", -75, 0, 2.8f);
+            stage_add_layer("cup", "images/angry/CH-RN-02.icxrgba", -100, -200, 3.6f);
+        } else {
+            stage_add_layer("cup", "images/BG-00.icxrgba", 0, 0, 2.8f);
+            stage_add_layer("cup", "images/BG-01.icxrgba", -75, 0, 2.8f);
+            stage_add_layer("cup", "images/Foreground.icxrgba", -100, -200, 3.6f);
+        }
+    } else if (strcmp(stage, "hall") == 0) {
+        stage_add_layer("sans",
+            strcmp(current_song_id, "burning-in-hell") == 0
+                ? "images/halldark.icxrgba" : "images/hall.icxrgba",
+            -300, 0, 1.5f);
+    } else if (strcmp(stage, "factory") == 0) {
+        if (strcmp(current_song_id, "ritual") == 0)
+            stage_add_layer("bendy", "images/SammyS.icxrgba", 0, 0, 1.0f);
+        else if (strcmp(current_song_id, "imminent-demise") == 0)
+            stage_add_layer("bendy", "images/first/BG01.icxrgba", -300, 0, 1.0f);
+        else if (strcmp(current_song_id, "despair") == 0)
+            stage_add_layer("bendy", "images/inky depths.icxrgba", -220, 200, 2.0f);
+        else if (strcmp(current_song_id, "nightmare-run") == 0)
+            stage_add_layer("bendy", "images/run/Fuck_the_hallway.icxrgba", -200, -50, 3.0f);
+    } else if (strcmp(stage, "papyrus") == 0) {
+        stage_add_layer("shared", "images/bonusSongs/Papyrus_BG.icxrgba", 0, 0, 1.2f);
+    } else {
+        stage_add_layer("shared", "images/stageback.icxrgba", -600, -200, 1.0f);
+        stage_add_layer("shared", "images/stagefront.icxrgba", -650, 600, 1.1f);
+        stage_add_layer("shared", "images/stagecurtains.icxrgba", -500, -300, 0.9f);
+    }
+}
+
+static void draw_stage_background(uint32_t width, uint32_t height)
+{
+    const float sx = (float)width / 1280.0f;
+    const float sy = (float)height / 720.0f;
+    if (!renderer_ready || width == 0 || height == 0) return;
+    for (size_t i = 0; i < stage_layer_count; ++i) {
+        const ICX360_StageLayer *layer = &stage_layers[i];
+        const float w = (float)layer->texture.width * layer->scale * sx;
+        const float h = (float)layer->texture.height * layer->scale * sy;
+        icx360_sprite_renderer_draw(&sprite_renderer, &layer->texture,
+            layer->x * sx, layer->y * sy, w, h, 1.0f, 1.0f, 1.0f, 1.0f);
+    }
+}
+
 static bool configured_song(void)
 {
     return ICX360_CHART_PATH[0] != '\0' &&
@@ -713,6 +801,7 @@ int main(void)
             configure_player_character_for_song();
             configure_opponent_character_for_song();
             configure_player3_character_for_song();
+            configure_stage_for_song();
             song_ready = true;
             if (icx360_audio_device_open()) {
                 audio_ready = true;
@@ -778,6 +867,7 @@ int main(void)
                         configure_player_character_for_song();
                         configure_opponent_character_for_song();
                         configure_player3_character_for_song();
+                        configure_stage_for_song();
                         if (!icx360_session_start(&session)) {
                             xsdk_log_write("Selected song could not start.");
                             icx360_session_stop(&session);
@@ -793,6 +883,7 @@ int main(void)
                      session.state == ICX360_SESSION_GAME_OVER) && input.cancel_pressed &&
                     catalog_ready) {
                     icx360_session_stop(&session);
+                    stage_unload();
                     song_ready = false;
                 } else {
                     icx360_session_update(&session, &input);
@@ -954,6 +1045,8 @@ int main(void)
                 break;
             }
             xsdk_gpu_resolve(front_buffer, width, height, CLEAR_ARGB);
+            if (song_ready && song.loaded)
+                draw_stage_background(width, height);
             /* Characters belong to the scene layer: draw them before notes,
                battle effects, HUD and modal screens so they cannot cover UI. */
             if (song_ready && opponent_ready)
