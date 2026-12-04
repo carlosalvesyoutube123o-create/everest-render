@@ -43,6 +43,24 @@ void icx360_battle_update(
     battle->hazard_flash_ms = tick_down(battle->hazard_flash_ms, elapsed_ms);
     battle->parry_flash_ms = tick_down(battle->parry_flash_ms, elapsed_ms);
 
+    /* Cuphead's source meter gains 1.75 for each sick on these songs only. */
+    if (rhythm->sicks < (int32_t)battle->seen_sicks)
+        battle->seen_sicks = 0;
+    if (rhythm->sicks > (int32_t)battle->seen_sicks) {
+        uint32_t gained = (uint32_t)(rhythm->sicks - (int32_t)battle->seen_sicks);
+        battle->seen_sicks = (uint32_t)rhythm->sicks;
+        if (rhythm->card_gain_enabled && battle->cards == 0) {
+            uint64_t meter = (uint64_t)battle->card_meter_milli +
+                (uint64_t)gained * 1750u;
+            battle->card_meter_milli = meter >= 200000u ? 200000u : (uint32_t)meter;
+            if (battle->card_meter_milli >= 200000u) {
+                battle->cards = ICX360_CARD_MAX;
+                battle->card_meter_milli = 200000u;
+                /* The meter is now one complete attack slot. */
+            }
+        }
+    }
+
     /* A reset rhythm restarts its serial; resync instead of missing events. */
     if (rhythm->mechanic_event_serial < battle->seen_event_serial)
         battle->seen_event_serial = 0;
@@ -83,6 +101,7 @@ int icx360_battle_spend_card(ICX360_Battle *battle, ICX360_Rhythm *rhythm)
 {
     if (battle == NULL || battle->cards == 0) return 0;
     battle->cards = 0;
+    battle->card_meter_milli = 0;
     if (rhythm != NULL) rhythm->card_ready = 0;
     return 1;
 }
