@@ -1414,6 +1414,42 @@ static void test_script_events_and_dispatch(void)
     icx360_dodge_dispatch_events(&d, &game, &tl, &cursor, 4000);
     assert(d.active && d.type == ICX360_DODGE_BLUE);
 
+    /* Per-song Cuphead scripts disable sustain healing at exact step times;
+       spending a charged card restores healing through battle state. */
+    memset(&tl, 0, sizeof(tl));
+    tl.initial_bpm = 120.0f;
+    tl.event_count = 3;
+    tl.events[0].time_ms = 100;
+    strcpy(tl.events[0].name, "Set Healing");
+    strcpy(tl.events[0].value1, "0");
+    tl.events[1].time_ms = 200;
+    strcpy(tl.events[1].name, "Set Healing");
+    strcpy(tl.events[1].value1, "1");
+    tl.events[2].time_ms = 300;
+    strcpy(tl.events[2].name, "Set Healing");
+    strcpy(tl.events[2].value1, "0");
+    {
+        size_t script_cursor = 0;
+        memset(&game, 0, sizeof(game));
+        icx360_script_dispatch_rhythm(&game, &tl, &script_cursor, 99);
+        assert(!game.hold_heal_disabled && script_cursor == 0);
+        icx360_script_dispatch_rhythm(&game, &tl, &script_cursor, 100);
+        assert(game.hold_heal_disabled && script_cursor == 1);
+        icx360_script_dispatch_rhythm(&game, &tl, &script_cursor, 250);
+        assert(!game.hold_heal_disabled && script_cursor == 2);
+        icx360_script_dispatch_rhythm(&game, &tl, &script_cursor, 300);
+        assert(game.hold_heal_disabled && script_cursor == 3);
+    }
+    memset(&tl, 0, sizeof(tl));
+    tl.initial_bpm = 120.0f;
+    assert(icx360_script_apply(&tl, "devils-gambit") >= 21);
+    {
+        unsigned healing_events = 0;
+        for (size_t i = 0; i < tl.event_count; ++i)
+            if (strcmp(tl.events[i].name, "Set Healing") == 0)
+                ++healing_events;
+        assert(healing_events == 5);
+    }
     /* Tempo changes feed through the step conversion: 16 steps at 120 BPM
        are 2000 ms, then the tempo halves so a step takes 250 ms. */
     memset(&tl, 0, sizeof(tl));
