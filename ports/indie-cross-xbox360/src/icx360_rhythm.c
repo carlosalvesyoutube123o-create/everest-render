@@ -101,13 +101,19 @@ static void update_holds(
         if (note->state != ICX360_NOTE_HOLDING)
             continue;
         end_time = (int64_t)note->time_ms + note->sustain_ms;
+        if (lane_held == NULL || !lane_held[note->lane]) {
+            register_miss(game, note);
+            continue;
+        }
+
+        /* Original sustain behavior restores 0.015 health per gameplay tick.
+         * health_milli uses a 0..1000 scale, so 0.015 maps to +15. */
+        game->health_milli += 15;
+        if (game->health_milli > 1000) game->health_milli = 1000;
+
         if (game->song_time_ms >= end_time) {
             note->state = ICX360_NOTE_HIT;
             game->score += 50;
-            game->health_milli += 5;
-            if (game->health_milli > 1000) game->health_milli = 1000;
-        } else if (lane_held == NULL || !lane_held[note->lane]) {
-            register_miss(game, note);
         }
     }
 }
