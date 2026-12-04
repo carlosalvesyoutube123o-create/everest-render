@@ -1491,6 +1491,17 @@ static void test_save_profile(void)
     assert(rename(path, "/tmp/icx360-test-save.bin.bak") == 0);
     assert(icx360_save_read_file(&loaded, path) &&
            loaded.hazard_mode == ICX360_HAZARD_DISABLED);
+    /* A truncated/corrupt primary must also fall back to the backup. */
+    {
+        static const uint8_t broken_profile[] = { 0x49, 0x43, 0x58, 0x53 };
+        FILE *broken = fopen(path, "wb");
+        assert(broken != NULL);
+        assert(fwrite(broken_profile, 1, sizeof(broken_profile), broken) ==
+               sizeof(broken_profile));
+        assert(fclose(broken) == 0);
+        assert(icx360_save_read_file(&loaded, path) &&
+               loaded.hazard_mode == ICX360_HAZARD_DISABLED);
+    }
     remove(path);
     remove("/tmp/icx360-test-save.bin.tmp");
     remove("/tmp/icx360-test-save.bin.bak");
