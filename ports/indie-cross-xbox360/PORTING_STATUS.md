@@ -101,3 +101,4 @@ The artifacts are temporary GitHub Actions artifacts and expire on 2026-12-16. T
 The original project is Haxe/OpenFL/Flixel-based; this port is a native replacement runtime. Porting means reimplementing behavior, not simply compiling the original project as an XEX. The current branch is a foundation and must not be described as a finished or fully playable port.
 
 - [x] Chart scroll-speed parsing rejects malformed/non-finite multipliers and safely handles invalid tween durations.
+- [x] Timeline step-to-millisecond conversion now saturates at `UINT32_MAX` for extreme chart step counts instead of performing an out-of-range floating-point-to-integer conversion; host regression coverage added. Hardware-unverified.
