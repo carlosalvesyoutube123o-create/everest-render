@@ -409,18 +409,21 @@ int icx360_chart_parse(
     return 1;
 }
 
-static void copy_token_text(
+static int copy_token_text(
     const char *src, const JsonToken *t, char *out, size_t capacity)
 {
     size_t n;
+    if (capacity == 0 || (t->type != JT_STRING && t->type != JT_PRIMITIVE))
+        return 0;
     out[0] = '\0';
-    if (t->type != JT_STRING && t->type != JT_PRIMITIVE) return;
     n = t->end - t->start;
-    if (t->type == JT_PRIMITIVE && n == 4 && memcmp(src + t->start, "null", 4) == 0)
-        return;
-    if (n >= capacity) n = capacity - 1;
+    if (t->type == JT_PRIMITIVE && n == 4 &&
+        memcmp(src + t->start, "null", 4) == 0)
+        return 1;
+    if (n >= capacity) return 0;
     memcpy(out, src + t->start, n);
     out[n] = '\0';
+    return 1;
 }
 
 static int compare_events(const void *a, const void *b)
@@ -562,14 +565,18 @@ int icx360_chart_parse_timeline(
                     }
                     e = &timeline->events[timeline->event_count++];
                     e->time_ms = (uint32_t)(time + 0.5);
-                    copy_token_text(json, &tokens[name_t],
-                        e->name, sizeof(e->name));
-                    if (v1_t < item_end)
-                        copy_token_text(json, &tokens[v1_t],
-                            e->value1, sizeof(e->value1));
-                    if (v2_t < item_end)
-                        copy_token_text(json, &tokens[v2_t],
-                            e->value2, sizeof(e->value2));
+                    if (!copy_token_text(json, &tokens[name_t],
+                            e->name, sizeof(e->name)) ||
+                        (v1_t < item_end &&
+                         !copy_token_text(json, &tokens[v1_t],
+                            e->value1, sizeof(e->value1))) ||
+                        (v2_t < item_end &&
+                         !copy_token_text(json, &tokens[v2_t],
+                            e->value2, sizeof(e->value2)))) {
+                        free(tokens);
+                        memset(timeline, 0, sizeof(*timeline));
+                        return 0;
+                    }
                 }
                 item = item_end;
             }
