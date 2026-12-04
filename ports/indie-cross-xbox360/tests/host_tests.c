@@ -1438,6 +1438,21 @@ static void test_save_profile(void)
     assert(!save.freeplay_locked[2]); /* secrets 0..4 found */
     save.hazard_mode = ICX360_HAZARD_LETHAL;
 
+    /* Reject impossible lock flags and duplicate profile keys instead of
+       persisting state that could unlock content or corrupt score lookup. */
+    {
+        ICX360_Save invalid = save;
+        invalid.freeplay_locked[0] = 2;
+        assert(icx360_save_serialize(&invalid, blob, sizeof(blob)) == 0);
+        invalid = save;
+        invalid.entry_count = 2;
+        invalid.entries[1] = invalid.entries[0];
+        assert(icx360_save_serialize(&invalid, blob, sizeof(blob)) == 0);
+        invalid = save;
+        invalid.secret_chars_locked[0] = 2;
+        assert(icx360_save_serialize(&invalid, blob, sizeof(blob)) == 0);
+    }
+
     /* Round trip, tamper detection and atomic file replacement. */
     n = icx360_save_serialize(&save, blob, sizeof(blob));
     assert(n > 0 && icx360_save_deserialize(&loaded, blob, n));
