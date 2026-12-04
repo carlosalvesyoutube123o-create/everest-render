@@ -216,7 +216,10 @@ int icx360_animation_from_prefix(
         return 0;
 
     for (size_t i = 0; i < atlas_count; ++i) {
-        if (strncmp(frames[i].name, prefix, prefix_length) == 0) {
+        if (strncmp(frames[i].name, prefix, prefix_length) == 0 &&
+            isdigit((unsigned char)frames[i].name[prefix_length])) {
+            /* Match a complete animation prefix followed by its frame number.
+               A plain "singLEFT" must not also collect "singLEFT-alt0000". */
             if (count >= index_capacity || i > UINT16_MAX)
                 return 0;
             index_storage[count++] = (uint16_t)i;
