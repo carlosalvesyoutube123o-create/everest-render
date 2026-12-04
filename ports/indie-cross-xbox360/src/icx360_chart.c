@@ -442,7 +442,7 @@ int icx360_chart_parse_timeline(
     memset(timeline, 0, sizeof(*timeline));
     tokens = calloc(JSON_MAX_TOKENS, sizeof(*tokens));
     if (tokens == NULL) return 0;
-    parser = (JsonParser){ json, json_size, 0, 0, tokens, SIZE_MAX };
+    parser = (JsonParser){ json, json_size, 0, 0, tokens, SIZE_MAX, 0 };
     if (!parse_value(&parser, SIZE_MAX)) { free(tokens); return 0; }
     skip_space(&parser);
     if (parser.pos != parser.length || tokens[0].type != JT_OBJECT) {
