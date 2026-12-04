@@ -379,6 +379,20 @@ static void test_original_chart_import(void)
     assert(notes[7].time_ms == 1900 && notes[7].owner == ICX360_NOTE_OWNER_OPPONENT);
     assert(notes[1].sustain_ms == 250 && notes[6].sustain_ms == 100);
 
+    /* Third-character IDs are retained for chart-driven atlas selection. */
+    {
+        static const char third_character_chart[] =
+            "{\"song\":{\"bpm\":120,\"player3\":\"cuphead\","
+            "\"notes\":[{\"sectionNotes\":[]}]}}";
+        ICX360_ChartInfo third_info;
+        size_t third_count = 0;
+        assert(icx360_chart_parse(third_character_chart,
+            sizeof(third_character_chart) - 1, 8,
+            notes, 8, &third_count, &third_info));
+        assert(third_count == 0);
+        assert(strcmp(third_info.player3, "cuphead") == 0);
+    }
+
     /* JSON containers must reject missing separators, duplicate commas,
        trailing commas and non-string object keys. */
     {
