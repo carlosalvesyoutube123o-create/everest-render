@@ -947,7 +947,7 @@ int main(void)
             } else if (song_ready && session.state == ICX360_SESSION_RESULTS) {
                 char score_text[32], accuracy_text[32];
                 (void)snprintf(score_text, sizeof(score_text), "SCORE %ld",
-                               (long)song.rhythm.score);
+                               (long)icx360_rhythm_final_score(&song.rhythm));
                 (void)snprintf(accuracy_text, sizeof(accuracy_text), "ACCURACY %ld%%",
                                (long)(song.rhythm.accuracy_milli/10));
                 draw_rect(0, 220.0f, (float)width, 290.0f, 0.015f,0.02f,0.04f,0.90f);
