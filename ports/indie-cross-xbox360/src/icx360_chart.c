@@ -14,6 +14,7 @@ typedef struct {
     size_t length, pos, count;
     JsonToken *tokens;
     size_t current_parent;
+    size_t depth;
 } JsonParser;
 
 static void skip_space(JsonParser *p)
@@ -100,7 +101,10 @@ static int parse_string(JsonParser *p, size_t parent)
 
 static int parse_container(JsonParser *p, size_t parent, char open, char close, JsonType type)
 {
-    size_t token = add_token(p, type, p->pos, parent);
+    size_t token;
+    if (p->depth >= 128u) return 0;
+    ++p->depth;
+    token = add_token(p, type, p->pos, parent);
     if (token == SIZE_MAX) return 0;
     ++p->pos;
     skip_space(p);
@@ -108,6 +112,7 @@ static int parse_container(JsonParser *p, size_t parent, char open, char close, 
     if (p->pos < p->length && p->src[p->pos] == close) {
         ++p->pos;
         p->tokens[token].end = p->pos;
+        --p->depth;
         return 1;
     }
 
@@ -141,6 +146,7 @@ static int parse_container(JsonParser *p, size_t parent, char open, char close, 
     if (p->pos >= p->length || p->src[p->pos] != close) return 0;
     ++p->pos;
     p->tokens[token].end = p->pos;
+    --p->depth;
     (void)open;
     return 1;
 }
@@ -269,7 +275,7 @@ int icx360_chart_parse(
     *note_count = 0;
     tokens = calloc(JSON_MAX_TOKENS, sizeof(*tokens));
     if (tokens == NULL) return 0;
-    parser = (JsonParser){ json, json_size, 0, 0, tokens, SIZE_MAX };
+    parser = (JsonParser){ json, json_size, 0, 0, tokens, SIZE_MAX, 0 };
     if (!parse_value(&parser, SIZE_MAX)) { free(tokens); return 0; }
     /* A chart must be exactly one JSON document; reject valid prefixes with
        trailing garbage instead of silently accepting a concatenated file. */
