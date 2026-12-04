@@ -363,6 +363,14 @@ static void test_sustain_heal_ticks(void)
     pressed[0] = 0;
     icx360_rhythm_update_input(&game, 400, pressed, held);
     assert(game.health_milli == 555);
+
+    /* A retry starts with source canheal=true; a previous song-script
+       Set Healing 0 must not leak into the next attempt. */
+    game.hazard_mode = ICX360_HAZARD_LETHAL;
+    icx360_rhythm_reset(&game);
+    assert(!game.hold_heal_disabled);
+    assert(game.hold_tick_ms == 100);
+    assert(game.hazard_mode == ICX360_HAZARD_LETHAL);
 }
 
 static void test_original_chart_import(void)
