@@ -860,6 +860,15 @@ int main(void)
                 break;
             }
             xsdk_gpu_resolve(front_buffer, width, height, CLEAR_ARGB);
+            /* Characters belong to the scene layer: draw them before notes,
+               battle effects, HUD and modal screens so they cannot cover UI. */
+            if (song_ready && opponent_ready)
+                draw_character_with_camera(&opponent_character, width, height);
+            if (song_ready && player3_ready)
+                draw_character_with_camera(&player3_character, width, height);
+            if (song_ready && character_ready)
+                draw_character_with_camera(&player_character, width, height);
+
             if (catalog_ready && !song_ready) {
                 const ICX360_CatalogEntry *entry = icx360_catalog_selected(&song_catalog);
                 char index_text[24];
@@ -987,12 +996,6 @@ int main(void)
                     icx360_hud_draw_text(draw_hud_pixel, NULL, "B SONG MENU",
                         (float)width*0.5f-120.0f, 470.0f, 2.0f, 0.6f,0.85f,1.0f,1.0f);
             }
-            if (opponent_ready && song_ready)
-                draw_character_with_camera(&opponent_character, width, height);
-            if (player3_ready && song_ready)
-                draw_character_with_camera(&player3_character, width, height);
-            if (character_ready && song_ready)
-                draw_character_with_camera(&player_character, width, height);
             xsdk_present_end();
         }
     }
