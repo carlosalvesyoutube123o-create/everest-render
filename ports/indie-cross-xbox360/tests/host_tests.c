@@ -1124,6 +1124,21 @@ static void test_timeline_bpm_events_and_speed(void)
     assert(icx360_timeline_scroll_speed_at(&tl, 2.0f, 9000) == 4.0f);
 
     assert(!icx360_chart_parse_timeline("{\"song\":{}}", 12, &tl));
+
+    /* Equal-time chart commands must retain their JSON source order. */
+    {
+        static const char simultaneous[] =
+            "{\"song\":{\"bpm\":120,\"notes\":[],\"events\":["
+            "[1000,[[\"Add Camera Zoom\",\"0.1\",\"\"]]],"
+            "[1000,[[\"Bump Rate\",\"2\",\"\"]]]"
+            "]}}";
+        assert(icx360_chart_parse_timeline(simultaneous,
+            sizeof(simultaneous) - 1, &tl));
+        assert(tl.event_count == 2);
+        assert(tl.events[0].time_ms == tl.events[1].time_ms);
+        assert(strcmp(tl.events[0].name, "Add Camera Zoom") == 0);
+        assert(strcmp(tl.events[1].name, "Bump Rate") == 0);
+    }
 }
 
 static void test_camera_beats_and_events(void)
