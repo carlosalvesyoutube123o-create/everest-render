@@ -1025,6 +1025,16 @@ static void test_audio_mixer(void)
     icx360_audio_voice_play(&mixer, 0, 1);
     icx360_audio_voice_stop(&mixer, 0);
     assert(!mixer.voices[0].playing);
+
+    /* Non-finite decoded samples are silenced before reaching the device. */
+    samples[0] = NAN;
+    samples[1] = INFINITY;
+    assert(icx360_audio_voice_set(&mixer, 1, samples, 300, 48000, 1.0f, 0));
+    icx360_audio_voice_play(&mixer, 1, 1);
+    icx360_audio_mix_frame(&mixer, output);
+    for (size_t i = 0; i < ICX360_AUDIO_FRAME_FLOATS; ++i)
+        assert(isfinite(output[i]));
+    assert(output[0] == 0.0f && output[ICX360_AUDIO_FRAME_SAMPLES] == 0.0f);
 }
 
 static void test_timeline_rejects_invalid_tempo_metadata(void)
