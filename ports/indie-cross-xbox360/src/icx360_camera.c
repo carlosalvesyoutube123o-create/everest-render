@@ -35,7 +35,8 @@ void icx360_camera_init(ICX360_Camera *camera, float base_zoom)
 {
     if (camera == NULL) return;
     memset(camera, 0, sizeof(*camera));
-    camera->base_zoom = isfinite(base_zoom) && base_zoom > 0.0f ? base_zoom : 1.0f;
+    camera->initial_zoom = isfinite(base_zoom) && base_zoom > 0.0f ? base_zoom : 1.0f;
+    camera->base_zoom = camera->initial_zoom;
     camera->zoom = camera->base_zoom;
     camera->hud_zoom = 1.0f;
     camera->bump_amount = 0.015f;
@@ -45,14 +46,12 @@ void icx360_camera_init(ICX360_Camera *camera, float base_zoom)
 
 void icx360_camera_reset(ICX360_Camera *camera)
 {
-    float base, amount;
-    int32_t every;
+    float initial, amount;
     if (camera == NULL) return;
-    base = camera->base_zoom; amount = camera->bump_amount;
-    every = camera->bump_every_beats;
-    icx360_camera_init(camera, base);
+    initial = camera->initial_zoom;
+    amount = camera->bump_amount;
+    icx360_camera_init(camera, initial);
     camera->bump_amount = amount;
-    camera->bump_every_beats = every;
 }
 
 void icx360_camera_update(
@@ -65,8 +64,11 @@ void icx360_camera_update(
         camera->next_event =
             icx360_timeline_first_event_at_or_after(timeline, song_time_ms);
         camera->last_beat = -1;
-        /* Do not carry transient zoom from the previous playback position. */
-        camera->zoom = camera->base_zoom;
+        /* A retry/restart replays the chart from its stage defaults: do not
+           carry Set Camera Zoom or Bump Rate state from the previous pass. */
+        camera->base_zoom = camera->initial_zoom;
+        camera->bump_every_beats = 4;
+        camera->zoom = camera->initial_zoom;
         camera->hud_zoom = 1.0f;
     }
     elapsed_s = ((double)song_time_ms - (double)camera->last_time_ms) / 1000.0;
