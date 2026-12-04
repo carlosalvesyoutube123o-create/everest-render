@@ -515,7 +515,10 @@ int icx360_chart_parse_timeline(
     }
 
     events = object_get(json, tokens, parser.count, song, "events");
-    if (events != SIZE_MAX && tokens[events].type == JT_ARRAY) {
+    if (events != SIZE_MAX) {
+        if (tokens[events].type != JT_ARRAY) {
+            free(tokens); memset(timeline, 0, sizeof(*timeline)); return 0;
+        }
         i = events + 1;
         while (i < parser.count && tokens[i].start < tokens[events].end) {
             size_t group_end = subtree_end(tokens, parser.count, i);
@@ -523,40 +526,44 @@ int icx360_chart_parse_timeline(
             int local_ok = 1;
             double time;
             if (tokens[i].type != JT_ARRAY || time_t >= group_end) {
-                i = group_end; continue;
+                free(tokens); memset(timeline, 0, sizeof(*timeline)); return 0;
             }
             time = token_number(json, &tokens[time_t], &local_ok);
             list_t = subtree_end(tokens, parser.count, time_t);
-            if (local_ok && time >= 0 && time <= 4294967295.0 &&
-                list_t < group_end && tokens[list_t].type == JT_ARRAY) {
-                item = list_t + 1;
-                while (item < group_end && tokens[item].start < tokens[list_t].end) {
-                    size_t item_end = subtree_end(tokens, parser.count, item);
-                    size_t name_t = item + 1, v1_t, v2_t;
-                    if (tokens[item].type == JT_ARRAY && name_t < item_end) {
-                        ICX360_ChartEvent *e;
-                        if (timeline->event_count >= ICX360_TIMELINE_MAX_EVENTS) {
-                            free(tokens);
-                            memset(timeline, 0, sizeof(*timeline));
-                            return 0;
-                        }
-                        e =
-                            &timeline->events[timeline->event_count++];
-                        e->time_ms = (uint32_t)(time + 0.5);
-                        copy_token_text(json, &tokens[name_t],
-                            e->name, sizeof(e->name));
-                        v1_t = subtree_end(tokens, parser.count, name_t);
-                        if (v1_t < item_end) {
-                            copy_token_text(json, &tokens[v1_t],
-                                e->value1, sizeof(e->value1));
-                            v2_t = subtree_end(tokens, parser.count, v1_t);
-                            if (v2_t < item_end)
-                                copy_token_text(json, &tokens[v2_t],
-                                    e->value2, sizeof(e->value2));
-                        }
-                    }
-                    item = item_end;
+            if (!local_ok || time < 0 || time > 4294967295.0 ||
+                list_t >= group_end || tokens[list_t].type != JT_ARRAY) {
+                free(tokens); memset(timeline, 0, sizeof(*timeline)); return 0;
+            }
+            item = list_t + 1;
+            while (item < group_end && tokens[item].start < tokens[list_t].end) {
+                size_t item_end = subtree_end(tokens, parser.count, item);
+                size_t name_t = item + 1, v1_t, v2_t;
+                if (tokens[item].type != JT_ARRAY || name_t >= item_end ||
+                    tokens[name_t].type != JT_STRING) {
+                    free(tokens); memset(timeline, 0, sizeof(*timeline)); return 0;
                 }
+                {
+                    ICX360_ChartEvent *e;
+                    if (timeline->event_count >= ICX360_TIMELINE_MAX_EVENTS) {
+                        free(tokens);
+                        memset(timeline, 0, sizeof(*timeline));
+                        return 0;
+                    }
+                    e = &timeline->events[timeline->event_count++];
+                    e->time_ms = (uint32_t)(time + 0.5);
+                    copy_token_text(json, &tokens[name_t],
+                        e->name, sizeof(e->name));
+                    v1_t = subtree_end(tokens, parser.count, name_t);
+                    if (v1_t < item_end) {
+                        copy_token_text(json, &tokens[v1_t],
+                            e->value1, sizeof(e->value1));
+                        v2_t = subtree_end(tokens, parser.count, v1_t);
+                        if (v2_t < item_end)
+                            copy_token_text(json, &tokens[v2_t],
+                                e->value2, sizeof(e->value2));
+                    }
+                }
+                item = item_end;
             }
             i = group_end;
         }
