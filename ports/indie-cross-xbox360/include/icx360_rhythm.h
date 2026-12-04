@@ -125,6 +125,7 @@ typedef struct {
     uint8_t nightmare_song; /* Nightmare songs keep mechanics even when disabled */
     uint8_t vocals_muted;   /* set by ink/big hits/misses, cleared by the next hit */
     uint8_t card_ready;     /* Cuphead meter full (cardfloat >= 200) */
+    uint8_t card_gain_enabled; /* Sick-note card gain for Cuphead songs. */
     uint32_t ink_timer_ms;  /* time since the last ink hit */
     int32_t accuracy_points; /* sick 1000, good 750, bad 500 */
     int32_t sicks, goods, bads, shits; /* rating counters for the combo rank */
