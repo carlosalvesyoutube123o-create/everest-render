@@ -354,6 +354,24 @@ static void test_original_chart_import(void)
     assert(notes[7].time_ms == 1900 && notes[7].owner == ICX360_NOTE_OWNER_OPPONENT);
     assert(notes[1].sustain_ms == 250 && notes[6].sustain_ms == 100);
 
+    /* JSON containers must reject missing separators, duplicate commas,
+       trailing commas and non-string object keys. */
+    {
+        static const char malformed[][48] = {
+            "{\"song\" {\"notes\":[]}}",
+            "{\"song\":{\"notes\":[,]}}",
+            "{\"song\":{\"notes\":[],}}",
+            "{song:{\"notes\":[]}}"
+        };
+        size_t malformed_i;
+        for (malformed_i = 0; malformed_i < 4; ++malformed_i) {
+            size_t rejected_count = 0;
+            assert(!icx360_chart_parse(malformed[malformed_i],
+                strlen(malformed[malformed_i]), 8, notes, 8,
+                &rejected_count, &info));
+        }
+    }
+
     /* A valid JSON prefix with trailing non-JSON bytes must be rejected. */
     {
         static const char trailing[] = "{\"song\":{\"notes\":[]}}garbage";
