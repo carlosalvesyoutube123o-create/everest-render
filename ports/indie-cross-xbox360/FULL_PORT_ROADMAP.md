@@ -23,7 +23,7 @@ The acceptance target is feature parity with one explicitly selected original In
 - [ ] Match source judgement windows, score weights, health gains/losses and miss rules.
 - [ ] Implement all note kinds and note-specific animations/sounds. The source IDs 0–13 are enumerated and regression-tested for both data_jump encodings, but gameplay effects remain pending.
 - [ ] Implement opponent notes and all player/opponent lane ownership rules. Chart ownership (player/opponent/player-three) is preserved and non-player notes are timed without local scoring; separate lanes and character choreography remain pending.
-- [ ] Implement BPM changes, speed changes, scroll direction and chart events.
+- [x] Implement BPM changes, speed changes and chart-event timeline parsing (including tempo-aware beat/step conversion and scroll-speed tweening); [ ] implement scroll-direction changes and complete event consumers; [ ] validate timing/input latency on real hardware.
 - [ ] Implement vocals muting/restore, instrumental sync, pause/resume and restart edge cases.
 - [ ] Validate timing and input latency on real hardware.
 
