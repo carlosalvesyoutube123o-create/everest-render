@@ -363,10 +363,12 @@ static void test_original_chart_import(void)
             "{\"song\":{\"notes\":[],}}",
             "{song:{\"notes\":[]}}",
             "{\"song\":{\"bpm\":01,\"notes\":[]}}",
-            "{\"song\":{\"bpm\":NaN,\"notes\":[]}}"
+            "{\"song\":{\"bpm\":NaN,\"notes\":[]}}",
+            "{\"song\":{\"stage\":\"bad\\q\",\"notes\":[]}}",
+            "{\"song\":{\"stage\":\"bad\\uZZZZ\",\"notes\":[]}}"
         };
         size_t malformed_i;
-        for (malformed_i = 0; malformed_i < 6; ++malformed_i) {
+        for (malformed_i = 0; malformed_i < 8; ++malformed_i) {
             size_t rejected_count = 0;
             assert(!icx360_chart_parse(malformed[malformed_i],
                 strlen(malformed[malformed_i]), 8, notes, 8,
