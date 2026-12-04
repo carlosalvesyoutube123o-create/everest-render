@@ -668,6 +668,11 @@ int main(void)
             if (input.exit_pressed)
                 running = false;
             if (catalog_ready && !song_ready) {
+                if (input.reset_pressed) {
+                    profile.hazard_mode = (uint8_t)((profile.hazard_mode + 1u) % 3u);
+                    if (!icx360_save_write_file(&profile, ICX360_PROFILE_PATH))
+                        xsdk_log_write("Mechanic mode could not be saved.");
+                }
                 if (input.left_pressed || input.down_pressed)
                     icx360_catalog_move(&song_catalog, -1);
                 else if (input.right_pressed || input.up_pressed)
@@ -900,9 +905,17 @@ int main(void)
                             60.0f, 320.0f, 2.0f, 1.0f,0.9f,0.4f,1.0f);
                     }
                 }
-                icx360_hud_draw_text(draw_hud_pixel, NULL, "DPAD SELECT", 60.0f, 390.0f, 2.0f, 0.7f,0.75f,0.85f,1.0f);
-                icx360_hud_draw_text(draw_hud_pixel, NULL, "A PLAY", 60.0f, 435.0f, 2.0f, 0.35f,1.0f,0.6f,1.0f);
-                icx360_hud_draw_text(draw_hud_pixel, NULL, "BACK EXIT", 60.0f, 480.0f, 2.0f, 1.0f,0.6f,0.6f,1.0f);
+                {
+                    const char *mode = profile.hazard_mode == ICX360_HAZARD_LETHAL
+                        ? "MODE LETHAL" : profile.hazard_mode == ICX360_HAZARD_DISABLED
+                        ? "MODE OFF" : "MODE PENALTY";
+                    icx360_hud_draw_text(draw_hud_pixel, NULL, mode, 60.0f, 350.0f,
+                        2.0f, 1.0f,0.75f,0.35f,1.0f);
+                }
+                icx360_hud_draw_text(draw_hud_pixel, NULL, "LB CHANGE MODE", 60.0f, 390.0f, 2.0f, 0.85f,0.75f,1.0f,1.0f);
+                icx360_hud_draw_text(draw_hud_pixel, NULL, "DPAD SELECT", 60.0f, 425.0f, 2.0f, 0.7f,0.75f,0.85f,1.0f);
+                icx360_hud_draw_text(draw_hud_pixel, NULL, "A PLAY", 60.0f, 460.0f, 2.0f, 0.35f,1.0f,0.6f,1.0f);
+                icx360_hud_draw_text(draw_hud_pixel, NULL, "BACK EXIT", 60.0f, 495.0f, 2.0f, 1.0f,0.6f,0.6f,1.0f);
             } else {
                 draw_gameplay(width, height);
             }
