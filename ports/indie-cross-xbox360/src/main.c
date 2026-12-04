@@ -871,6 +871,7 @@ int main(void)
                         if (!icx360_session_start(&session)) {
                             xsdk_log_write("Selected song could not start.");
                             icx360_session_stop(&session);
+                            stage_unload();
                             song_ready = false;
                         }
                     } else {
@@ -1197,6 +1198,7 @@ int main(void)
 
     if (song_ready)
         icx360_session_stop(&session);
+    stage_unload();
     if (audio_ready)
         icx360_audio_device_close();
     if (song_ready && song.loaded)
