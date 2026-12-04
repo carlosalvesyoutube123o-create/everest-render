@@ -34,6 +34,36 @@ static size_t add_token(JsonParser *p, JsonType type, size_t start, size_t paren
 
 static int parse_value(JsonParser *p, size_t parent);
 
+static int valid_primitive(const char *src, size_t start, size_t end)
+{
+    size_t i = start;
+    if ((end - start == 4 && memcmp(src + start, "true", 4) == 0) ||
+        (end - start == 5 && memcmp(src + start, "false", 5) == 0) ||
+        (end - start == 4 && memcmp(src + start, "null", 4) == 0))
+        return 1;
+    if (i < end && src[i] == '-') ++i;
+    if (i >= end) return 0;
+    if (src[i] == '0') {
+        ++i;
+        if (i < end && isdigit((unsigned char)src[i])) return 0;
+    } else {
+        if (src[i] < '1' || src[i] > '9') return 0;
+        while (i < end && isdigit((unsigned char)src[i])) ++i;
+    }
+    if (i < end && src[i] == '.') {
+        ++i;
+        if (i >= end || !isdigit((unsigned char)src[i])) return 0;
+        while (i < end && isdigit((unsigned char)src[i])) ++i;
+    }
+    if (i < end && (src[i] == 'e' || src[i] == 'E')) {
+        ++i;
+        if (i < end && (src[i] == '+' || src[i] == '-')) ++i;
+        if (i >= end || !isdigit((unsigned char)src[i])) return 0;
+        while (i < end && isdigit((unsigned char)src[i])) ++i;
+    }
+    return i == end;
+}
+
 static int parse_string(JsonParser *p, size_t parent)
 {
     size_t token;
@@ -122,6 +152,8 @@ static int parse_value(JsonParser *p, size_t parent)
            !isspace((unsigned char)p->src[p->pos])) ++p->pos;
     if (p->tokens[token].start == p->pos) return 0;
     p->tokens[token].end = p->pos;
+    if (!valid_primitive(p->src, p->tokens[token].start,
+                         p->tokens[token].end)) return 0;
     return 1;
 }
 
