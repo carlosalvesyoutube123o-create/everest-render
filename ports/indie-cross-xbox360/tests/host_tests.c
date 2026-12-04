@@ -977,6 +977,7 @@ static void test_timeline_capacity_is_not_silently_truncated(void)
     }
     json[pos++] = ']';
     json[pos++] = '}';
+    json[pos++] = '}';
     json[pos] = '\\0';
     assert(!icx360_chart_parse_timeline(json, pos, &timeline));
     assert(timeline.event_count == 0 && timeline.bpm_count == 0);
