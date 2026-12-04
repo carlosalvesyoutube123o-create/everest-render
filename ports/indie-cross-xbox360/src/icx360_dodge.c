@@ -47,7 +47,8 @@ int icx360_dodge_trigger(
         special > ICX360_DODGE_SPECIAL_RB_BACK ||
         !isfinite(crochet_ms) || crochet_ms < 1.0f || crochet_ms > 10000.0f)
         return 0;
-    if (rhythm->hazard_mode == ICX360_HAZARD_DISABLED) return 0;
+    if (rhythm->hazard_mode == ICX360_HAZARD_DISABLED &&
+        !rhythm->nightmare_song) return 0;
     if (dodge->active && special != ICX360_DODGE_SPECIAL_RB_BACK) return 0;
     /* Cuphead's default and "alt" attacks are both hadoken shots. */
     if (type == ICX360_DODGE_CUPHEAD && special == ICX360_DODGE_SPECIAL_NONE)
