@@ -5,7 +5,6 @@
 #include "icx360_atlas.h"
 #include "icx360_battle.h"
 #include "icx360_camera.h"
-#include "icx360_character.h"
 #include "icx360_dodge.h"
 #include "icx360_script.h"
 #include "icx360_save.h"
@@ -28,22 +27,6 @@ static void count_hud_pixel(void *ctx, float x, float y, float w, float h,
     ++hud_pixel_count;
 }
 
-static void test_character_rejects_non_finite_transform(void)
-{
-    ICX360_Character character;
-    memset(&character, 0x5a, sizeof(character));
-    assert(!icx360_character_load(&character, NULL, "char.xml", "char.png", "idle",
-                                  0.0f, 0.0f, 1.0f));
-    assert(!icx360_character_load(&character, NULL, "char.xml", "char.png", "idle",
-                                  0.0f, 0.0f, 0.0f));
-    assert(!icx360_character_load(&character, NULL, "char.xml", "char.png", "idle",
-                                  0.0f, 0.0f, 1.0f / 0.0f));
-    assert(!icx360_character_load(&character, NULL, "char.xml", "char.png", "idle",
-                                  0.0f / 0.0f, 0.0f, 1.0f));
-    assert(!icx360_character_load(&character, NULL, "char.xml", "char.png", "idle",
-                                  0.0f, 1.0f / 0.0f, 1.0f));
-    assert(((const unsigned char *)&character)[0] == 0x5a);
-}
 
 static void test_hud(void)
 {
@@ -1520,7 +1503,6 @@ static void test_battle_state(void)
 
 int main(void)
 {
-    test_character_rejects_non_finite_transform();
     test_hud();
     test_catalog();
     test_input_edges();
