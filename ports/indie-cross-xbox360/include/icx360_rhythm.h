@@ -131,6 +131,7 @@ typedef struct {
     int32_t sicks, goods, bads, shits; /* rating counters for the combo rank */
     uint32_t big_hit_serial; /* increments on every hazard penalty */
     ICX360_Judgement last_judgement;
+    uint32_t judgement_timer_ms; /* transient rating popup lifetime */
     uint32_t hit_serial;
     uint8_t last_hit_lane;
     uint8_t last_hit_kind;
