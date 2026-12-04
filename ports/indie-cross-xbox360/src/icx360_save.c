@@ -307,13 +307,31 @@ int icx360_save_write_file(const ICX360_Save *save, const char *path)
 int icx360_save_read_file(ICX360_Save *save, const char *path)
 {
     uint8_t blob[ICX360_SAVE_BLOB_MAX];
+    char backup[512];
     size_t n;
     FILE *file;
-    if (save == NULL || path == NULL) return 0;
+
+    if (save == NULL || path == NULL ||
+        snprintf(backup, sizeof(backup), "%s.bak", path) >= (int)sizeof(backup))
+        return 0;
     icx360_save_defaults(save);
+
     file = fopen(path, "rb");
+    if (file != NULL) {
+        n = fread(blob, 1, sizeof(blob), file);
+        fclose(file);
+        if (icx360_save_deserialize(save, blob, n))
+            return 1;
+    }
+
+    /* Recover the previous committed profile after interruption mid-replace. */
+    icx360_save_defaults(save);
+    file = fopen(backup, "rb");
     if (file == NULL) return 0;
     n = fread(blob, 1, sizeof(blob), file);
     fclose(file);
-    return icx360_save_deserialize(save, blob, n);
+    if (icx360_save_deserialize(save, blob, n))
+        return 1;
+    icx360_save_defaults(save);
+    return 0;
 }
