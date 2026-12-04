@@ -603,3 +603,15 @@ int icx360_rhythm_combo_rank(const ICX360_Rhythm *game)
     if (game->misses < 10) return 1;
     return 0;
 }
+
+int32_t icx360_rhythm_final_score(const ICX360_Rhythm *game)
+{
+    if (game == NULL) return 0;
+    switch (game->hazard_mode) {
+    case ICX360_HAZARD_LETHAL: return (int32_t)(((int64_t)game->score * 5 +
+        (game->score >= 0 ? 2 : -2)) / 4);
+    case ICX360_HAZARD_DISABLED: return (int32_t)(((int64_t)game->score * 3 +
+        (game->score >= 0 ? 2 : -2)) / 4);
+    default: return game->score;
+    }
+}

@@ -1156,6 +1156,15 @@ static void test_save_profile(void)
 
 static void test_combo_rank(void)
 {
+    ICX360_Rhythm m;
+    memset(&m, 0, sizeof(m));
+    m.score = 10000;
+    assert(icx360_rhythm_final_score(&m) == 10000);
+    m.hazard_mode = ICX360_HAZARD_LETHAL;
+    assert(icx360_rhythm_final_score(&m) == 12500);
+    m.hazard_mode = ICX360_HAZARD_DISABLED;
+    assert(icx360_rhythm_final_score(&m) == 7500);
+
     ICX360_Rhythm g;
     memset(&g, 0, sizeof(g));
     assert(icx360_rhythm_combo_rank(&g) == 4);          /* MFC */

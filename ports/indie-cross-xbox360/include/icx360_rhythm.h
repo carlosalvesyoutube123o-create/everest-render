@@ -162,6 +162,9 @@ void icx360_rhythm_update(
 void icx360_rhythm_pause(ICX360_Rhythm *game, int paused);
 void icx360_rhythm_reset(ICX360_Rhythm *game);
 uint32_t icx360_rhythm_remaining(const ICX360_Rhythm *game);
+/* partyIsOver(): final score x (1.25 - 0.25 * mechanicType): 1.25 in lethal
+   mode, 1.0 for penalty mode, 0.75 when mechanics are disabled. */
+int32_t icx360_rhythm_final_score(const ICX360_Rhythm *game);
 /* Ratings.GenerateLetterRank combo tier: 0 Clear, 1 SDCB, 2 FC, 3 GFC, 4 MFC. */
 int icx360_rhythm_combo_rank(const ICX360_Rhythm *game);
 /* Scripted damage (dodge attacks): lethal_in_mode0 kills in LETHAL mode like

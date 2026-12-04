@@ -686,7 +686,7 @@ int main(void)
                         current_song_id[0] != '\0') {
                         results_recorded = true;
                         (void)icx360_save_record_song(&profile, current_song_id,
-                            current_difficulty, song.rhythm.score,
+                            current_difficulty, icx360_rhythm_final_score(&song.rhythm),
                             icx360_rhythm_combo_rank(&song.rhythm), 0);
                         icx360_save_on_song_complete(&profile, current_song_id,
                             current_difficulty);
