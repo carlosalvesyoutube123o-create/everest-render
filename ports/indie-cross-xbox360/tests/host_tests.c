@@ -164,6 +164,7 @@ static void test_atlas_and_animation(void)
         "<SubTexture name=\"idle0000\" x=\"10\" y=\"20\" width=\"30\" height=\"40\" frameX=\"-2\" frameY=\"-3\" frameWidth=\"34\" frameHeight=\"44\"/>"
         "<SubTexture name='idle0001' x='40' y='20' width='31' height='40'/>"
         "<SubTexture name=\"singLEFT0000\" x=\"0\" y=\"0\" width=\"12\" height=\"12\"/>"
+        "<SubTexture name=\"singLEFT-alt0000\" x=\"12\" y=\"0\" width=\"12\" height=\"12\"/>"
         "</TextureAtlas>";
     ICX360_AtlasFrame frames[8];
     uint16_t indices[8];
@@ -171,7 +172,7 @@ static void test_atlas_and_animation(void)
     size_t count = 0;
 
     assert(icx360_atlas_parse(xml, sizeof(xml) - 1, frames, 8, &count));
-    assert(count == 3);
+    assert(count == 4);
     assert(strcmp(frames[0].name, "idle0000") == 0);
     assert(frames[0].x == 10 && frames[0].y == 20);
     assert(frames[0].frame_x == -2 && frames[0].frame_y == -3);
@@ -206,9 +207,14 @@ static void test_atlas_and_animation(void)
 
     assert(icx360_animation_from_prefix(
         &animation, frames, count, "singLEFT", indices, 8, 50, 0));
+    assert(animation.frame_count == 1);
     icx360_animation_update(&animation, 500);
     assert(animation.finished);
     assert(icx360_animation_current(&animation, frames, count) == &frames[2]);
+    assert(icx360_animation_from_prefix(
+        &animation, frames, count, "singLEFT-alt", indices, 8, 50, 0));
+    assert(animation.frame_count == 1);
+    assert(icx360_animation_current(&animation, frames, count) == &frames[3]);
 }
 
 
