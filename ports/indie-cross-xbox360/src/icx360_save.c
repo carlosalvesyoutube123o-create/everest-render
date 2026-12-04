@@ -61,9 +61,14 @@ void icx360_save_defaults(ICX360_Save *save)
 int icx360_save_format_key(
     char *out, size_t capacity, const char *song_id, ICX360_Difficulty difficulty)
 {
-    const char *suffix = difficulty == ICX360_DIFFICULTY_EASY ? "-easy" :
+    const char *suffix;
+    int n;
+    if (out == NULL || song_id == NULL || difficulty < ICX360_DIFFICULTY_EASY ||
+        difficulty > ICX360_DIFFICULTY_HARD)
+        return 0;
+    suffix = difficulty == ICX360_DIFFICULTY_EASY ? "-easy" :
         difficulty == ICX360_DIFFICULTY_HARD ? "-hard" : "";
-    const int n = out == NULL || song_id == NULL ? -1 :
+    n =
         snprintf(out, capacity, "%s%s", song_id, suffix);
     return n >= 0 && (size_t)n < capacity;
 }
