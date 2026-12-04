@@ -45,7 +45,7 @@ The artifacts are temporary GitHub Actions artifacts and expire on 2026-12-16. T
 - [x] Host tests for the generated catalog and source chart importer, including preservation of all 14 Indie Cross source note IDs for data_jump 8 and 12.
 - [x] Basic four-lane gameplay visualization and HUD, including transient judgement popups that expire after 700 ms and fade during the final 200 ms.
 - [x] First-pass source-note visual palette: blue/orange bones, ink, death/tunnel hazards, parry, Tricky, flash and Devil fire now have distinct colors/markers in the note field; gameplay effects remain tracked separately.
-- [x] Special-note visuals now follow the effective mechanic setting: orange bones, parry and bounce variants render as ordinary lane notes when mechanics are disabled outside Nightmare songs.
+- [x] Special-note visuals now follow the effective mechanic setting: orange bones, parry and bounce variants render as ordinary lane notes when mechanics are disabled outside Nightmare songs. Special-note types that the source removes in that mode are now hidden instead of appearing as nonfunctional ghost notes.
 - [x] Basic health meter, provisional health changes, Hurt Note penalty and game-over/retry state.
 - [x] Host tests for core input, assets, charts, rhythm, audio, atlas and session behavior.
 
