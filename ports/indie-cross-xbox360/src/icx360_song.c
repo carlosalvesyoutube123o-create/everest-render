@@ -96,8 +96,9 @@ int icx360_song_load(
     song->rhythm.nightmare_song = strstr(chart_path, "devils-gambit") != NULL ||
         strstr(chart_path, "bad-time") != NULL ||
         strstr(chart_path, "despair") != NULL;
-    /* One sustain piece per step: stepCrochet = 60000 / bpm / 4 ms. Uses the
-       opening tempo; tempo changes inside a hold are not tracked yet. */
+    /* Initialise sustain cadence from the opening tempo. The active cadence
+       is refreshed from the integrated chart timeline on every song update,
+       so BPM changes also affect holds already in progress. */
     if (song->timeline.initial_bpm > 0.0f)
         icx360_rhythm_set_hold_tick(&song->rhythm,
             (uint32_t)(15000.0f / song->timeline.initial_bpm + 0.5f));
@@ -201,6 +202,13 @@ void icx360_song_update_input(
     elapsed = now - song->last_audio_time_ms;
     song->last_audio_time_ms = now;
     if (elapsed > UINT32_MAX) elapsed = UINT32_MAX;
+    {
+        float bpm = icx360_timeline_bpm_at(&song->timeline,
+            song->rhythm.song_time_ms);
+        if (bpm > 0.0f)
+            icx360_rhythm_set_hold_tick(&song->rhythm,
+                (uint32_t)(15000.0f / bpm + 0.5f));
+    }
     icx360_rhythm_update_input(&song->rhythm, (uint32_t)elapsed,
                                lane_pressed, lane_held);
 }
