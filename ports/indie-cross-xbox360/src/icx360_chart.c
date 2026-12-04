@@ -471,27 +471,46 @@ int icx360_chart_parse_timeline(
         change_t = object_get(json, tokens, parser.count, i, "changeBPM");
         bpm_t = object_get(json, tokens, parser.count, i, "bpm");
         length_t = object_get(json, tokens, parser.count, i, "lengthInSteps");
-        if (change_t != SIZE_MAX && token_true(json, &tokens[change_t]) &&
-            bpm_t != SIZE_MAX) {
-            int local_ok = 1;
-            double n = token_number(json, &tokens[bpm_t], &local_ok);
-            if (local_ok && n > 0 && n <= 1000 && n != bpm) {
-                if (timeline->bpm_count >= ICX360_TIMELINE_MAX_BPM_POINTS) {
-                    free(tokens);
-                    memset(timeline, 0, sizeof(*timeline));
-                    return 0;
+        if (change_t != SIZE_MAX) {
+            int is_true = token_true(json, &tokens[change_t]);
+            int is_false = tokens[change_t].type == JT_PRIMITIVE &&
+                tokens[change_t].end - tokens[change_t].start == 5 &&
+                memcmp(json + tokens[change_t].start, "false", 5) == 0;
+            if (!is_true && !is_false) {
+                free(tokens); memset(timeline, 0, sizeof(*timeline)); return 0;
+            }
+            if (is_true) {
+                int local_ok = 1;
+                double n;
+                if (bpm_t == SIZE_MAX) {
+                    free(tokens); memset(timeline, 0, sizeof(*timeline)); return 0;
                 }
-                bpm = n;
-                timeline->bpm[timeline->bpm_count++] = (ICX360_BpmPoint){
-                    (uint32_t)(section_start_ms + 0.5), (float)n };
+                n = token_number(json, &tokens[bpm_t], &local_ok);
+                if (!local_ok || n <= 0 || n > 1000) {
+                    free(tokens); memset(timeline, 0, sizeof(*timeline)); return 0;
+                }
+                if (n != bpm) {
+                    if (timeline->bpm_count >= ICX360_TIMELINE_MAX_BPM_POINTS) {
+                        free(tokens); memset(timeline, 0, sizeof(*timeline)); return 0;
+                    }
+                    bpm = n;
+                    timeline->bpm[timeline->bpm_count++] = (ICX360_BpmPoint){
+                        (uint32_t)(section_start_ms + 0.5), (float)n };
+                }
             }
         }
         if (length_t != SIZE_MAX) {
             int local_ok = 1;
             double n = token_number(json, &tokens[length_t], &local_ok);
-            if (local_ok && n > 0 && n <= 256) steps = n;
+            if (!local_ok || n <= 0 || n > 256 || (double)(uint32_t)n != n) {
+                free(tokens); memset(timeline, 0, sizeof(*timeline)); return 0;
+            }
+            steps = n;
         }
         section_start_ms += steps * (15000.0 / bpm);
+        if (section_start_ms > 4294967295.0) {
+            free(tokens); memset(timeline, 0, sizeof(*timeline)); return 0;
+        }
         i = subtree_end(tokens, parser.count, i);
     }
 
