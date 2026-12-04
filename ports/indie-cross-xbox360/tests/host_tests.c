@@ -14,10 +14,33 @@
 #include "icx360_rhythm.h"
 #include "icx360_session.h"
 #include "icx360_character_transform.h"
+#include "icx360_sprite_validation.h"
 
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
+
+static void test_sprite_input_validation(void)
+{
+    assert(icx360_sprite_draw_values_valid(10.0f, 20.0f, 32.0f, 48.0f,
+        1.0f, 1.0f, 1.0f, 1.0f));
+    assert(!icx360_sprite_draw_values_valid(NAN, 20.0f, 32.0f, 48.0f,
+        1.0f, 1.0f, 1.0f, 1.0f));
+    assert(!icx360_sprite_draw_values_valid(10.0f, 20.0f, INFINITY, 48.0f,
+        1.0f, 1.0f, 1.0f, 1.0f));
+    assert(!icx360_sprite_draw_values_valid(10.0f, 20.0f, 32.0f, 0.0f,
+        1.0f, 1.0f, 1.0f, 1.0f));
+    assert(!icx360_sprite_draw_values_valid(10.0f, 20.0f, 32.0f, 48.0f,
+        1.0f, NAN, 1.0f, 1.0f));
+    assert(icx360_sprite_atlas_values_valid(10.0f, 20.0f, 1.5f,
+        1.0f, 1.0f, 1.0f, 1.0f));
+    assert(!icx360_sprite_atlas_values_valid(10.0f, 20.0f, 0.0f,
+        1.0f, 1.0f, 1.0f, 1.0f));
+    assert(!icx360_sprite_atlas_values_valid(10.0f, INFINITY, 1.5f,
+        1.0f, 1.0f, 1.0f, 1.0f));
+    assert(!icx360_sprite_atlas_values_valid(10.0f, 20.0f, 1.5f,
+        1.0f, 1.0f, 1.0f, NAN));
+}
 
 static unsigned hud_pixel_count;
 static void count_hud_pixel(void *ctx, float x, float y, float w, float h,
