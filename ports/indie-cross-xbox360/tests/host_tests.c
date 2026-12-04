@@ -1343,6 +1343,10 @@ static void test_dodge_attacks(void)
     icx360_dodge_reset(&d);
     game.hazard_mode = ICX360_HAZARD_DISABLED;
     assert(!icx360_dodge_trigger(&d, &game, ICX360_DODGE_SANS, 0, 500.0f));
+    /* Nightmare songs retain their selected encounter mechanics even when
+       the global mechanic setting is disabled. */
+    game.nightmare_song = 1;
+    assert(icx360_dodge_trigger(&d, &game, ICX360_DODGE_SANS, 0, 500.0f));
 
     /* Knockout: with Mugman on stage a missed hadoken is lethal. */
     assert(icx360_rhythm_init(&game, notes, 1));
