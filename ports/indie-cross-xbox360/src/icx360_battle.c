@@ -103,6 +103,11 @@ int icx360_battle_spend_card(ICX360_Battle *battle, ICX360_Rhythm *rhythm)
     if (battle == NULL || battle->cards == 0) return 0;
     battle->cards = 0;
     battle->card_meter_milli = 0;
-    if (rhythm != NULL) rhythm->card_ready = 0;
+    if (rhythm != NULL) {
+        rhythm->card_ready = 0;
+        /* PlayState.useAttackSlot() re-enables healing after the Cuphead hit. */
+        rhythm->hold_heal_disabled = 0;
+    }
+    ++battle->attack_serial;
     return 1;
 }
