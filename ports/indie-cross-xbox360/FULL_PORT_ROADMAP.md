@@ -40,7 +40,7 @@ The acceptance target is feature parity with one explicitly selected original In
 - [ ] Implement each boss mechanic as a deterministic, testable gameplay state.
 - [ ] Add special notes, hazards, dodges, parries, souls and encounter-specific rules present in that version.
 - [ ] Match boss health, attack timing, animations, sounds and failure/success transitions.
-- [ ] Add per-song scripting and event dispatch; do not substitute generic behavior for unique encounters.
+- [ ] Add complete per-song scripting and event dispatch; do not substitute generic behavior for unique encounters. [x] The extracted 120-event script table is now injected into each loaded chart timeline, enabling the existing camera zoom and bump-rate event consumer; dodge event dispatch and the remaining character/stage/shader script behavior are still not wired into the main game loop.
 
 ## Phase 5 — Complete game flow
 - [ ] Title screen and transitions.
@@ -54,7 +54,7 @@ The acceptance target is feature parity with one explicitly selected original In
 ## Phase 6 — Content integration and validation
 - [ ] Integrate the staged source asset pack into the runtime layout and validate all referenced paths.
 - [x] Validate all 19 discovered original chart files with the Xbox 360 importer.
-- [ ] Validate chart events and script files; event-file coverage remains pending.
+- [ ] Validate all chart events and script files; [x] the extracted 120-event script table is loaded into chart timelines and existing camera consumers receive scripted zoom/bump events; full event coverage and in-game verification remain pending.
 - [ ] Run one automated smoke test per song and one regression test per special mechanic.
 - [ ] Compare gameplay, visuals and audio against the source release.
 - [ ] Test long sessions, memory pressure, pause/resume, repeated retries and menu navigation.
