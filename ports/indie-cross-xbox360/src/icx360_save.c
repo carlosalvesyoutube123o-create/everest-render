@@ -173,6 +173,33 @@ void icx360_save_on_song_complete(
         save->weeks_beat_hard[week] = 1;
 }
 
+static int save_values_valid(const ICX360_Save *save)
+{
+    if (save == NULL || save->entry_count > ICX360_SAVE_MAX_ENTRIES ||
+        save->hazard_mode > ICX360_HAZARD_DISABLED)
+        return 0;
+    for (size_t i = 0; i < ICX360_SAVE_WEEKS; ++i)
+        if (save->weeks_beat[i] > 1 || save->weeks_beat_hard[i] > 1)
+            return 0;
+    for (size_t i = 0; i < ICX360_SAVE_FREEPLAY_SLOTS; ++i)
+        if (save->freeplay_locked[i] > 1)
+            return 0;
+    for (size_t i = 0; i < ICX360_SAVE_SECRET_CHARS; ++i)
+        if (save->secret_chars_locked[i] > 1)
+            return 0;
+    for (uint32_t i = 0; i < save->entry_count; ++i) {
+        const ICX360_SaveEntry *entry = &save->entries[i];
+        if (entry->key[0] == '\\0' ||
+            memchr(entry->key, '\\0', sizeof(entry->key)) == NULL ||
+            entry->combo_rank > 4)
+            return 0;
+        for (uint32_t j = 0; j < i; ++j)
+            if (strcmp(entry->key, save->entries[j].key) == 0)
+                return 0;
+    }
+    return 1;
+}
+
 static void put32(uint8_t *p, uint32_t v)
 {
     p[0] = (uint8_t)v; p[1] = (uint8_t)(v >> 8);
@@ -189,8 +216,7 @@ size_t icx360_save_serialize(const ICX360_Save *save, uint8_t *out, size_t capac
 {
     size_t payload, total;
     uint8_t *p;
-    if (save == NULL || out == NULL ||
-        save->entry_count > ICX360_SAVE_MAX_ENTRIES) return 0;
+    if (out == NULL || !save_values_valid(save)) return 0;
     payload = FIXED_PAYLOAD_BYTES + (size_t)save->entry_count * ENTRY_BYTES;
     total = 12 + payload + 4;
     if (total > capacity) return 0;
@@ -249,6 +275,7 @@ int icx360_save_deserialize(ICX360_Save *save, const uint8_t *data, size_t size)
         if (e->combo_rank > 4) return 0;
     }
     loaded.entry_count = count;
+    if (!save_values_valid(&loaded)) return 0;
     *save = loaded;
     return 1;
 }
