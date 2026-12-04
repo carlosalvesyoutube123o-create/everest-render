@@ -1454,6 +1454,10 @@ static void test_save_profile(void)
     assert(icx360_save_write_file(&save, path)); /* replacement keeps a valid profile */
     assert(icx360_save_read_file(&loaded, path) && loaded.entry_count == 1 &&
            loaded.hazard_mode == ICX360_HAZARD_DISABLED);
+    /* Simulate power loss after the old profile was moved to its backup. */
+    assert(rename(path, "/tmp/icx360-test-save.bin.bak") == 0);
+    assert(icx360_save_read_file(&loaded, path) &&
+           loaded.hazard_mode == ICX360_HAZARD_DISABLED);
     remove(path);
     remove("/tmp/icx360-test-save.bin.tmp");
     remove("/tmp/icx360-test-save.bin.bak");
