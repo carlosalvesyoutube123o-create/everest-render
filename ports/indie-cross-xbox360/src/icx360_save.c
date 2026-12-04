@@ -256,22 +256,51 @@ int icx360_save_deserialize(ICX360_Save *save, const uint8_t *data, size_t size)
 int icx360_save_write_file(const ICX360_Save *save, const char *path)
 {
     uint8_t blob[ICX360_SAVE_BLOB_MAX];
-    char tmp[512];
+    char tmp[512], backup[512];
     size_t n;
     FILE *file;
+    int had_previous = 0;
+
     if (save == NULL || path == NULL ||
-        snprintf(tmp, sizeof(tmp), "%s.tmp", path) >= (int)sizeof(tmp))
+        snprintf(tmp, sizeof(tmp), "%s.tmp", path) >= (int)sizeof(tmp) ||
+        snprintf(backup, sizeof(backup), "%s.bak", path) >= (int)sizeof(backup))
         return 0;
     n = icx360_save_serialize(save, blob, sizeof(blob));
     if (n == 0) return 0;
+
+    /* Never touch the last good profile until the replacement is complete. */
     file = fopen(tmp, "wb");
     if (file == NULL) return 0;
     if (fwrite(blob, 1, n, file) != n || fflush(file) != 0) {
-        fclose(file); remove(tmp); return 0;
+        fclose(file);
+        remove(tmp);
+        return 0;
     }
-    fclose(file);
-    remove(path); /* rename() does not replace on every target libc */
-    if (rename(tmp, path) != 0) { remove(tmp); return 0; }
+    if (fclose(file) != 0) {
+        remove(tmp);
+        return 0;
+    }
+
+    file = fopen(path, "rb");
+    if (file != NULL) {
+        fclose(file);
+        had_previous = 1;
+        (void)remove(backup);
+        if (rename(path, backup) != 0) {
+            remove(tmp);
+            return 0;
+        }
+    }
+
+    if (rename(tmp, path) != 0) {
+        /* Restore the old profile if installing the new one fails. */
+        if (had_previous)
+            (void)rename(backup, path);
+        remove(tmp);
+        return 0;
+    }
+    if (had_previous)
+        (void)remove(backup);
     return 1;
 }
 
