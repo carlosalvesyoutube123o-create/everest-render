@@ -1,6 +1,7 @@
 #include "icx360_character.h"
 #include "icx360_assets.h"
 #include <stdio.h>
+#include <math.h>
 #include <stdlib.h>
 #include <string.h>
 static int read_xml(const char *library, const char *path, char **out_data, size_t *out_size)
@@ -30,7 +31,8 @@ int icx360_character_load(ICX360_Character *character, const char *library,
     size_t xml_bytes = 0;
     int ok = 0;
     if (character == NULL || xml_path == NULL || texture_path == NULL ||
-        initial_animation == NULL || scale <= 0.0f) return 0;
+        initial_animation == NULL || !isfinite(x) || !isfinite(y) ||
+        !isfinite(scale) || scale <= 0.0f) return 0;
     memset(character, 0, sizeof(*character));
     character->frames = (ICX360_AtlasFrame *)calloc(ICX360_CHARACTER_MAX_FRAMES, sizeof(*character->frames));
     character->animation_indices = (uint16_t *)calloc(ICX360_CHARACTER_MAX_FRAMES, sizeof(*character->animation_indices));
