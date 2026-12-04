@@ -1450,9 +1450,13 @@ static void test_save_profile(void)
     blob[n - 10] ^= 0x01;
     assert(!icx360_save_deserialize(&loaded, blob, n - 1));
     assert(icx360_save_write_file(&save, path));
-    assert(icx360_save_write_file(&save, path)); /* overwrite works */
-    assert(icx360_save_read_file(&loaded, path) && loaded.entry_count == 1);
+    save.hazard_mode = ICX360_HAZARD_DISABLED;
+    assert(icx360_save_write_file(&save, path)); /* replacement keeps a valid profile */
+    assert(icx360_save_read_file(&loaded, path) && loaded.entry_count == 1 &&
+           loaded.hazard_mode == ICX360_HAZARD_DISABLED);
     remove(path);
+    remove("/tmp/icx360-test-save.bin.tmp");
+    remove("/tmp/icx360-test-save.bin.bak");
     assert(!icx360_save_read_file(&loaded, path));
     assert(loaded.freeplay_locked[1]); /* missing file -> defaults */
 }
