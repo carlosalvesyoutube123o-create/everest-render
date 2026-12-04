@@ -5,15 +5,14 @@
 
 void icx360_dodge_reset(ICX360_Dodge *dodge)
 {
-    uint8_t mug;
     if (dodge == NULL) return;
-    mug = dodge->mug_can_hit;
+    /* Reset every field deterministically. Session start derives the
+       Mugman-specific rule from the newly loaded chart after this call. */
     memset(dodge, 0, sizeof(*dodge));
     dodge->hud_enabled = 1;
     dodge->can_pause = 1;
     dodge->resolve_in_ms = -1;
     dodge->clear_in_ms = -1;
-    dodge->mug_can_hit = mug;
 }
 
 static int32_t wait_ms(ICX360_DodgeType type, ICX360_DodgeSpecial special,
