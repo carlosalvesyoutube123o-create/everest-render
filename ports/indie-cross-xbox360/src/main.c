@@ -250,6 +250,7 @@ typedef struct {
     XsdkTexture texture;
     uint32_t width, height;
     float x, y, scale;
+    uint8_t centered;
 } ICX360_StageLayer;
 
 static ICX360_StageLayer stage_layers[3];
@@ -282,8 +283,9 @@ static int stage_read_dimensions(
     return *width > 0 && *height > 0 && *width <= 4096 && *height <= 4096;
 }
 
-static void stage_add_layer(
-    const char *library, const char *path, float x, float y, float scale)
+static void stage_add_layer_at(
+    const char *library, const char *path, float x, float y,
+    float scale, int centered)
 {
     ICX360_StageLayer *layer;
     uint32_t width, height;
@@ -299,7 +301,14 @@ static void stage_add_layer(
     layer->x = x;
     layer->y = y;
     layer->scale = scale;
+    layer->centered = centered != 0;
     ++stage_layer_count;
+}
+
+static void stage_add_layer(
+    const char *library, const char *path, float x, float y, float scale)
+{
+    stage_add_layer_at(library, path, x, y, scale, 1);
 }
 
 /* First-pass static stage layers using the exact source library/path IDs.
@@ -340,9 +349,9 @@ static void configure_stage_for_song(void)
     } else if (strcmp(stage, "papyrus") == 0) {
         stage_add_layer("shared", "images/bonusSongs/Papyrus_BG.icxrgba", 0, 0, 1.2f);
     } else {
-        stage_add_layer("shared", "images/stageback.icxrgba", -600, -200, 1.0f);
-        stage_add_layer("shared", "images/stagefront.icxrgba", -650, 600, 1.1f);
-        stage_add_layer("shared", "images/stagecurtains.icxrgba", -500, -300, 0.9f);
+        stage_add_layer_at("shared", "images/stageback.icxrgba", -600, -200, 1.0f, 0);
+        stage_add_layer_at("shared", "images/stagefront.icxrgba", -650, 600, 1.1f, 0);
+        stage_add_layer_at("shared", "images/stagecurtains.icxrgba", -500, -300, 0.9f, 0);
     }
 }
 
@@ -355,8 +364,13 @@ static void draw_stage_background(uint32_t width, uint32_t height)
         const ICX360_StageLayer *layer = &stage_layers[i];
         const float w = (float)layer->width * layer->scale * sx;
         const float h = (float)layer->height * layer->scale * sy;
+        const float center_x = layer->centered
+            ? (1280.0f - (float)layer->width * layer->scale) * 0.5f : 0.0f;
+        const float center_y = layer->centered
+            ? (720.0f - (float)layer->height * layer->scale) * 0.5f : 0.0f;
         icx360_sprite_renderer_draw(&sprite_renderer, &layer->texture,
-            layer->x * sx, layer->y * sy, w, h, 1.0f, 1.0f, 1.0f, 1.0f);
+            (layer->x + center_x) * sx, (layer->y + center_y) * sy,
+            w, h, 1.0f, 1.0f, 1.0f, 1.0f);
     }
 }
 
