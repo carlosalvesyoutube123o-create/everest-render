@@ -189,8 +189,8 @@ static int save_values_valid(const ICX360_Save *save)
             return 0;
     for (uint32_t i = 0; i < save->entry_count; ++i) {
         const ICX360_SaveEntry *entry = &save->entries[i];
-        if (entry->key[0] == '\\0' ||
-            memchr(entry->key, '\\0', sizeof(entry->key)) == NULL ||
+        if (entry->key[0] == '\0' ||
+            memchr(entry->key, '\0', sizeof(entry->key)) == NULL ||
             entry->combo_rank > 4)
             return 0;
         for (uint32_t j = 0; j < i; ++j)
