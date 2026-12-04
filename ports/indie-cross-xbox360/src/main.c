@@ -1128,11 +1128,30 @@ int main(void)
                 draw_rect(0, 0, (float)width, (float)height, 0.025f,0.035f,0.07f,1.0f);
                 icx360_hud_draw_text(draw_hud_pixel, NULL, "INDIE CROSS", 60.0f, 70.0f, 4.0f, 0.25f,0.85f,1.0f,1.0f);
                 icx360_hud_draw_text(draw_hud_pixel, NULL, "SELECT SONG", 60.0f, 150.0f, 2.0f, 1.0f,1.0f,1.0f,1.0f);
-                if (entry != NULL)
-                    icx360_hud_draw_text(draw_hud_pixel, NULL, entry->name, 60.0f, 205.0f, 3.0f, 0.35f,1.0f,0.6f,1.0f);
+                /* Show a five-song window so the catalog feels navigable
+                   without requiring a separate menu scene. */
+                if (song_catalog.count > 0) {
+                    for (int row = -2; row <= 2; ++row) {
+                        size_t index = song_catalog.selected;
+                        if (row < 0) {
+                            const size_t back = (size_t)(-row) % song_catalog.count;
+                            index = (index + song_catalog.count - back) % song_catalog.count;
+                        } else {
+                            index = (index + (size_t)row) % song_catalog.count;
+                        }
+                        const ICX360_CatalogEntry *visible = &song_catalog.entries[index];
+                        const float y = 190.0f + (float)(row + 2) * 34.0f;
+                        const int selected = row == 0;
+                        icx360_hud_draw_text(draw_hud_pixel, NULL, visible->name,
+                            60.0f, y, selected ? 2.5f : 1.8f,
+                            selected ? 0.35f : 0.55f,
+                            selected ? 1.0f : 0.65f,
+                            selected ? 0.6f : 0.78f, 1.0f);
+                    }
+                }
                 (void)snprintf(index_text, sizeof(index_text), "%u / %u",
                     (unsigned)(song_catalog.selected+1), (unsigned)song_catalog.count);
-                icx360_hud_draw_text(draw_hud_pixel, NULL, index_text, 60.0f, 270.0f, 2.0f, 0.8f,0.85f,0.95f,1.0f);
+                icx360_hud_draw_text(draw_hud_pixel, NULL, index_text, 60.0f, 365.0f, 2.0f, 0.8f,0.85f,0.95f,1.0f);
                 if (entry != NULL) {
                     static const char *const rank_names[5] = {
                         "CLEAR", "SDCB", "FC", "GFC", "MFC"
@@ -1150,20 +1169,20 @@ int main(void)
                         else
                             (void)snprintf(best_text, sizeof(best_text), "BEST NONE");
                         icx360_hud_draw_text(draw_hud_pixel, NULL, best_text,
-                            60.0f, 320.0f, 2.0f, 1.0f,0.9f,0.4f,1.0f);
+                            60.0f, 405.0f, 2.0f, 1.0f,0.9f,0.4f,1.0f);
                     }
                 }
                 {
                     const char *mode = profile.hazard_mode == ICX360_HAZARD_LETHAL
                         ? "MODE LETHAL" : profile.hazard_mode == ICX360_HAZARD_DISABLED
                         ? "MODE OFF" : "MODE PENALTY";
-                    icx360_hud_draw_text(draw_hud_pixel, NULL, mode, 60.0f, 350.0f,
+                    icx360_hud_draw_text(draw_hud_pixel, NULL, mode, 60.0f, 440.0f,
                         2.0f, 1.0f,0.75f,0.35f,1.0f);
                 }
-                icx360_hud_draw_text(draw_hud_pixel, NULL, "LB CHANGE MODE", 60.0f, 390.0f, 2.0f, 0.85f,0.75f,1.0f,1.0f);
-                icx360_hud_draw_text(draw_hud_pixel, NULL, "DPAD SELECT", 60.0f, 425.0f, 2.0f, 0.7f,0.75f,0.85f,1.0f);
-                icx360_hud_draw_text(draw_hud_pixel, NULL, "A PLAY", 60.0f, 460.0f, 2.0f, 0.35f,1.0f,0.6f,1.0f);
-                icx360_hud_draw_text(draw_hud_pixel, NULL, "BACK EXIT", 60.0f, 495.0f, 2.0f, 1.0f,0.6f,0.6f,1.0f);
+                icx360_hud_draw_text(draw_hud_pixel, NULL, "LB CHANGE MODE", 60.0f, 475.0f, 2.0f, 0.85f,0.75f,1.0f,1.0f);
+                icx360_hud_draw_text(draw_hud_pixel, NULL, "DPAD SELECT", 60.0f, 505.0f, 2.0f, 0.7f,0.75f,0.85f,1.0f);
+                icx360_hud_draw_text(draw_hud_pixel, NULL, "A PLAY", 60.0f, 535.0f, 2.0f, 0.35f,1.0f,0.6f,1.0f);
+                icx360_hud_draw_text(draw_hud_pixel, NULL, "BACK EXIT", 60.0f, 565.0f, 2.0f, 1.0f,0.6f,0.6f,1.0f);
             } else {
                 draw_gameplay(width, height);
             }
