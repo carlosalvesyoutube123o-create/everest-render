@@ -99,3 +99,5 @@ The artifacts are temporary GitHub Actions artifacts and expire on 2026-12-16. T
 ## Important
 
 The original project is Haxe/OpenFL/Flixel-based; this port is a native replacement runtime. Porting means reimplementing behavior, not simply compiling the original project as an XEX. The current branch is a foundation and must not be described as a finished or fully playable port.
+
+- [x] Chart scroll-speed parsing rejects malformed/non-finite multipliers and safely handles invalid tween durations.
