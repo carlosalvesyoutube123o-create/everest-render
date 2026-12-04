@@ -1140,7 +1140,8 @@ int main(void)
                     !icx360_character_set_animation(
                         &player_character, miss_prefixes[lane], 100, 0))
                     (void)icx360_character_set_animation(
-                        &player_character, ICX360_CHARACTER_ANIMATION, 100, 1);
+                        &player_character, player_idle_animation != NULL ? player_idle_animation :
+                            ICX360_CHARACTER_ANIMATION, 100, 1);
             }
             if (character_ready && song.rhythm.hit_serial != 0 &&
                 song.rhythm.hit_serial != last_character_hit_serial) {
@@ -1168,7 +1169,8 @@ int main(void)
                                 &player_character, sing_prefixes[lane], 100, 0)
                             : 1))
                         (void)icx360_character_set_animation(
-                            &player_character, ICX360_CHARACTER_ANIMATION, 100, 1);
+                            &player_character, player_idle_animation != NULL ? player_idle_animation :
+                            ICX360_CHARACTER_ANIMATION, 100, 1);
                 }
             }
         }
