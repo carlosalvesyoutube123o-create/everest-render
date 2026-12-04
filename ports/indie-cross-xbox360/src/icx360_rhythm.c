@@ -44,14 +44,17 @@ int icx360_rhythm_init(
         note_count > ICX360_RHYTHM_MAX_NOTES)
         return 0;
 
+    /* Validate the complete chart before mutating caller-owned notes.
+       A rejected chart must not leave its earlier notes half-initialised. */
     for (size_t i = 0; i < note_count; ++i) {
-        if (notes[i].lane >= 4)
+        if (notes[i].lane >= 4 ||
+            (i != 0 && notes[i].time_ms < notes[i - 1].time_ms))
             return 0;
+    }
+    for (size_t i = 0; i < note_count; ++i) {
         notes[i].state = ICX360_NOTE_PENDING;
         notes[i].presentation_started = 0;
         notes[i].hold_ticks = 0;
-        if (i != 0 && notes[i].time_ms < notes[i - 1].time_ms)
-            return 0;
     }
 
     memset(game, 0, sizeof(*game));
