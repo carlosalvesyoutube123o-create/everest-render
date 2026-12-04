@@ -32,7 +32,7 @@ typedef struct {
 void icx360_battle_reset(ICX360_Battle *battle);
 /* Consume the newest rhythm mechanic event (if any) and advance timers. */
 void icx360_battle_update(
-    ICX360_Battle *battle, const ICX360_Rhythm *rhythm, uint32_t elapsed_ms);
+    ICX360_Battle *battle, ICX360_Rhythm *rhythm, uint32_t elapsed_ms);
 /* Gain for the vocals voice: 0 while the source would have vocals.volume = 0. */
 float icx360_battle_vocals_gain(const ICX360_Rhythm *rhythm);
 /* useAttackSlot(): spend the parry slot. Returns 1 when it was available. */
