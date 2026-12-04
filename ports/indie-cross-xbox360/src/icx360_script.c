@@ -1,12 +1,20 @@
 #include "icx360_script.h"
 
-#include <stdlib.h>
 #include <string.h>
 
-static int compare_events(const void *a, const void *b)
+static void sort_events_stable(ICX360_Timeline *timeline)
 {
-    const ICX360_ChartEvent *ea = a, *eb = b;
-    return ea->time_ms < eb->time_ms ? -1 : ea->time_ms > eb->time_ms;
+    /* Script events at the same timestamp are ordered in the original source.
+       Stable insertion sort preserves that order (qsort does not guarantee it). */
+    for (size_t i = 1; i < timeline->event_count; ++i) {
+        ICX360_ChartEvent event = timeline->events[i];
+        size_t j = i;
+        while (j > 0 && timeline->events[j - 1].time_ms > event.time_ms) {
+            timeline->events[j] = timeline->events[j - 1];
+            --j;
+        }
+        timeline->events[j] = event;
+    }
 }
 
 static int text_fits(const char *text, size_t capacity)
@@ -59,7 +67,6 @@ unsigned icx360_script_apply(ICX360_Timeline *timeline, const char *song_id)
         ++added;
     }
     if (added != 0)
-        qsort(timeline->events, timeline->event_count,
-              sizeof(timeline->events[0]), compare_events);
+        sort_events_stable(timeline);
     return added;
 }
