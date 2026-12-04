@@ -12,6 +12,7 @@
 #include "icx360_hud.h"
 #include "icx360_save.h"
 #include "icx360_session.h"
+#include "icx360_script.h"
 #include "icx360_texture.h"
 #include "icx360_sprite.h"
 #include "xsdk/gpu.h"
@@ -632,6 +633,11 @@ int main(void)
             ? ICX360_VOICES_PATH : NULL;
         if (icx360_song_load(&song, ICX360_CHART_LIBRARY, ICX360_CHART_PATH,
                 ICX360_AUDIO_LIBRARY, ICX360_INST_PATH, voices)) {
+            if (icx360_save_parse_chart_path(ICX360_CHART_PATH, current_song_id,
+                    sizeof(current_song_id), &current_difficulty))
+                (void)icx360_script_apply(&song.timeline, current_song_id);
+            else
+                current_song_id[0] = '\0';
             configure_player_character_for_song();
             configure_opponent_character_for_song();
             song_ready = true;
@@ -682,6 +688,8 @@ int main(void)
                         if (!icx360_save_parse_chart_path(entry->chart, current_song_id,
                                 sizeof(current_song_id), &current_difficulty))
                             current_song_id[0] = '\0';
+                        else
+                            (void)icx360_script_apply(&song.timeline, current_song_id);
                         song.rhythm.hazard_mode = profile.hazard_mode;
                         icx360_save_on_song_start(&profile, current_song_id,
                             song.chart_info.player2);
