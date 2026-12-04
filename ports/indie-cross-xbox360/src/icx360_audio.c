@@ -228,7 +228,10 @@ void icx360_audio_mix_frame(ICX360_AudioMixer *mixer, float output[ICX360_AUDIO_
     }
 
     for (size_t i = 0; i < ICX360_AUDIO_FRAME_FLOATS; ++i) {
-        if (output[i] > 1.0f) output[i] = 1.0f;
+        /* A malformed decoder/sample must never leak NaN/Inf to the XAudio
+           callback: comparisons do not clamp NaN, so silence it explicitly. */
+        if (!isfinite(output[i])) output[i] = 0.0f;
+        else if (output[i] > 1.0f) output[i] = 1.0f;
         else if (output[i] < -1.0f) output[i] = -1.0f;
     }
     mixer->mixed_frames += ICX360_AUDIO_FRAME_SAMPLES;
