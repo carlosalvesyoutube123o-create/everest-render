@@ -1189,14 +1189,18 @@ static void test_camera_beats_and_events(void)
     icx360_camera_update(&cam, &tl, 6000); /* new rate bumps on beat 12 */
     assert(cam.zoom > cam.base_zoom);
 
-    /* Rewinding playback clears transient zoom and rewinds event dispatch. */
+    /* Rewinding playback restores stage defaults and replays script events;
+       chart zoom/bump changes from the previous pass must not leak into retry. */
     icx360_camera_update(&cam, &tl, 10);
     assert(cam.next_event == 0);
-    assert(cam.zoom == cam.base_zoom && cam.hud_zoom == 1.0f);
+    assert(cam.base_zoom == 1.0f && cam.zoom == 1.0f);
+    assert(cam.hud_zoom == 1.0f && cam.bump_every_beats == 4);
 
-    /* Reset preserves chart-configured bump tuning. */
+    /* Explicit reset also restores the original stage camera configuration. */
+    icx360_camera_update(&cam, &tl, 5500);
+    assert(cam.base_zoom == 0.8f && cam.bump_every_beats == 2);
     icx360_camera_reset(&cam);
-    assert(cam.bump_every_beats == 2);
+    assert(cam.base_zoom == 1.0f && cam.bump_every_beats == 4);
 
     /* Non-finite defaults and malformed chart zoom values must never poison
        the camera transform or reach the renderer. */
