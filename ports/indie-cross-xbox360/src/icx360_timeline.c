@@ -1,11 +1,23 @@
 #include "icx360_timeline.h"
 
+#include <math.h>
 #include <stdlib.h>
 #include <string.h>
 
 static const ICX360_ChartEvent *speed_event(const ICX360_ChartEvent *e)
 {
     return strcmp(e->name, "Change Scroll Speed") == 0 ? e : NULL;
+}
+
+static int parse_finite_number(const char *text, double *value)
+{
+    char *end;
+    double parsed;
+    if (text == NULL || text[0] == '\\0') return 0;
+    parsed = strtod(text, &end);
+    if (end == text || *end != '\\0' || !isfinite(parsed)) return 0;
+    *value = parsed;
+    return 1;
 }
 
 float icx360_timeline_bpm_at(const ICX360_Timeline *tl, int64_t time_ms)
@@ -53,13 +65,18 @@ float icx360_timeline_scroll_speed_at(
         double next_target;
         if (e == NULL) continue;
         if ((int64_t)e->time_ms > time_ms) break;
-        next_target = (double)base_speed * atof(e->value1);
-        if (next_target <= 0.0) continue; /* ignore malformed multipliers */
+        double multiplier, duration;
+        if (!parse_finite_number(e->value1, &multiplier) ||
+            multiplier <= 0.0)
+            continue; /* ignore malformed or non-positive multipliers */
+        next_target = (double)base_speed * multiplier;
+        if (!isfinite(next_target) || next_target <= 0.0) continue;
         /* A new event starts from wherever the previous tween had reached. */
         from = tween_value(from, target, seconds,
             (double)((int64_t)e->time_ms - start_ms) / 1000.0);
         target = next_target;
-        seconds = atof(e->value2);
+        seconds = parse_finite_number(e->value2, &duration) && duration > 0.0
+            ? duration : 0.0; /* invalid durations retain source snap behavior */
         start_ms = (int64_t)e->time_ms;
     }
     return (float)tween_value(from, target, seconds,
