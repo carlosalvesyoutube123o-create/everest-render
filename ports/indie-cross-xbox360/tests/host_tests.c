@@ -270,6 +270,25 @@ static void test_rhythm_judgement(void)
 }
 
 
+static void test_judgement_popup_lifetime(void)
+{
+    ICX360_Note notes[] = {{ .time_ms = 5000, .lane = 0 }};
+    ICX360_Rhythm game;
+    uint8_t pressed[4] = {1, 0, 0, 0};
+    assert(icx360_rhythm_init(&game, notes, 1));
+    icx360_rhythm_update(&game, 5000, pressed);
+    assert(game.last_judgement == ICX360_JUDGE_SICK);
+    assert(game.judgement_timer_ms == 700);
+    pressed[0] = 0;
+    icx360_rhythm_update(&game, 500, pressed);
+    assert(game.judgement_timer_ms == 200);
+    icx360_rhythm_update(&game, 200, pressed);
+    assert(game.last_judgement == ICX360_JUDGE_SICK);
+    assert(game.judgement_timer_ms == 0);
+    icx360_rhythm_update(&game, 100, pressed);
+    assert(game.judgement_timer_ms == 0);
+}
+
 static void test_sustain_notes(void)
 {
     ICX360_Note notes[] = {
@@ -1728,6 +1747,7 @@ int main(void)
     test_asset_paths();
     test_atlas_and_animation();
     test_rhythm_judgement();
+    test_judgement_popup_lifetime();
     test_sustain_notes();
     test_original_chart_import();
     test_sustain_heal_ticks();
