@@ -982,6 +982,30 @@ static void test_timeline_rejects_invalid_tempo_metadata(void)
     assert(timeline.bpm_count == 0 && timeline.event_count == 0);
 }
 
+static void test_timeline_rejects_oversized_event_text(void)
+{
+    ICX360_Timeline timeline;
+    char json[512];
+    size_t p = 0;
+    p += (size_t)snprintf(json + p, sizeof(json) - p,
+        "{\\"song\\":{\\"bpm\\":120,\\"notes\\":[],\\"events\\":[[0,[[\\"");
+    memset(json + p, 'N', sizeof(timeline.events[0].name));
+    p += sizeof(timeline.events[0].name);
+    p += (size_t)snprintf(json + p, sizeof(json) - p,
+        "\\",\\"v\\"]]]}}");
+    assert(!icx360_chart_parse_timeline(json, p, &timeline));
+    assert(timeline.event_count == 0 && timeline.bpm_count == 0);
+
+    p = 0;
+    p += (size_t)snprintf(json + p, sizeof(json) - p,
+        "{\\"song\\":{\\"bpm\\":120,\\"notes\\":[],\\"events\\":[[0,[[\\"Dodge\\",\\"");
+    memset(json + p, 'V', sizeof(timeline.events[0].value1));
+    p += sizeof(timeline.events[0].value1);
+    p += (size_t)snprintf(json + p, sizeof(json) - p, "\\"]]]}}");
+    assert(!icx360_chart_parse_timeline(json, p, &timeline));
+    assert(timeline.event_count == 0 && timeline.bpm_count == 0);
+}
+
 static void test_timeline_rejects_malformed_event_metadata(void)
 {
     ICX360_Timeline timeline;
@@ -1453,6 +1477,7 @@ int main(void)
     test_sustain_heal_ticks();
     test_timeline_rejects_invalid_tempo_metadata();
     test_timeline_rejects_malformed_event_metadata();
+    test_timeline_rejects_oversized_event_text();
     test_timeline_capacity_is_not_silently_truncated();
     test_timeline_bpm_events_and_speed();
     test_camera_beats_and_events();
