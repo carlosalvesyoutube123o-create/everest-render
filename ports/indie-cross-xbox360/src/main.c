@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "icx360_camera.h"
+#include "icx360_assets.h"
 #include "icx360_audio.h"
 #include "icx360_character.h"
 #include "icx360_catalog.h"
@@ -247,6 +248,7 @@ static bool texture_ready;
 
 typedef struct {
     XsdkTexture texture;
+    uint32_t width, height;
     float x, y, scale;
 } ICX360_StageLayer;
 
@@ -261,17 +263,39 @@ static void stage_unload(void)
     stage_layer_count = 0;
 }
 
+static int stage_read_dimensions(
+    const char *library, const char *path, uint32_t *width, uint32_t *height)
+{
+    uint8_t header[12];
+    FILE *file = icx360_asset_open(library, path, "rb");
+    if (file == NULL) return 0;
+    if (fread(header, 1, sizeof(header), file) != sizeof(header) ||
+        memcmp(header, "ICXR", 4) != 0) {
+        fclose(file);
+        return 0;
+    }
+    fclose(file);
+    *width = (uint32_t)header[4] | ((uint32_t)header[5] << 8) |
+        ((uint32_t)header[6] << 16) | ((uint32_t)header[7] << 24);
+    *height = (uint32_t)header[8] | ((uint32_t)header[9] << 8) |
+        ((uint32_t)header[10] << 16) | ((uint32_t)header[11] << 24);
+    return *width > 0 && *height > 0 && *width <= 4096 && *height <= 4096;
+}
+
 static void stage_add_layer(
     const char *library, const char *path, float x, float y, float scale)
 {
     ICX360_StageLayer *layer;
+    uint32_t width, height;
     if (stage_layer_count >= sizeof(stage_layers) / sizeof(stage_layers[0]) ||
-        !renderer_ready || path == NULL || path[0] == '\\0' ||
-        scale <= 0.0f)
+        !renderer_ready || path == NULL || path[0] == '\0' || scale <= 0.0f ||
+        !stage_read_dimensions(library, path, &width, &height))
         return;
     layer = &stage_layers[stage_layer_count];
     if (!icx360_texture_load(&layer->texture, library, path))
         return;
+    layer->width = width;
+    layer->height = height;
     layer->x = x;
     layer->y = y;
     layer->scale = scale;
@@ -326,8 +350,8 @@ static void draw_stage_background(uint32_t width, uint32_t height)
     if (!renderer_ready || width == 0 || height == 0) return;
     for (size_t i = 0; i < stage_layer_count; ++i) {
         const ICX360_StageLayer *layer = &stage_layers[i];
-        const float w = (float)layer->texture.width * layer->scale * sx;
-        const float h = (float)layer->texture.height * layer->scale * sy;
+        const float w = (float)layer->width * layer->scale * sx;
+        const float h = (float)layer->height * layer->scale * sy;
         icx360_sprite_renderer_draw(&sprite_renderer, &layer->texture,
             layer->x * sx, layer->y * sy, w, h, 1.0f, 1.0f, 1.0f, 1.0f);
     }
