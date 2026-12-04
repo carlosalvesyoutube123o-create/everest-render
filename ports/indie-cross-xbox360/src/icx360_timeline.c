@@ -105,5 +105,13 @@ uint32_t icx360_timeline_time_at_step(const ICX360_Timeline *tl, int step)
         beats = segment_end; at = t;
         if (tl->bpm[i].bpm > 0.0f) bpm = tl->bpm[i].bpm;
     }
-    return (uint32_t)(at + (target_beats - beats) * 60000.0 / bpm + 0.5);
+    {
+        const double result = at + (target_beats - beats) * 60000.0 / bpm;
+        /* Chart steps can exceed the millisecond range used by the runtime.
+           Saturate rather than converting an out-of-range double to uint32_t. */
+        if (!isfinite(result) || result >= (double)UINT32_MAX)
+            return UINT32_MAX;
+        if (result <= 0.0) return 0;
+        return (uint32_t)(result + 0.5);
+    }
 }
