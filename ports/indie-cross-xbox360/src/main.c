@@ -10,6 +10,7 @@
 #include "icx360_audio_xsdk.h"
 #include "icx360_input.h"
 #include "icx360_hud.h"
+#include "icx360_save.h"
 #include "icx360_session.h"
 #include "icx360_texture.h"
 #include "icx360_sprite.h"
@@ -210,6 +211,14 @@ enum {
 static ICX360_AudioMixer audio_mixer;
 static ICX360_Song song;
 static ICX360_Camera camera;
+/* Profile path is an XSDK-drive assumption and has not been verified on
+   hardware; a failed load or save never blocks play. */
+#define ICX360_PROFILE_PATH "game:\\icx360_profile.sav"
+static ICX360_Save profile;
+static bool profile_loaded;
+static bool results_recorded;
+static char current_song_id[32];
+static ICX360_Difficulty current_difficulty = ICX360_DIFFICULTY_NORMAL;
 static ICX360_Session session;
 static ICX360_Input input;
 static ICX360_SpriteRenderer sprite_renderer;
@@ -642,6 +651,17 @@ int main(void)
                             entry->vocals[0] != '\0' ? entry->vocals : NULL) &&
                         icx360_session_init(&session, &song, &audio_mixer)) {
                         song_ready = true;
+                        if (!profile_loaded) {
+                            (void)icx360_save_read_file(&profile, ICX360_PROFILE_PATH);
+                            profile_loaded = true;
+                        }
+                        if (!icx360_save_parse_chart_path(entry->chart, current_song_id,
+                                sizeof(current_song_id), &current_difficulty))
+                            current_song_id[0] = '\0';
+                        song.rhythm.hazard_mode = profile.hazard_mode;
+                        icx360_save_on_song_start(&profile, current_song_id,
+                            song.chart_info.player2);
+                        results_recorded = false;
                         configure_player_character_for_song();
                         configure_opponent_character_for_song();
                         if (!icx360_session_start(&session)) {
@@ -662,6 +682,17 @@ int main(void)
                     song_ready = false;
                 } else {
                     icx360_session_update(&session, &input);
+                    if (session.state == ICX360_SESSION_RESULTS && !results_recorded &&
+                        current_song_id[0] != '\0') {
+                        results_recorded = true;
+                        (void)icx360_save_record_song(&profile, current_song_id,
+                            current_difficulty, song.rhythm.score,
+                            icx360_rhythm_combo_rank(&song.rhythm), 0);
+                        icx360_save_on_song_complete(&profile, current_song_id,
+                            current_difficulty);
+                        if (!icx360_save_write_file(&profile, ICX360_PROFILE_PATH))
+                            xsdk_log_write("Profile could not be saved.");
+                    }
                 }
             }
         }

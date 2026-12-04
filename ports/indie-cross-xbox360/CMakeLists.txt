@@ -57,6 +57,7 @@ add_executable(indie_cross_xbox360
     src/icx360_camera.c
     src/icx360_battle.c
     src/icx360_dodge.c
+    src/icx360_save.c
     src/icx360_script.c
     src/icx360_scripts_data.c
     src/icx360_audio.c

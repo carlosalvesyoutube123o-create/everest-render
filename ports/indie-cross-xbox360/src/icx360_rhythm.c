@@ -244,17 +244,20 @@ static void normal_hit(
         heal = extra_heal ? 100 : 50;
         game->accuracy_points += 1000;
         game->hits++;
+        game->sicks++;
         game->last_judgement = ICX360_JUDGE_SICK;
     } else if (delta <= game->good_window_ms) {
         game->score += 200;
         heal = extra_heal ? 40 : 20;
         game->accuracy_points += 750;
         game->hits++;
+        game->goods++;
         game->last_judgement = ICX360_JUDGE_GOOD;
     } else if (delta <= game->bad_window_ms) {
         heal = -ICX360_BAD_HEALTH_MILLI;
         game->accuracy_points += 500;
         game->hits++;
+        game->bads++;
         game->last_judgement = ICX360_JUDGE_BAD;
     } else {
         /* "shit": -300 score, -0.2 health, counted as a miss. The source
@@ -262,6 +265,7 @@ static void normal_hit(
         game->score -= 300;
         heal = -ICX360_SHIT_HEALTH_MILLI;
         game->misses++;
+        game->shits++;
         game->combo = 0;
         game->last_judgement = ICX360_JUDGE_SHIT;
     }
@@ -547,6 +551,7 @@ void icx360_rhythm_reset(ICX360_Rhythm *game)
     game->hits = 0;
     game->accuracy_milli = 1000;
     game->accuracy_points = 0;
+    game->sicks = game->goods = game->bads = game->shits = 0;
     game->health_milli = 500;
     game->paused = 0;
     game->game_over = 0;
@@ -587,4 +592,14 @@ uint32_t icx360_rhythm_remaining(const ICX360_Rhythm *game)
             ++remaining;
     }
     return remaining;
+}
+
+int icx360_rhythm_combo_rank(const ICX360_Rhythm *game)
+{
+    if (game == NULL) return 0;
+    if (game->misses == 0 && game->bads == 0 && game->shits == 0)
+        return game->goods == 0 ? 4 : 3;
+    if (game->misses == 0) return 2;
+    if (game->misses < 10) return 1;
+    return 0;
 }

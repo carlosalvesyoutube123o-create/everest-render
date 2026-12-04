@@ -7,6 +7,7 @@
 #include "icx360_camera.h"
 #include "icx360_dodge.h"
 #include "icx360_script.h"
+#include "icx360_save.h"
 #include "icx360_input.h"
 #include "icx360_hud.h"
 #include "icx360_ogg.h"
@@ -1082,6 +1083,88 @@ static void test_hall_karma(void)
     assert(game.game_over);
 }
 
+static void test_save_profile(void)
+{
+    ICX360_Save save, loaded;
+    uint8_t blob[ICX360_SAVE_BLOB_MAX];
+    char key[ICX360_SAVE_KEY_MAX];
+    size_t n;
+    const char *path = "/tmp/icx360-test-save.bin";
+
+    icx360_save_defaults(&save);
+    assert(save.freeplay_locked[0] && save.secret_chars_locked[7]);
+    assert(icx360_save_format_key(key, sizeof(key), "bad-time", ICX360_DIFFICULTY_HARD));
+    assert(strcmp(key, "bad-time-hard") == 0);
+    assert(icx360_save_format_key(key, sizeof(key), "bad-time", ICX360_DIFFICULTY_NORMAL));
+    assert(strcmp(key, "bad-time") == 0);
+
+    {
+        char id[32];
+        ICX360_Difficulty diff;
+        assert(icx360_save_parse_chart_path("data/knockout/knockout-hard.json", id, sizeof(id), &diff));
+        assert(strcmp(id, "knockout") == 0 && diff == ICX360_DIFFICULTY_HARD);
+        assert(icx360_save_parse_chart_path("data/last-reel/last-reel.json", id, sizeof(id), &diff));
+        assert(strcmp(id, "last-reel") == 0 && diff == ICX360_DIFFICULTY_NORMAL);
+        assert(icx360_save_parse_chart_path("a/bonedoggle/bonedoggle-easy.json", id, sizeof(id), &diff));
+        assert(strcmp(id, "bonedoggle") == 0 && diff == ICX360_DIFFICULTY_EASY);
+        assert(!icx360_save_parse_chart_path("noslash.json", id, sizeof(id), &diff));
+    }
+
+    /* Best score and best combo are tracked independently; botplay is ignored. */
+    assert(icx360_save_record_song(&save, "knockout", ICX360_DIFFICULTY_HARD, 5000, 2, 0));
+    assert(!icx360_save_record_song(&save, "knockout", ICX360_DIFFICULTY_HARD, 4000, 1, 0));
+    assert(icx360_save_record_song(&save, "knockout", ICX360_DIFFICULTY_HARD, 4500, 4, 0));
+    assert(icx360_save_get_score(&save, "knockout", ICX360_DIFFICULTY_HARD) == 5000);
+    assert(icx360_save_get_combo_rank(&save, "knockout", ICX360_DIFFICULTY_HARD) == 4);
+    assert(!icx360_save_record_song(&save, "knockout", ICX360_DIFFICULTY_EASY, 9999, 4, 1));
+    assert(icx360_save_get_score(&save, "knockout", ICX360_DIFFICULTY_EASY) == 0);
+
+    /* Unlock rules from PlayState.endSong()/checkHiddenChars(). */
+    icx360_save_on_song_complete(&save, "last-reel", ICX360_DIFFICULTY_HARD);
+    assert(save.freeplay_locked[0] && !save.weeks_beat[2]); /* hard last-reel: no week */
+    icx360_save_on_song_complete(&save, "last-reel", ICX360_DIFFICULTY_NORMAL);
+    assert(save.weeks_beat[2] && !save.freeplay_locked[0] && !save.freeplay_locked[1]);
+    icx360_save_on_song_complete(&save, "knockout", ICX360_DIFFICULTY_HARD);
+    assert(save.weeks_beat[0] && save.weeks_beat_hard[0] && !save.weeks_beat_hard[2]);
+    icx360_save_on_song_start(&save, "ritual", "devilFull");
+    icx360_save_on_song_start(&save, "bad-to-the-bone", "bendyDA");
+    icx360_save_on_song_start(&save, "bonedoggle", "sammy");
+    assert(!save.secret_chars_locked[0] && !save.secret_chars_locked[1] &&
+           !save.secret_chars_locked[2] && !save.secret_chars_locked[3] &&
+           !save.secret_chars_locked[4] && save.secret_chars_locked[5]);
+    assert(!save.freeplay_locked[2]); /* secrets 0..4 found */
+    save.hazard_mode = ICX360_HAZARD_LETHAL;
+
+    /* Round trip, tamper detection and atomic file replacement. */
+    n = icx360_save_serialize(&save, blob, sizeof(blob));
+    assert(n > 0 && icx360_save_deserialize(&loaded, blob, n));
+    assert(loaded.entry_count == 1 && loaded.hazard_mode == ICX360_HAZARD_LETHAL);
+    assert(icx360_save_get_score(&loaded, "knockout", ICX360_DIFFICULTY_HARD) == 5000);
+    assert(loaded.weeks_beat[0] && !loaded.freeplay_locked[2]);
+    blob[n - 10] ^= 0x01;
+    assert(!icx360_save_deserialize(&loaded, blob, n));
+    assert(loaded.freeplay_locked[0] && loaded.entry_count == 0); /* defaults */
+    blob[n - 10] ^= 0x01;
+    assert(!icx360_save_deserialize(&loaded, blob, n - 1));
+    assert(icx360_save_write_file(&save, path));
+    assert(icx360_save_write_file(&save, path)); /* overwrite works */
+    assert(icx360_save_read_file(&loaded, path) && loaded.entry_count == 1);
+    remove(path);
+    assert(!icx360_save_read_file(&loaded, path));
+    assert(loaded.freeplay_locked[1]); /* missing file -> defaults */
+}
+
+static void test_combo_rank(void)
+{
+    ICX360_Rhythm g;
+    memset(&g, 0, sizeof(g));
+    assert(icx360_rhythm_combo_rank(&g) == 4);          /* MFC */
+    g.goods = 1; assert(icx360_rhythm_combo_rank(&g) == 3); /* GFC */
+    g.bads = 1; assert(icx360_rhythm_combo_rank(&g) == 2);  /* FC */
+    g.misses = 9; assert(icx360_rhythm_combo_rank(&g) == 1); /* SDCB */
+    g.misses = 10; assert(icx360_rhythm_combo_rank(&g) == 0); /* Clear */
+}
+
 static void test_battle_state(void)
 {
     ICX360_Rhythm rhythm;
@@ -1170,6 +1253,8 @@ int main(void)
     test_dodge_attacks();
     test_script_events_and_dispatch();
     test_hall_karma();
+    test_save_profile();
+    test_combo_rank();
     test_battle_state();
     test_health_game_over();
     test_audio_mixer();

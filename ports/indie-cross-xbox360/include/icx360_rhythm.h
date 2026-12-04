@@ -122,6 +122,7 @@ typedef struct {
     uint8_t card_ready;     /* Cuphead meter full (cardfloat >= 200) */
     uint32_t ink_timer_ms;  /* time since the last ink hit */
     int32_t accuracy_points; /* sick 1000, good 750, bad 500 */
+    int32_t sicks, goods, bads, shits; /* rating counters for the combo rank */
     uint32_t big_hit_serial; /* increments on every hazard penalty */
     ICX360_Judgement last_judgement;
     uint32_t hit_serial;
@@ -161,6 +162,8 @@ void icx360_rhythm_update(
 void icx360_rhythm_pause(ICX360_Rhythm *game, int paused);
 void icx360_rhythm_reset(ICX360_Rhythm *game);
 uint32_t icx360_rhythm_remaining(const ICX360_Rhythm *game);
+/* Ratings.GenerateLetterRank combo tier: 0 Clear, 1 SDCB, 2 FC, 3 GFC, 4 MFC. */
+int icx360_rhythm_combo_rank(const ICX360_Rhythm *game);
 /* Scripted damage (dodge attacks): lethal_in_mode0 kills in LETHAL mode like
    playerDie(); otherwise milli health is removed. Honors the hall karma rule. */
 void icx360_rhythm_apply_damage(
