@@ -52,6 +52,9 @@ void icx360_camera_update(
         camera->next_event =
             icx360_timeline_first_event_at_or_after(timeline, song_time_ms);
         camera->last_beat = -1;
+        /* Do not carry transient zoom from the previous playback position. */
+        camera->zoom = camera->base_zoom;
+        camera->hud_zoom = 1.0f;
     }
     elapsed_s = ((double)song_time_ms - (double)camera->last_time_ms) / 1000.0;
     if (elapsed_s < 0.0 || camera->last_time_ms == 0) elapsed_s = 0.0;
