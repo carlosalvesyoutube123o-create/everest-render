@@ -828,12 +828,6 @@ int main(void)
                 ICX360_Note *note = &song.notes[i];
                 ICX360_Character *target = NULL;
                 const char *idle = NULL;
-                static const char *player3_lanes[4] = {
-                    ICX360_PLAYER3_LEFT_ANIMATION,
-                    ICX360_PLAYER3_DOWN_ANIMATION,
-                    ICX360_PLAYER3_UP_ANIMATION,
-                    ICX360_PLAYER3_RIGHT_ANIMATION
-                };
                 static const char *opponent_alt_lanes[4] = {
                     "singLEFT-alt", "singDOWN-alt", "singUP-alt", "singRIGHT-alt"
                 };
