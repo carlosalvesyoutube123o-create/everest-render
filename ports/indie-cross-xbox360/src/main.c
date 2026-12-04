@@ -240,6 +240,7 @@ static const char *current_player_xml;
 static uint64_t last_character_time_ms;
 static uint32_t last_character_hit_serial;
 static uint32_t last_character_miss_serial;
+static uint32_t last_battle_attack_serial;
 static XsdkTexture white_texture;
 static bool renderer_ready;
 static bool texture_ready;
@@ -877,6 +878,17 @@ int main(void)
             if (character_ready && player_character.animation.finished)
                 (void)icx360_character_set_animation(
                     &player_character, ICX360_CHARACTER_ANIMATION, 100, 1);
+            if (session.battle.attack_serial == 0)
+                last_battle_attack_serial = 0;
+            if (opponent_ready && session.battle.attack_serial != 0 &&
+                session.battle.attack_serial != last_battle_attack_serial) {
+                last_battle_attack_serial = session.battle.attack_serial;
+                /* The original useAttackSlot() plays Cuphead's hit reaction. */
+                if (!icx360_character_set_animation(
+                        &opponent_character, "hit", 100, 0))
+                    (void)icx360_character_set_animation(
+                        &opponent_character, "hit-alt", 100, 0);
+            }
             if (character_ready && song.rhythm.hit_serial == 0)
                 last_character_hit_serial = 0;
             if (character_ready && song.rhythm.miss_serial == 0)
