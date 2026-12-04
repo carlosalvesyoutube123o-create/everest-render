@@ -238,6 +238,7 @@ static const char *player3_lane_animations[4];
 static ICX360_Catalog song_catalog;
 static bool character_ready;
 static const char *current_player_xml;
+static const char *player_idle_animation;
 static uint64_t last_character_time_ms;
 static uint32_t last_character_hit_serial;
 static uint32_t last_character_miss_serial;
@@ -454,9 +455,16 @@ static void configure_player_character_for_song(void)
         texture = ICX360_PLAYER_BFNIGHTMARE_TEXTURE;
     }
 
+    player_idle_animation = ICX360_CHARACTER_ANIMATION;
     if (character_ready && current_player_xml != NULL &&
-        strcmp(current_player_xml, xml) == 0)
+        strcmp(current_player_xml, xml) == 0) {
+        /* A new song may reuse the same atlas, but never the previous song's
+           last sing/miss pose. Re-enter the configured idle state at start. */
+        (void)icx360_character_set_animation(
+            &player_character, player_idle_animation, 100, 1);
+        last_character_time_ms = song.rhythm.song_time_ms;
         return;
+    }
     if (character_ready) {
         icx360_character_unload(&player_character);
         character_ready = false;
@@ -466,6 +474,9 @@ static void configure_player_character_for_song(void)
             xml, texture, ICX360_CHARACTER_ANIMATION, 120.0f, 260.0f, 1.0f)) {
         character_ready = true;
         current_player_xml = xml;
+        (void)icx360_character_set_animation(
+            &player_character, player_idle_animation, 100, 1);
+        last_character_time_ms = song.rhythm.song_time_ms;
         xsdk_log_write("Player atlas selected for chart character ID: %s",
             song.chart_info.player1);
         return;
@@ -479,9 +490,13 @@ static void configure_player_character_for_song(void)
             ICX360_CHARACTER_ANIMATION, 120.0f, 260.0f, 1.0f)) {
         character_ready = true;
         current_player_xml = ICX360_CHARACTER_XML;
+        (void)icx360_character_set_animation(
+            &player_character, player_idle_animation, 100, 1);
+        last_character_time_ms = song.rhythm.song_time_ms;
         xsdk_log_write("Player variant unavailable; using default Boyfriend atlas.");
     } else {
         current_player_xml = NULL;
+        player_idle_animation = NULL;
         xsdk_log_write("Player atlas unavailable for chart character ID: %s",
             song.chart_info.player1);
     }
@@ -1094,7 +1109,8 @@ int main(void)
             }
             if (character_ready && player_character.animation.finished)
                 (void)icx360_character_set_animation(
-                    &player_character, ICX360_CHARACTER_ANIMATION, 100, 1);
+                    &player_character, player_idle_animation != NULL ? player_idle_animation :
+                    ICX360_CHARACTER_ANIMATION, 100, 1);
             if (session.battle.attack_serial == 0)
                 last_battle_attack_serial = 0;
             if (opponent_ready && session.battle.attack_serial != 0 &&
