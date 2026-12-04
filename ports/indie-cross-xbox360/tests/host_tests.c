@@ -218,6 +218,25 @@ static void test_atlas_and_animation(void)
 }
 
 
+static void test_rhythm_init_is_transactional(void)
+{
+    ICX360_Note notes[] = {
+        { .time_ms = 100, .lane = 0, .state = ICX360_NOTE_MISSED,
+          .presentation_started = 1, .hold_ticks = 7 },
+        { .time_ms = 90, .lane = 1, .state = ICX360_NOTE_HOLDING,
+          .presentation_started = 1, .hold_ticks = 9 }
+    };
+    ICX360_Rhythm game;
+    memset(&game, 0x5A, sizeof(game));
+
+    assert(!icx360_rhythm_init(&game, notes, 2));
+    assert(notes[0].state == ICX360_NOTE_MISSED);
+    assert(notes[0].presentation_started == 1 && notes[0].hold_ticks == 7);
+    assert(notes[1].state == ICX360_NOTE_HOLDING);
+    assert(notes[1].presentation_started == 1 && notes[1].hold_ticks == 9);
+    assert(((const unsigned char *)&game)[0] == 0x5A);
+}
+
 static void test_rhythm_judgement(void)
 {
     ICX360_Note notes[] = {
@@ -1798,6 +1817,7 @@ int main(void)
     test_menu_and_analog();
     test_asset_paths();
     test_atlas_and_animation();
+    test_rhythm_init_is_transactional();
     test_rhythm_judgement();
     test_judgement_popup_lifetime();
     test_sustain_notes();
