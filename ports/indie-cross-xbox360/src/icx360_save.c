@@ -61,13 +61,13 @@ void icx360_save_defaults(ICX360_Save *save)
 static int save_id_valid(const char *id)
 {
     size_t n = 0;
-    if (id == NULL || id[0] == '\\0' || id[0] == '-') return 0;
-    for (; id[n] != '\\0'; ++n) {
+    if (id == NULL || id[0] == '\0' || id[0] == '-') return 0;
+    for (; id[n] != '\0'; ++n) {
         const char ch = id[n];
         if (n >= ICX360_SAVE_KEY_MAX - 6 ||
             !((ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9') || ch == '-'))
             return 0;
-        if (ch == '-' && id[n + 1] == '\\0') return 0;
+        if (ch == '-' && id[n + 1] == '\0') return 0;
     }
     return n > 0;
 }
@@ -75,13 +75,13 @@ static int save_id_valid(const char *id)
 static int save_key_valid(const char *key)
 {
     size_t n = 0;
-    if (key == NULL || key[0] == '\\0' || key[0] == '-') return 0;
-    for (; key[n] != '\\0'; ++n) {
+    if (key == NULL || key[0] == '\0' || key[0] == '-') return 0;
+    for (; key[n] != '\0'; ++n) {
         const char ch = key[n];
         if (n >= ICX360_SAVE_KEY_MAX - 1 ||
             !((ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9') || ch == '-'))
             return 0;
-        if (ch == '-' && key[n + 1] == '\\0') return 0;
+        if (ch == '-' && key[n + 1] == '\0') return 0;
     }
     return n > 0;
 }
