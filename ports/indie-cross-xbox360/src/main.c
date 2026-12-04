@@ -425,7 +425,7 @@ static void configure_player3_character_for_song(void)
     if (!song.loaded)
         return;
     for (size_t i = 0; i < sizeof(opponent_profiles) / sizeof(opponent_profiles[0]); ++i) {
-        if (song.chart_info.player3[0] != '\\0' &&
+        if (song.chart_info.player3[0] != '\0' &&
             strcmp(song.chart_info.player3, opponent_profiles[i].chart_id) == 0) {
             profile = &opponent_profiles[i];
             break;
@@ -437,7 +437,7 @@ static void configure_player3_character_for_song(void)
         idle = profile->idle;
         lanes = profile->lanes;
     }
-    if (xml == NULL || texture == NULL || xml[0] == '\\0' || texture[0] == '\\0') {
+    if (xml == NULL || texture == NULL || xml[0] == '\0' || texture[0] == '\0') {
         if (player3_ready) {
             icx360_character_unload(&player3_character);
             player3_ready = false;
