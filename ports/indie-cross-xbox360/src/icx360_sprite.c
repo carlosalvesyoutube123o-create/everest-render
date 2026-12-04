@@ -5,6 +5,7 @@
 #include "xsdk/kernel.h"
 
 #include <stddef.h>
+#include <math.h>
 #include <string.h>
 
 enum {
@@ -169,8 +170,9 @@ void icx360_sprite_renderer_draw_atlas(
 
     if (renderer == NULL || !renderer->ready || texture == NULL || frame == NULL ||
         texture->texels == NULL || texture->width == 0 || texture->height == 0 ||
-        scale <= 0.0f || frame->x < 0 || frame->y < 0 ||
-        frame->width <= 0 || frame->height <= 0 ||
+        !isfinite(x) || !isfinite(y) || !isfinite(scale) || scale <= 0.0f ||
+        !isfinite(red) || !isfinite(green) || !isfinite(blue) || !isfinite(alpha) ||
+        frame->x < 0 || frame->y < 0 || frame->width <= 0 || frame->height <= 0 ||
         (uint32_t)frame->x > texture->width ||
         (uint32_t)frame->y > texture->height ||
         (uint32_t)frame->width > texture->width - (uint32_t)frame->x ||
@@ -187,8 +189,8 @@ void icx360_sprite_renderer_draw_atlas(
     bottom = 1.0f - (2.0f * (y + ((float)frame->frame_y + (float)frame->height) * scale) / renderer->screen_height);
     u0 = (float)frame->x / texture->width;
     v0 = (float)frame->y / texture->height;
-    u1 = (float)(frame->x + frame->width) / texture->width;
-    v1 = (float)(frame->y + frame->height) / texture->height;
+    u1 = ((float)frame->x + (float)frame->width) / texture->width;
+    v1 = ((float)frame->y + (float)frame->height) / texture->height;
 
     quad[0] = (SpriteVertex){ left, top, u0, v0, red, green, blue, alpha };
     quad[1] = (SpriteVertex){ right, top, u1, v0, red, green, blue, alpha };
