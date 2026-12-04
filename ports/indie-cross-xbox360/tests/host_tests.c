@@ -986,15 +986,15 @@ static void test_timeline_rejects_malformed_event_metadata(void)
 {
     ICX360_Timeline timeline;
     const char *wrong_events_type =
-        "{\\"song\\":{\\"bpm\\":120,\\"notes\\":[],\\"events\\":{}}}";
+        "{\"song\":{\"bpm\":120,\"notes\":[],\"events\":{}}}";
     const char *missing_event_time =
-        "{\\"song\\":{\\"bpm\\":120,\\"notes\\":[],\\"events\\":[[]]}}";
+        "{\"song\":{\"bpm\":120,\"notes\":[],\"events\":[[]]}}";
     const char *bad_event_time =
-        "{\\"song\\":{\\"bpm\\":120,\\"notes\\":[],\\"events\\":[[\\"late\\",[]]]}}";
+        "{\"song\":{\"bpm\":120,\"notes\":[],\"events\":[[\"late\",[]]]}}";
     const char *wrong_event_list =
-        "{\\"song\\":{\\"bpm\\":120,\\"notes\\":[],\\"events\\":[[0,{}]]}}";
+        "{\"song\":{\"bpm\":120,\"notes\":[],\"events\":[[0,{}]]}}";
     const char *missing_event_name =
-        "{\\"song\\":{\\"bpm\\":120,\\"notes\\":[],\\"events\\":[[0,[[1,\\"sans\\"]]]]}}";
+        "{\"song\":{\"bpm\":120,\"notes\":[],\"events\":[[0,[[1,\"sans\"]]]]}}";
     assert(!icx360_chart_parse_timeline(wrong_events_type, strlen(wrong_events_type), &timeline));
     assert(timeline.event_count == 0 && timeline.bpm_count == 0);
     assert(!icx360_chart_parse_timeline(missing_event_time, strlen(missing_event_time), &timeline));
