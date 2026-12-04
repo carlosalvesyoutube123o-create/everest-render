@@ -63,9 +63,9 @@ def extract(src: str):
                 local.append(("Add Camera Zoom", m.group(1), "0"))
             for m in re.finditer(r"\bbumpRate\s*=\s*(\d+)", inner):
                 local.append(("Bump Rate", m.group(1), ""))
-            if re.search(r"dodgeHud\\.alpha\\s*=\\s*0(\\.0+1?)?\\s*;", inner):
+            if re.search(r"dodgeHud\.alpha\s*=\s*0(\.0+1?)?\s*;", inner):
                 local.append(("Dodge HUD", "0", ""))
-            for m in re.finditer(r"\\bcanheal\\s*=\\s*(true|false)", inner):
+            for m in re.finditer(r"\bcanheal\s*=\s*(true|false)", inner):
                 local.append(("Set Healing", "1" if m.group(1) == "true" else "0", ""))
             for name, v1, v2 in local:
                 for song in songs:
