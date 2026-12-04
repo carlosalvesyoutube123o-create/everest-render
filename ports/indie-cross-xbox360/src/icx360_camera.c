@@ -2,13 +2,27 @@
 
 #include <math.h>
 #include <stdlib.h>
+#include <errno.h>
 #include <string.h>
+
+static int camera_parse_finite_float(const char *text, float *value)
+{
+    char *end;
+    float parsed;
+    if (text == NULL || value == NULL || text[0] == '\0') return 0;
+    errno = 0;
+    parsed = strtof(text, &end);
+    if (end == text || *end != '\0' || errno == ERANGE || !isfinite(parsed))
+        return 0;
+    *value = parsed;
+    return 1;
+}
 
 void icx360_camera_init(ICX360_Camera *camera, float base_zoom)
 {
     if (camera == NULL) return;
     memset(camera, 0, sizeof(*camera));
-    camera->base_zoom = base_zoom > 0.0f ? base_zoom : 1.0f;
+    camera->base_zoom = isfinite(base_zoom) && base_zoom > 0.0f ? base_zoom : 1.0f;
     camera->zoom = camera->base_zoom;
     camera->hud_zoom = 1.0f;
     camera->bump_amount = 0.015f;
@@ -39,7 +53,7 @@ void icx360_camera_update(
             icx360_timeline_first_event_at_or_after(timeline, song_time_ms);
         camera->last_beat = -1;
     }
-    elapsed_s = (double)(song_time_ms - camera->last_time_ms) / 1000.0;
+    elapsed_s = ((double)song_time_ms - (double)camera->last_time_ms) / 1000.0;
     if (elapsed_s < 0.0 || camera->last_time_ms == 0) elapsed_s = 0.0;
     camera->last_time_ms = song_time_ms > 0 ? song_time_ms : 0;
 
@@ -52,19 +66,30 @@ void icx360_camera_update(
            (int64_t)timeline->events[camera->next_event].time_ms <= song_time_ms) {
         const ICX360_ChartEvent *e = &timeline->events[camera->next_event++];
         if (strcmp(e->name, "Add Camera Zoom") == 0) {
-            camera->zoom += e->value1[0] ? (float)atof(e->value1) : 0.015f;
-            camera->hud_zoom += e->value2[0] ? (float)atof(e->value2) : 0.03f;
+            float game_delta = 0.015f, hud_delta = 0.03f;
+            if (e->value1[0]) (void)camera_parse_finite_float(e->value1, &game_delta);
+            if (e->value2[0]) (void)camera_parse_finite_float(e->value2, &hud_delta);
+            camera->zoom += game_delta;
+            camera->hud_zoom += hud_delta;
         } else if (strcmp(e->name, "Bump Rate") == 0) {
             const int rate = atoi(e->value1);
             if (rate > 0) camera->bump_every_beats = rate;
         } else if (strcmp(e->name, "Set Camera Zoom") == 0) {
-            float z = (float)atof(e->value1);
-            if (z > 0.0f) { camera->base_zoom = z; camera->zoom = z; }
+            float z;
+            if (camera_parse_finite_float(e->value1, &z) && z > 0.0f) {
+                camera->base_zoom = z;
+                camera->zoom = z;
+            }
         }
     }
 
     if (camera->bump_every_beats > 0 && song_time_ms >= 0) {
-        beat = (int64_t)floor(icx360_timeline_beat_at(timeline, song_time_ms));
+        {
+            const double beat_position = (double)icx360_timeline_beat_at(timeline, song_time_ms);
+            if (!isfinite(beat_position) || beat_position < 0.0 ||
+                beat_position > (double)INT64_MAX) return;
+            beat = (int64_t)floor(beat_position);
+        }
         if (beat != camera->last_beat) {
             if (camera->last_beat >= 0 && beat > 0 &&
                 beat % camera->bump_every_beats == 0) {
