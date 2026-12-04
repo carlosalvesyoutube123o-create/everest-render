@@ -55,6 +55,8 @@ The artifacts are temporary GitHub Actions artifacts and expire on 2026-12-16. T
 
 - [x] Battle state (`icx360_battle`): Bendy ink level/overlay with temporary vocals muting (wired to the vocals voice volume), Cuphead card meter and parry flash, flash-note sequence on miss, Devil-fire burn and hazard feedback; all driven by rhythm mechanic events and rendered as HUD overlays. Flash/burn durations are presentation values. Sans attack/dodge prompts, Cuphead bullets/dodge, Bendy actors and Devil attack patterns remain unimplemented and need the target archive's per-song scripts.
 
+- [x] Verified on the host (2026-12-03/04): the current importer, including the new timeline/event parser, accepted all 47 chart JSON files taken from the user's 36-part archive (`validate_all_source_charts.py`). The archive is a compiled Windows build (assets + one `modchart.lua`, no Haxe), so per-song boss logic must come from the public upstream source (brightfyregit/Indie-Cross-Public, 1.5.0), whose `PlayState.hx` is ~12.8k lines and is not yet ported.
+
 ## Partially implemented / not faithful yet
 
 - [ ] Full original note-type and event behavior; source note IDs 0–13 are explicitly named and preserved, but their original gameplay effects are not yet implemented.
