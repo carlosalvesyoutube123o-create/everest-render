@@ -1,4 +1,5 @@
 #include "icx360_sprite.h"
+#include "icx360_sprite_validation.h"
 
 #include "indie_cross_xbox360_shaders.h"
 #include "xsdk/gpu.h"
@@ -129,13 +130,18 @@ void icx360_sprite_renderer_draw(
     float left, right, top, bottom;
 
     if (renderer == NULL || !renderer->ready || texture == NULL ||
-        texture->texels == NULL || width <= 0.0f || height <= 0.0f)
+        texture->texels == NULL || renderer->screen_width == 0 ||
+        renderer->screen_height == 0 ||
+        !icx360_sprite_draw_values_valid(
+            x, y, width, height, red, green, blue, alpha))
         return;
 
     left = (2.0f * x / renderer->screen_width) - 1.0f;
     right = (2.0f * (x + width) / renderer->screen_width) - 1.0f;
     top = 1.0f - (2.0f * y / renderer->screen_height);
     bottom = 1.0f - (2.0f * (y + height) / renderer->screen_height);
+    if (!isfinite(left) || !isfinite(right) || !isfinite(top) || !isfinite(bottom))
+        return;
 
     const SpriteVertex quad[SPRITE_VERTEX_COUNT] = {
         { left,  top,    0, 0, red, green, blue, alpha },
@@ -170,8 +176,8 @@ void icx360_sprite_renderer_draw_atlas(
 
     if (renderer == NULL || !renderer->ready || texture == NULL || frame == NULL ||
         texture->texels == NULL || texture->width == 0 || texture->height == 0 ||
-        !isfinite(x) || !isfinite(y) || !isfinite(scale) || scale <= 0.0f ||
-        !isfinite(red) || !isfinite(green) || !isfinite(blue) || !isfinite(alpha) ||
+        !icx360_sprite_atlas_values_valid(
+            x, y, scale, red, green, blue, alpha) ||
         frame->x < 0 || frame->y < 0 || frame->width <= 0 || frame->height <= 0 ||
         (uint32_t)frame->x > texture->width ||
         (uint32_t)frame->y > texture->height ||
@@ -191,6 +197,10 @@ void icx360_sprite_renderer_draw_atlas(
     v0 = (float)frame->y / texture->height;
     u1 = ((float)frame->x + (float)frame->width) / texture->width;
     v1 = ((float)frame->y + (float)frame->height) / texture->height;
+    if (!isfinite(left) || !isfinite(right) || !isfinite(top) ||
+        !isfinite(bottom) || !isfinite(u0) || !isfinite(v0) ||
+        !isfinite(u1) || !isfinite(v1))
+        return;
 
     quad[0] = (SpriteVertex){ left, top, u0, v0, red, green, blue, alpha };
     quad[1] = (SpriteVertex){ right, top, u1, v0, red, green, blue, alpha };
