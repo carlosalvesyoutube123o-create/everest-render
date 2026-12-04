@@ -731,6 +731,25 @@ static void draw_gameplay(uint32_t width, uint32_t height)
             float ng = colors[note->lane][1];
             float nb = colors[note->lane][2];
             float marker = 0.0f;
+            uint8_t display_type = note->source_note_type;
+
+            /* When mechanics are disabled, the source converts orange bones,
+               parry and bounce variants to ordinary notes. Keep the drawing
+               consistent with the effective gameplay type rather than the
+               raw chart ID. Nightmare songs deliberately retain their types. */
+            if (song.rhythm.hazard_mode == ICX360_HAZARD_DISABLED &&
+                !song.rhythm.nightmare_song) {
+                switch (display_type) {
+                case ICX360_SOURCE_NOTE_ORANGE_BONES:
+                case ICX360_SOURCE_NOTE_PARRY:
+                case ICX360_SOURCE_NOTE_BLUE_BOUNCE:
+                case ICX360_SOURCE_NOTE_ORANGE_BOUNCE:
+                    display_type = ICX360_SOURCE_NOTE_STANDARD;
+                    break;
+                default:
+                    break;
+                }
+            }
 
             /* Keep the source chart ownership visible: opponent and
                third-character notes are not player inputs, but they must
@@ -744,7 +763,7 @@ static void draw_gameplay(uint32_t width, uint32_t height)
             /* Source note types have distinct readable colors. Ownership
                colors remain dominant for opponent/player-three choreography. */
             if (note->owner == ICX360_NOTE_OWNER_PLAYER) {
-                switch (note->source_note_type) {
+                switch (display_type) {
                 case ICX360_SOURCE_NOTE_BLUE_BONES:
                 case ICX360_SOURCE_NOTE_BLUE_BOUNCE:
                     nr = 0.18f; ng = 0.55f; nb = 1.0f; marker = 5.0f; break;
