@@ -34,7 +34,7 @@ static float ink_alpha(const ICX360_Rhythm *rhythm)
 }
 
 void icx360_battle_update(
-    ICX360_Battle *battle, const ICX360_Rhythm *rhythm, uint32_t elapsed_ms)
+    ICX360_Battle *battle, ICX360_Rhythm *rhythm, uint32_t elapsed_ms)
 {
     if (battle == NULL || rhythm == NULL) return;
 
