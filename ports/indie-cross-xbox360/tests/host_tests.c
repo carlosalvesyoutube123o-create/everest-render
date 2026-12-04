@@ -961,6 +961,27 @@ static void test_audio_mixer(void)
     assert(!mixer.voices[0].playing);
 }
 
+static void test_timeline_capacity_is_not_silently_truncated(void)
+{
+    ICX360_Timeline timeline;
+    char json[60000];
+    size_t pos = 0, i;
+    const char prefix[] = "{\"song\":{\"bpm\":120,\"notes\":[],\"events\":[";
+    const char event[] = "[0,[[\"Dodge\",\"sans\",\"\"]]]";
+    memcpy(json + pos, prefix, sizeof(prefix) - 1);
+    pos += sizeof(prefix) - 1;
+    for (i = 0; i < ICX360_TIMELINE_MAX_EVENTS + 1; ++i) {
+        if (i != 0) json[pos++] = ',';
+        memcpy(json + pos, event, sizeof(event) - 1);
+        pos += sizeof(event) - 1;
+    }
+    json[pos++] = ']';
+    json[pos++] = '}';
+    json[pos] = '\\0';
+    assert(!icx360_chart_parse_timeline(json, pos, &timeline));
+    assert(timeline.event_count == 0 && timeline.bpm_count == 0);
+}
+
 static void test_timeline_bpm_events_and_speed(void)
 {
     static const char json[] =
@@ -1371,6 +1392,7 @@ int main(void)
     test_sustain_notes();
     test_original_chart_import();
     test_sustain_heal_ticks();
+    test_timeline_capacity_is_not_silently_truncated();
     test_timeline_bpm_events_and_speed();
     test_camera_beats_and_events();
     test_bonedoggle_chart_encoding();
