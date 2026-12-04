@@ -1,4 +1,5 @@
 #include "icx360_session.h"
+#include "icx360_script.h"
 
 #include <string.h>
 
@@ -52,6 +53,7 @@ int icx360_session_start(ICX360_Session *session)
        so retries and song changes cannot inherit a stale flag. */
     session->dodge.mug_can_hit = (uint8_t)song_has_mugman(session->song);
     session->dodge_cursor = 0;
+    session->script_cursor = 0;
     session->last_dodge_time_ms = 0;
     session->last_battle_time_ms = 0;
     session->state = ICX360_SESSION_PLAYING;
@@ -98,6 +100,8 @@ void icx360_session_update(ICX360_Session *session, const ICX360_Input *input)
             ICX360_Song *song = session->song;
             const int64_t now_ms = song->rhythm.song_time_ms;
             const int64_t dt = now_ms - session->last_dodge_time_ms;
+            icx360_script_dispatch_rhythm(&song->rhythm, &song->timeline,
+                &session->script_cursor, now_ms);
             icx360_dodge_dispatch_events(&session->dodge, &song->rhythm,
                 &song->timeline, &session->dodge_cursor, now_ms);
             if (input->dodge_pressed)
