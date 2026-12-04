@@ -23,7 +23,8 @@ typedef struct {
     ICX360_Battle battle;
     int64_t last_battle_time_ms;
     ICX360_Dodge dodge;
-    size_t dodge_cursor;     /* first scripted event not yet dispatched */
+    size_t dodge_cursor;     /* first dodge event not yet dispatched */
+    size_t script_cursor;    /* first rhythm-state script event not yet dispatched */
     int64_t last_dodge_time_ms;
 } ICX360_Session;
 
