@@ -1219,19 +1219,26 @@ int main(void)
                                 float max_ms = 700.0f;
                                 if (dg->type == ICX360_DODGE_SANS ||
                                     dg->type == ICX360_DODGE_BLUE ||
-                                    dg->type == ICX360_DODGE_ORANGE)
-                                    max_ms = 2000.0f;
-                                else if (dg->special == ICX360_DODGE_SPECIAL_CHASER)
+                                    dg->type == ICX360_DODGE_ORANGE) {
+                                    const float bpm = icx360_timeline_bpm_at(
+                                        &song.timeline, song.rhythm.song_time_ms);
+                                    max_ms = bpm > 0.0f ? 120000.0f / bpm : 1000.0f;
+                                } else if (dg->special == ICX360_DODGE_SPECIAL_CHASER)
                                     max_ms = 2200.0f;
                                 else if (dg->special == ICX360_DODGE_SPECIAL_ROUNDABOUT ||
                                          dg->special == ICX360_DODGE_SPECIAL_RB_BACK)
                                     max_ms = 900.0f;
-                                draw_rect(panel_x + 18.0f, 226.0f, 344.0f, 5.0f,
-                                    0.28f, 0.30f, 0.36f, 1.0f);
-                                draw_rect(panel_x + 18.0f, 226.0f,
-                                    344.0f * (float)dg->resolve_in_ms / max_ms,
+                                {
+                                    float fraction = (float)dg->resolve_in_ms / max_ms;
+                                    if (fraction < 0.0f) fraction = 0.0f;
+                                    if (fraction > 1.0f) fraction = 1.0f;
+                                    draw_rect(panel_x + 18.0f, 226.0f, 344.0f, 5.0f,
+                                        0.28f, 0.30f, 0.36f, 1.0f);
+                                    draw_rect(panel_x + 18.0f, 226.0f,
+                                        344.0f * fraction,
                                     5.0f, blue ? 0.20f : 1.0f,
-                                    blue ? 0.65f : 0.55f, blue ? 1.0f : 0.12f, 1.0f);
+                                        blue ? 0.65f : 0.55f, blue ? 1.0f : 0.12f, 1.0f);
+                                }
                             }
                         } else {
                             const char *outcome = dg->last_outcome == ICX360_DODGE_OUTCOME_DODGED
