@@ -1437,8 +1437,9 @@ static void test_battle_state(void)
     rhythm.sicks = 115;
     icx360_battle_update(&b, &rhythm, 0);
     assert(b.cards == ICX360_CARD_MAX && b.card_meter_milli == 200000u);
+    assert(rhythm.card_ready);
     assert(icx360_battle_spend_card(&b, &rhythm));
-    assert(b.cards == 0 && b.card_meter_milli == 0);
+    assert(b.cards == 0 && b.card_meter_milli == 0 && !rhythm.card_ready);
 
     /* Other songs do not receive this sick-based meter gain. */
     icx360_battle_reset(&b);
