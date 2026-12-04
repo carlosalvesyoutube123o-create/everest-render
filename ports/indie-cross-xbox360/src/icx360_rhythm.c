@@ -9,6 +9,13 @@
 #define WINDOW_NARROW_MS 33   /* 0.2 * safeZoneOffset(166): types 1,3,4,7,9,10,13 */
 #define WINDOW_ORANGE_MS 199  /* 1.2 * safeZoneOffset: type 2 (early side) */
 #define TYPE_REMOVED 0xFFu
+#define JUDGEMENT_POPUP_MS 700u
+
+static void set_judgement(ICX360_Rhythm *game, ICX360_Judgement judgement)
+{
+    game->last_judgement = judgement;
+    game->judgement_timer_ms = JUDGEMENT_POPUP_MS;
+}
 
 static void refresh_next(ICX360_Rhythm *game)
 {
@@ -246,20 +253,20 @@ static void normal_hit(
         game->accuracy_points += 1000;
         game->hits++;
         game->sicks++;
-        game->last_judgement = ICX360_JUDGE_SICK;
+        set_judgement(game, ICX360_JUDGE_SICK);
     } else if (delta <= game->good_window_ms) {
         game->score += 200;
         heal = extra_heal ? 40 : 20;
         game->accuracy_points += 750;
         game->hits++;
         game->goods++;
-        game->last_judgement = ICX360_JUDGE_GOOD;
+        set_judgement(game, ICX360_JUDGE_GOOD);
     } else if (delta <= game->bad_window_ms) {
         heal = -ICX360_BAD_HEALTH_MILLI;
         game->accuracy_points += 500;
         game->hits++;
         game->bads++;
-        game->last_judgement = ICX360_JUDGE_BAD;
+        set_judgement(game, ICX360_JUDGE_BAD);
     } else {
         /* "shit": -300 score, -0.2 health, counted as a miss. The source
            zeroes the combo and then hitGoodNote adds one, leaving combo 1. */
@@ -268,7 +275,7 @@ static void normal_hit(
         game->misses++;
         game->shits++;
         game->combo = 0;
-        game->last_judgement = ICX360_JUDGE_SHIT;
+        set_judgement(game, ICX360_JUDGE_SHIT);
     }
     game->health_milli += heal;
     game->combo++;
@@ -289,7 +296,7 @@ static void hurt_hit(ICX360_Rhythm *game, ICX360_Note *note)
     game->score -= 50;
     game->health_milli -= 200;
     clamp_health(game);
-    game->last_judgement = ICX360_JUDGE_MISS;
+    set_judgement(game, ICX360_JUDGE_MISS);
     record_miss_presentation(game, note);
 }
 
@@ -358,7 +365,7 @@ static void register_late(ICX360_Rhythm *game, ICX360_Note *note)
         game->score -= 10;
         game->health_milli -= ICX360_MISS_HEALTH_MILLI;
         clamp_health(game);
-        game->last_judgement = ICX360_JUDGE_MISS;
+        set_judgement(game, ICX360_JUDGE_MISS);
         record_miss_presentation(game, note);
         return;
     }
@@ -393,7 +400,7 @@ static void register_late(ICX360_Rhythm *game, ICX360_Note *note)
     game->health_milli -= ICX360_MISS_HEALTH_MILLI;
     clamp_health(game);
     game->vocals_muted = 1;
-    game->last_judgement = ICX360_JUDGE_MISS;
+    set_judgement(game, ICX360_JUDGE_MISS);
     record_miss_presentation(game, note);
 }
 
@@ -403,7 +410,7 @@ static void drop_hold(ICX360_Rhythm *game, ICX360_Note *note)
     game->misses++;
     game->health_milli -= ICX360_HOLD_DROP_HEALTH_MILLI;
     clamp_health(game);
-    game->last_judgement = ICX360_JUDGE_MISS;
+    set_judgement(game, ICX360_JUDGE_MISS);
     record_miss_presentation(game, note);
 }
 
@@ -465,6 +472,10 @@ void icx360_rhythm_update_input(
         return;
 
     game->song_time_ms += elapsed_ms;
+    if (game->judgement_timer_ms > elapsed_ms)
+        game->judgement_timer_ms -= elapsed_ms;
+    else
+        game->judgement_timer_ms = 0;
     update_karma(game, elapsed_ms);
     check_death(game);
     if (game->game_over) return;
@@ -596,6 +607,7 @@ void icx360_rhythm_reset(ICX360_Rhythm *game)
     game->kr_micro = 0;
     game->ink_timer_ms = 0;
     game->last_judgement = ICX360_JUDGE_NONE;
+    game->judgement_timer_ms = 0;
     game->hit_serial = 0;
     game->last_hit_lane = 0;
     game->last_hit_kind = ICX360_NOTE_NORMAL;
