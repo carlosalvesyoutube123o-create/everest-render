@@ -1,5 +1,6 @@
 #include "icx360_dodge.h"
 
+#include <math.h>
 #include <string.h>
 
 void icx360_dodge_reset(ICX360_Dodge *dodge)
@@ -40,7 +41,12 @@ int icx360_dodge_trigger(
     ICX360_Dodge *dodge, const ICX360_Rhythm *rhythm,
     ICX360_DodgeType type, ICX360_DodgeSpecial special, float crochet_ms)
 {
-    if (dodge == NULL || rhythm == NULL) return 0;
+    if (dodge == NULL || rhythm == NULL ||
+        type < ICX360_DODGE_SANS || type > ICX360_DODGE_CUPHEAD ||
+        special < ICX360_DODGE_SPECIAL_NONE ||
+        special > ICX360_DODGE_SPECIAL_RB_BACK ||
+        !isfinite(crochet_ms) || crochet_ms < 1.0f || crochet_ms > 10000.0f)
+        return 0;
     if (rhythm->hazard_mode == ICX360_HAZARD_DISABLED) return 0;
     if (dodge->active && special != ICX360_DODGE_SPECIAL_RB_BACK) return 0;
     /* Cuphead's default and "alt" attacks are both hadoken shots. */
