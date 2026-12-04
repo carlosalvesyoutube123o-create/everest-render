@@ -287,6 +287,40 @@ static void test_sustain_notes(void)
     assert(game.accuracy_milli == 500); /* (sick 1000 + bad 500) / 3 */
 }
 
+static void test_sustain_heal_ticks(void)
+{
+    ICX360_Note notes[] = {
+        { .time_ms = 1000, .sustain_ms = 400, .lane = 0 }
+    };
+    ICX360_Rhythm game;
+    uint8_t pressed[4] = {1, 0, 0, 0};
+    uint8_t held[4] = {1, 0, 0, 0};
+
+    assert(icx360_rhythm_init(&game, notes, 1));
+    icx360_rhythm_set_hold_tick(&game, 100);
+    icx360_rhythm_update_input(&game, 1000, pressed, held);
+    pressed[0] = 0;
+    assert(notes[0].state == ICX360_NOTE_HOLDING);
+    assert(game.health_milli == 550); /* sick head: +0.1 source */
+    icx360_rhythm_update_input(&game, 200, pressed, held);
+    assert(notes[0].hold_ticks == 2 && game.health_milli == 565); /* 2 x 7.5 */
+    icx360_rhythm_update_input(&game, 300, pressed, held);
+    /* 4 pieces total = 30 milli, plus the +5 completion bonus. */
+    assert(notes[0].state == ICX360_NOTE_HIT && notes[0].hold_ticks == 4);
+    assert(game.health_milli == 585);
+
+    /* Disabled heal (source canheal == false) credits nothing. */
+    notes[0].state = ICX360_NOTE_PENDING;
+    assert(icx360_rhythm_init(&game, notes, 1));
+    icx360_rhythm_set_hold_tick(&game, 100);
+    game.hold_heal_disabled = 1;
+    pressed[0] = 1;
+    icx360_rhythm_update_input(&game, 1000, pressed, held);
+    pressed[0] = 0;
+    icx360_rhythm_update_input(&game, 400, pressed, held);
+    assert(game.health_milli == 555);
+}
+
 static void test_original_chart_import(void)
 {
     static const char json[] =
@@ -1248,6 +1282,7 @@ int main(void)
     test_rhythm_judgement();
     test_sustain_notes();
     test_original_chart_import();
+    test_sustain_heal_ticks();
     test_timeline_bpm_events_and_speed();
     test_camera_beats_and_events();
     test_bonedoggle_chart_encoding();

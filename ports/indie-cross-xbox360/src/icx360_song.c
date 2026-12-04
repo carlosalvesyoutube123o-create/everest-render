@@ -96,6 +96,11 @@ int icx360_song_load(
     song->rhythm.nightmare_song = strstr(chart_path, "devils-gambit") != NULL ||
         strstr(chart_path, "bad-time") != NULL ||
         strstr(chart_path, "despair") != NULL;
+    /* One sustain piece per step: stepCrochet = 60000 / bpm / 4 ms. Uses the
+       opening tempo; tempo changes inside a hold are not tracked yet. */
+    if (song->timeline.initial_bpm > 0.0f)
+        icx360_rhythm_set_hold_tick(&song->rhythm,
+            (uint32_t)(15000.0f / song->timeline.initial_bpm + 0.5f));
     if (!icx360_asset_resolve(resolved, sizeof(resolved),
         audio_library, instrumental_path) ||
         !icx360_ogg_stream_open(&song->instrumental_stream, resolved))

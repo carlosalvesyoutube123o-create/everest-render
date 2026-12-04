@@ -54,6 +54,7 @@ typedef struct {
     uint8_t kind;
     uint8_t source_note_type; /* Indie Cross encoded note type (raw note data / data_jump). */
     uint8_t presentation_started; /* Non-player choreography dispatched by the song clock. */
+    uint16_t hold_ticks;      /* Sustain pieces already credited (heal ticks). */
 } ICX360_Note;
 
 typedef enum {
@@ -93,6 +94,7 @@ typedef enum {
 #define ICX360_SHIT_HEALTH_MILLI 100        /* "shit" rating: -0.2 */
 #define ICX360_BAD_HEALTH_MILLI 30          /* "bad" rating: -0.06 */
 #define ICX360_HOLD_DROP_HEALTH_MILLI 100   /* dropped sustain: -0.2 */
+#define ICX360_HOLD_TICK_HEAL_MICRO 7500    /* sustain piece: +0.015 source = 7.5 milli */
 #define ICX360_INK_FADE_START_MS 2000       /* ink timer before fade */
 #define ICX360_INK_RESET_MS 3200            /* + 1.2 s fade, then inkProg = 0 */
 #define ICX360_INK_DEATH_PROGRESS 5         /* a hit at progress > 4 kills */
@@ -112,6 +114,9 @@ typedef struct {
     uint32_t good_window_ms;
     uint32_t bad_window_ms;
     uint32_t shit_window_ms; /* outer hit window and tooLate boundary (166 ms) */
+    uint32_t hold_tick_ms;  /* one sustain piece (stepCrochet); 0 disables heal ticks */
+    uint8_t hold_heal_disabled; /* source canheal == false; zero-init keeps healing on */
+    uint32_t hold_heal_micro; /* sub-milli remainder of hold heal */
     uint8_t paused;
     uint8_t game_over;
     uint8_t hazard_mode; /* ICX360_HazardMode */
@@ -161,6 +166,8 @@ void icx360_rhythm_update(
 );
 void icx360_rhythm_pause(ICX360_Rhythm *game, int paused);
 void icx360_rhythm_reset(ICX360_Rhythm *game);
+/* Set the sustain piece length (stepCrochet, ms) used for hold heal ticks. */
+void icx360_rhythm_set_hold_tick(ICX360_Rhythm *game, uint32_t step_ms);
 uint32_t icx360_rhythm_remaining(const ICX360_Rhythm *game);
 /* partyIsOver(): final score x (1.25 - 0.25 * mechanicType): 1.25 in lethal
    mode, 1.0 for penalty mode, 0.75 when mechanics are disabled. */

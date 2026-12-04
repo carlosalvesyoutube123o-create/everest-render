@@ -42,6 +42,7 @@ int icx360_rhythm_init(
             return 0;
         notes[i].state = ICX360_NOTE_PENDING;
         notes[i].presentation_started = 0;
+        notes[i].hold_ticks = 0;
         if (i != 0 && notes[i].time_ms < notes[i - 1].time_ms)
             return 0;
     }
@@ -406,6 +407,30 @@ static void drop_hold(ICX360_Rhythm *game, ICX360_Note *note)
     record_miss_presentation(game, note);
 }
 
+/* Source goodNote() credits healthTween(0.015) for every sustain piece held
+   (one piece per step). Pieces are credited as the song clock passes them. */
+static void credit_hold_ticks(
+    ICX360_Rhythm *game, ICX360_Note *note, int64_t end_time)
+{
+    int64_t reached, due;
+    if (game->hold_tick_ms == 0 || game->hold_heal_disabled)
+        return;
+    reached = (game->song_time_ms < end_time ? game->song_time_ms : end_time)
+        - (int64_t)note->time_ms;
+    if (reached <= 0)
+        return;
+    due = reached / (int64_t)game->hold_tick_ms;
+    while ((int64_t)note->hold_ticks < due && note->hold_ticks < 0xFFFF) {
+        ++note->hold_ticks;
+        game->hold_heal_micro += ICX360_HOLD_TICK_HEAL_MICRO;
+    }
+    if (game->hold_heal_micro >= 1000) {
+        game->health_milli += (int32_t)(game->hold_heal_micro / 1000);
+        game->hold_heal_micro %= 1000;
+        clamp_health(game);
+    }
+}
+
 static void update_holds(
     ICX360_Rhythm *game, const uint8_t lane_held[4]
 )
@@ -417,6 +442,7 @@ static void update_holds(
             note->owner != ICX360_NOTE_OWNER_PLAYER)
             continue;
         end_time = (int64_t)note->time_ms + note->sustain_ms;
+        credit_hold_ticks(game, note, end_time);
         if (game->song_time_ms >= end_time) {
             note->state = ICX360_NOTE_HIT;
             game->score += 50;
@@ -537,12 +563,18 @@ void icx360_rhythm_reset(ICX360_Rhythm *game)
     const uint8_t hazard_mode = game != NULL ? game->hazard_mode : 0;
     const uint8_t nightmare = game != NULL ? game->nightmare_song : 0;
     const uint8_t kr_enabled = game != NULL ? game->kr_enabled : 0;
+    const uint32_t hold_tick_ms = game != NULL ? game->hold_tick_ms : 0;
+    const uint8_t hold_heal_disabled = game != NULL ? game->hold_heal_disabled : 0;
     if (game == NULL || game->notes == NULL)
         return;
     for (size_t i = 0; i < game->note_count; ++i) {
         game->notes[i].state = ICX360_NOTE_PENDING;
         game->notes[i].presentation_started = 0;
+        game->notes[i].hold_ticks = 0;
     }
+    game->hold_heal_micro = 0;
+    game->hold_tick_ms = hold_tick_ms;     /* chart tempo survives a retry */
+    game->hold_heal_disabled = hold_heal_disabled;
     game->next_note = 0;
     game->song_time_ms = 0;
     game->score = 0;
@@ -614,4 +646,10 @@ int32_t icx360_rhythm_final_score(const ICX360_Rhythm *game)
         (game->score >= 0 ? 2 : -2)) / 4);
     default: return game->score;
     }
+}
+
+void icx360_rhythm_set_hold_tick(ICX360_Rhythm *game, uint32_t step_ms)
+{
+    if (game != NULL)
+        game->hold_tick_ms = step_ms;
 }
