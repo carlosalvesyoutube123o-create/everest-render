@@ -222,7 +222,7 @@ static int save_values_valid(const ICX360_Save *save)
             return 0;
     for (uint32_t i = 0; i < save->entry_count; ++i) {
         const ICX360_SaveEntry *entry = &save->entries[i];
-        if (entry->key[0] == '\0' ||
+        if (!save_key_valid(entry->key) ||
             memchr(entry->key, '\0', sizeof(entry->key)) == NULL ||
             entry->score < 0 || entry->combo_rank > 4)
             return 0;
