@@ -43,7 +43,7 @@ The artifacts are temporary GitHub Actions artifacts and expire on 2026-12-16. T
 - [x] Song loading and explicit song catalog manifest.
 - [x] Source-driven catalog generator for all 47 discovered chart variants, including unsuffixed base charts and difficulty-specific audio fallback (for example, Last Reel Easy).
 - [x] Host tests for the generated catalog and source chart importer, including preservation of all 14 Indie Cross source note IDs for data_jump 8 and 12.
-- [x] Basic four-lane gameplay visualization and HUD.
+- [x] Basic four-lane gameplay visualization and HUD, including transient judgement popups that expire after 700 ms and fade during the final 200 ms.
 - [x] Basic health meter, provisional health changes, Hurt Note penalty and game-over/retry state.
 - [x] Host tests for core input, assets, charts, rhythm, audio, atlas and session behavior.
 
@@ -59,11 +59,11 @@ The artifacts are temporary GitHub Actions artifacts and expire on 2026-12-16. T
 
 - [x] Verified on the host (2026-12-03/04): the current importer, including the new timeline/event parser, accepted all 47 chart JSON files taken from the user's 36-part archive (`validate_all_source_charts.py`). The archive is a compiled Windows build (assets + one `modchart.lua`, no Haxe), so per-song boss logic must come from the public upstream source (brightfyregit/Indie-Cross-Public, 1.5.0), whose `PlayState.hx` is ~12.8k lines and is not yet ported.
 
-- [x] Scripted events: `tools/extract_scripts.py` extracts 120 per-song step events (11 songs, plus Devil's Gambit's 48-beat hadoken) for dodge attacks, camera zoom punches, bump rate and dodge-HUD visibility. They are merged into the song timeline with tempo-aware step conversion. The session dispatches `Dodge`/`Dodge HUD` events against the song clock, maps RB to dodge input and renders generic prompts; hidden HUD remains playable. Dodge rules include Sans/orange/Sammy/Cuphead press windows, blue no-press penalty, chaser, hadoken, roundabout, lethal/disabled modes and Mugman-specific lethality. Host-tested; hardware-unverified. Hall-stage karma buffer ported. NOT ported: character/stage animations, tweens and shader effects in those scripts, Cuphead bullets/projectile visuals, Sans bone-attack visuals, striker/piper attack actors (`bfAttack`), roundabout→rb_back chaining (depends on animation length), and all other songs' non-dodge scripts.
+- [x] Scripted events: `tools/extract_scripts.py` extracts 132 per-song step events (11 songs, plus Devil's Gambit's 48-beat hadoken) for dodge attacks, camera zoom punches, bump rate and dodge-HUD visibility. They are merged into the song timeline with tempo-aware step conversion. The session dispatches `Dodge`/`Dodge HUD` events against the song clock, maps RB to dodge input and renders generic prompts; hidden HUD remains playable. Dodge rules include Sans/orange/Sammy/Cuphead press windows, blue no-press penalty, chaser, hadoken, roundabout, lethal/disabled modes and Mugman-specific lethality. Host-tested; hardware-unverified. Hall-stage karma buffer ported. NOT ported: character/stage animations, tweens and shader effects in those scripts, Cuphead bullets/projectile visuals, Sans bone-attack visuals, striker/piper attack actors (`bfAttack`), roundabout→rb_back chaining (depends on animation length), and all other songs' non-dodge scripts.
 
 - [x] Progression and saving (`icx360_save`): per-song/difficulty best score and best combo tier (MFC/GFC/FC/SDCB), weeks beaten (and on hard), freeplay locks, secret-character unlocks (`checkHiddenChars` rules) and the mechanic mode, in a versioned CRC-32 profile written atomically. Recorded on the results screen from the live rhythm state. The profile path (`game:\\icx360_profile.sav`) is unverified on hardware; the song-select screen now shows the best score and combo rank (CLEAR/SDCB/FC/GFC/MFC) per song and difficulty, loaded from the profile at startup; locks are still not displayed.
 
-- [x] Sustain heal ticks: each held sustain piece heals +0.015 source health (7.5 milli, sub-milli remainder carried) as in `goodNoteHit()`. The active tick interval is refreshed from the tempo map at the end of each audio-clock update, so BPM changes also affect sustains already in progress. `hold_heal_disabled` mirrors the source `canheal` flag; per-song scripts that toggle it are not yet mapped. Host-tested; hardware-unverified.
+- [x] Sustain heal ticks: each held sustain piece heals +0.015 source health (7.5 milli, sub-milli remainder carried) as in `goodNoteHit()`. The active tick interval is refreshed from the tempo map at the end of each audio-clock update, so BPM changes also affect sustains already in progress. `hold_heal_disabled` mirrors the source `canheal` flag; extracted per-song `Set Healing` events now toggle it on the song clock for Devil's Gambit and Knockout. Host-tested; hardware-unverified.
 
 ## Partially implemented / not faithful yet
 
@@ -71,7 +71,7 @@ The artifacts are temporary GitHub Actions artifacts and expire on 2026-12-16. T
 - [x] Runtime support for independently configured opponent and player-three atlases; their chart notes dispatch lane singing animations on the source song clock when those atlases are configured.
 - [x] Explicit chart opponent IDs select verified Sans, Cuphead, Nightmare Cuphead, Sammy and Bendy atlases with source directional prefixes; Papyrus is loaded with its source idle animation.
 - [ ] Exact opponent/player-three choreography, offsets, separate receptor/presentation lanes and song-specific animation state machines.
-- [ ] Exact original health, scoring, judgement, miss and sustain rules across all songs.
+- [ ] Exact original health, scoring, judgement, miss and sustain rules across all songs; core hit windows, rating/health changes, hold healing, special-note penalties and mapped healing toggles are implemented, but complete source parity remains unverified.
 - [ ] Complete character definitions, offsets, animation state machines, opponent/player choreography and death/idle transitions.
 - [ ] Multiple characters on screen, stage layers, parallax, camera movement, zoom and scripted camera events.
 - [ ] Complete visual effects, shaders, note splashes, lighting, filters and transitions.
