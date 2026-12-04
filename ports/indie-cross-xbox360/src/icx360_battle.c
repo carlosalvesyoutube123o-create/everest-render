@@ -56,6 +56,7 @@ void icx360_battle_update(
             if (battle->card_meter_milli >= 200000u) {
                 battle->cards = ICX360_CARD_MAX;
                 battle->card_meter_milli = 200000u;
+                rhythm->card_ready = 1;
                 /* The meter is now one complete attack slot. */
             }
         }
