@@ -1265,6 +1265,18 @@ static void test_script_events_and_dispatch(void)
     }
     assert(dodges == 18 && blues == 9);          /* strictly alternating */
     assert(icx360_script_apply(&tl, "no-such-song") == 0);
+    /* Script insertion is atomic when the fixed event array lacks room. */
+    memset(&tl, 0, sizeof(tl));
+    tl.initial_bpm = 120.0f;
+    tl.event_count = ICX360_TIMELINE_MAX_EVENTS - 17;
+    assert(icx360_script_apply(&tl, "bad-time") == 0);
+    assert(tl.event_count == ICX360_TIMELINE_MAX_EVENTS - 17);
+    memset(&tl, 0, sizeof(tl));
+    tl.initial_bpm = 120.0f;
+    tl.event_count = ICX360_TIMELINE_MAX_EVENTS;
+    assert(icx360_script_apply(&tl, "bad-time") == 0);
+    assert(tl.event_count == ICX360_TIMELINE_MAX_EVENTS);
+
 
     /* The first scripted bad-time event is a blue dodge at step 32 (4000 ms). */
     assert(icx360_rhythm_init(&game, notes, 1));
