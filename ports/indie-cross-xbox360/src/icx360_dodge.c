@@ -61,7 +61,8 @@ int icx360_dodge_trigger(
 void icx360_dodge_press(ICX360_Dodge *dodge, ICX360_Rhythm *rhythm)
 {
     if (dodge == NULL || rhythm == NULL) return;
-    if (!dodge->can_press || !dodge->hud_enabled) return;
+    /* HUD visibility is presentation-only; hidden prompts remain playable. */
+    if (!dodge->can_press) return;
     ++dodge->dodge_count;
     dodge->pressed = 1;
     dodge->can_press = 0;
