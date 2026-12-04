@@ -1180,6 +1180,23 @@ static void test_timeline_bpm_events_and_speed(void)
         assert(strcmp(tl.events[0].name, "Add Camera Zoom") == 0);
         assert(strcmp(tl.events[1].name, "Bump Rate") == 0);
     }
+
+    /* Invalid/non-finite scroll multipliers cannot poison render speed. */
+    memset(&tl, 0, sizeof(tl));
+    tl.event_count = 4;
+    for (size_t i = 0; i < tl.event_count; ++i) {
+        tl.events[i].time_ms = (uint32_t)((i + 1) * 100);
+        strcpy(tl.events[i].name, "Change Scroll Speed");
+    }
+    strcpy(tl.events[0].value1, "nan");
+    strcpy(tl.events[0].value2, "1");
+    strcpy(tl.events[1].value1, "inf");
+    strcpy(tl.events[1].value2, "1");
+    strcpy(tl.events[2].value1, "not-a-number");
+    strcpy(tl.events[2].value2, "1");
+    strcpy(tl.events[3].value1, "2");
+    strcpy(tl.events[3].value2, "nan"); /* malformed duration snaps */
+    assert(icx360_timeline_scroll_speed_at(&tl, 2.0f, 1000) == 4.0f);
 }
 
 static void test_camera_beats_and_events(void)
