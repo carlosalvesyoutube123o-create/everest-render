@@ -1187,6 +1187,22 @@ static void test_camera_beats_and_events(void)
     icx360_camera_update(&cam, &tl, 7000);
     assert(isfinite(cam.zoom) && isfinite(cam.hud_zoom));
     assert(cam.base_zoom == 1.0f);
+
+    /* Bump Rate accepts only complete, bounded positive integers. */
+    memset(&tl.events, 0, sizeof(tl.events));
+    tl.event_count = 3;
+    tl.events[0].time_ms = 100;
+    strcpy(tl.events[0].name, "Bump Rate");
+    strcpy(tl.events[0].value1, "12oops");
+    tl.events[1].time_ms = 200;
+    strcpy(tl.events[1].name, "Bump Rate");
+    strcpy(tl.events[1].value1, "999999999999999999999");
+    tl.events[2].time_ms = 300;
+    strcpy(tl.events[2].name, "Bump Rate");
+    strcpy(tl.events[2].value1, "3");
+    icx360_camera_init(&cam, 1.0f);
+    icx360_camera_update(&cam, &tl, 300);
+    assert(cam.bump_every_beats == 3);
 }
 
 static void test_dodge_attacks(void)
