@@ -593,6 +593,10 @@ int main(void)
     if (ICX360_CATALOG_PATH[0] != '\0') {
         if (icx360_catalog_load(&song_catalog, ICX360_CATALOG_LIBRARY, ICX360_CATALOG_PATH)) {
             catalog_ready = true;
+            if (!profile_loaded) {
+                (void)icx360_save_read_file(&profile, ICX360_PROFILE_PATH);
+                profile_loaded = true;
+            }
             if (icx360_audio_device_open()) {
                 audio_ready = true;
                 xsdk_log_write("Song catalog ready. D-pad selects; A starts; Back exits.");
@@ -843,6 +847,26 @@ int main(void)
                 (void)snprintf(index_text, sizeof(index_text), "%u / %u",
                     (unsigned)(song_catalog.selected+1), (unsigned)song_catalog.count);
                 icx360_hud_draw_text(draw_hud_pixel, NULL, index_text, 60.0f, 270.0f, 2.0f, 0.8f,0.85f,0.95f,1.0f);
+                if (entry != NULL) {
+                    static const char *const rank_names[5] = {
+                        "CLEAR", "SDCB", "FC", "GFC", "MFC"
+                    };
+                    char best_id[48];
+                    ICX360_Difficulty best_diff = ICX360_DIFFICULTY_NORMAL;
+                    char best_text[64];
+                    if (icx360_save_parse_chart_path(entry->chart, best_id,
+                            sizeof(best_id), &best_diff)) {
+                        const int32_t best = icx360_save_get_score(&profile, best_id, best_diff);
+                        const int rank = icx360_save_get_combo_rank(&profile, best_id, best_diff);
+                        if (best > 0 && rank >= 0 && rank < 5)
+                            (void)snprintf(best_text, sizeof(best_text),
+                                "BEST %ld %s", (long)best, rank_names[rank]);
+                        else
+                            (void)snprintf(best_text, sizeof(best_text), "BEST NONE");
+                        icx360_hud_draw_text(draw_hud_pixel, NULL, best_text,
+                            60.0f, 320.0f, 2.0f, 1.0f,0.9f,0.4f,1.0f);
+                    }
+                }
                 icx360_hud_draw_text(draw_hud_pixel, NULL, "DPAD SELECT", 60.0f, 390.0f, 2.0f, 0.7f,0.75f,0.85f,1.0f);
                 icx360_hud_draw_text(draw_hud_pixel, NULL, "A PLAY", 60.0f, 435.0f, 2.0f, 0.35f,1.0f,0.6f,1.0f);
                 icx360_hud_draw_text(draw_hud_pixel, NULL, "BACK EXIT", 60.0f, 480.0f, 2.0f, 1.0f,0.6f,0.6f,1.0f);
