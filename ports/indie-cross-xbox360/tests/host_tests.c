@@ -1167,6 +1167,22 @@ static void test_camera_beats_and_events(void)
     /* Restart rewinds event dispatch. */
     icx360_camera_update(&cam, &tl, 10);
     assert(cam.next_event == 0);
+
+    /* Non-finite defaults and malformed chart zoom values must never poison
+       the camera transform or reach the renderer. */
+    icx360_camera_init(&cam, NAN);
+    assert(cam.base_zoom == 1.0f && cam.zoom == 1.0f);
+    tl.event_count = 5;
+    tl.events[3].time_ms = 6500;
+    strcpy(tl.events[3].name, "Add Camera Zoom");
+    strcpy(tl.events[3].value1, "NaN");
+    strcpy(tl.events[3].value2, "1e9999");
+    tl.events[4].time_ms = 7000;
+    strcpy(tl.events[4].name, "Set Camera Zoom");
+    strcpy(tl.events[4].value1, "inf");
+    icx360_camera_update(&cam, &tl, 7000);
+    assert(isfinite(cam.zoom) && isfinite(cam.hud_zoom));
+    assert(cam.base_zoom == 1.0f);
 }
 
 static void test_dodge_attacks(void)
