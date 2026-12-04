@@ -38,6 +38,7 @@ The acceptance target is feature parity with one explicitly selected original In
 ## Phase 4 — Indie Cross-specific content
 - [ ] Inventory every boss mechanic from the selected source version.
 - [ ] Implement each boss mechanic as a deterministic, testable gameplay state.
+- [x] Cuphead card meter: successful sick judgements add the source 1.75 meter on Technicolor Tussle, Knockout and Devil's Gambit; parry fills the slot; using the attack resets it. Host regression tests cover threshold, cap and non-Cuphead songs.
 - [ ] Add special notes, hazards, dodges, parries, souls and encounter-specific rules present in that version.
 - [ ] Match boss health, attack timing, animations, sounds and failure/success transitions.
 - [ ] Add complete per-song scripting and event dispatch; do not substitute generic behavior for unique encounters. [x] The extracted 120-event script table is injected into each loaded chart timeline; camera zoom/bump events are consumed, and scripted Dodge/Dodge HUD events are dispatched by the session using the song clock and RB input. The remaining character/stage/shader script behavior and complete per-song coverage are still pending.
