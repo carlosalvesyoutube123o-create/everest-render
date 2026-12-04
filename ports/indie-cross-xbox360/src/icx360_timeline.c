@@ -13,9 +13,9 @@ static int parse_finite_number(const char *text, double *value)
 {
     char *end;
     double parsed;
-    if (text == NULL || text[0] == '\\0') return 0;
+    if (text == NULL || text[0] == '\0') return 0;
     parsed = strtod(text, &end);
-    if (end == text || *end != '\\0' || !isfinite(parsed)) return 0;
+    if (end == text || *end != '\0' || !isfinite(parsed)) return 0;
     *value = parsed;
     return 1;
 }
