@@ -961,6 +961,27 @@ static void test_audio_mixer(void)
     assert(!mixer.voices[0].playing);
 }
 
+static void test_timeline_rejects_invalid_tempo_metadata(void)
+{
+    ICX360_Timeline timeline;
+    const char *bad_change =
+        "{\"song\":{\"bpm\":120,\"notes\":[{\"changeBPM\":\"true\",\"bpm\":150}]}}";
+    const char *missing_bpm =
+        "{\"song\":{\"bpm\":120,\"notes\":[{\"changeBPM\":true}]}}";
+    const char *zero_steps =
+        "{\"song\":{\"bpm\":120,\"notes\":[{\"lengthInSteps\":0}]}}";
+    const char *fractional_steps =
+        "{\"song\":{\"bpm\":120,\"notes\":[{\"lengthInSteps\":1.5}]}}";
+    assert(!icx360_chart_parse_timeline(bad_change, strlen(bad_change), &timeline));
+    assert(timeline.bpm_count == 0 && timeline.event_count == 0);
+    assert(!icx360_chart_parse_timeline(missing_bpm, strlen(missing_bpm), &timeline));
+    assert(timeline.bpm_count == 0 && timeline.event_count == 0);
+    assert(!icx360_chart_parse_timeline(zero_steps, strlen(zero_steps), &timeline));
+    assert(timeline.bpm_count == 0 && timeline.event_count == 0);
+    assert(!icx360_chart_parse_timeline(fractional_steps, strlen(fractional_steps), &timeline));
+    assert(timeline.bpm_count == 0 && timeline.event_count == 0);
+}
+
 static void test_timeline_capacity_is_not_silently_truncated(void)
 {
     ICX360_Timeline timeline;
@@ -1393,6 +1414,7 @@ int main(void)
     test_sustain_notes();
     test_original_chart_import();
     test_sustain_heal_ticks();
+    test_timeline_rejects_invalid_tempo_metadata();
     test_timeline_capacity_is_not_silently_truncated();
     test_timeline_bpm_events_and_speed();
     test_camera_beats_and_events();
