@@ -140,4 +140,4 @@ const ICX360_ScriptEvent icx360_script_events[] = {
     { "knockout", 1412, "Set Healing", "0", "" },
 };
 
-const unsigned icx360_script_event_count = 120u;
+const unsigned icx360_script_event_count = 132u;
