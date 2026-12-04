@@ -27,6 +27,7 @@ typedef struct {
     int32_t parry_flash_ms;     /* >0 after a successful parry */
     uint8_t cards;              /* attack slots available, 0..ICX360_CARD_MAX */
     uint32_t parry_total;       /* successful parries this song */
+    uint32_t attack_serial;     /* increments when a charged Cuphead card is used */
 } ICX360_Battle;
 
 void icx360_battle_reset(ICX360_Battle *battle);
