@@ -791,6 +791,30 @@ static void test_session_flow(void)
     assert(song.rhythm.hits == 2);
     assert(session.state == ICX360_SESSION_RESULTS);
     assert(!song.started && !song.paused);
+
+    /* Session-level integration: a chart Dodge event is dispatched on the
+       song clock and RB input reaches the active dodge mechanic. */
+    memset(&song, 0, sizeof(song));
+    memset(&session, 0, sizeof(session));
+    memset(&input, 0, sizeof(input));
+    song.loaded = 1;
+    song.notes = notes;
+    song.note_count = 2;
+    assert(icx360_rhythm_init(&song.rhythm, notes, 2));
+    song.timeline.initial_bpm = 120.0f;
+    song.timeline.event_count = 1;
+    song.timeline.events[0].time_ms = 0;
+    strcpy(song.timeline.events[0].name, "Dodge");
+    strcpy(song.timeline.events[0].value1, "sans");
+    strcpy(song.timeline.events[0].value2, "");
+    assert(icx360_session_init(&session, &song, &mixer));
+    session.state = ICX360_SESSION_PLAYING;
+    song.started = 1;
+    mixer.mixed_frames = 0;
+    input.dodge_pressed = true;
+    icx360_session_update(&session, &input);
+    assert(session.dodge.active && session.dodge.pressed &&
+           session.dodge.dodge_count == 1);
 }
 
 static void test_ogg_stream_api(void)
