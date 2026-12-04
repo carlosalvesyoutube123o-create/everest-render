@@ -1369,6 +1369,9 @@ static void test_script_events_and_dispatch(void)
         assert(strcmp(tl.events[pair].name, "Add Camera Zoom") == 0);
         assert(strcmp(tl.events[pair + 1].name, "Bump Rate") == 0);
     }
+    memset(&tl, 0, sizeof(tl));
+    tl.initial_bpm = 120.0f;
+    assert(icx360_script_apply(&tl, "bad-time") == 18);
 
     /* The first scripted bad-time event is a blue dodge at step 32 (4000 ms). */
     assert(icx360_rhythm_init(&game, notes, 1));
