@@ -13,6 +13,7 @@
 #include "icx360_ogg.h"
 #include "icx360_rhythm.h"
 #include "icx360_session.h"
+#include "icx360_character_transform.h"
 
 #include <assert.h>
 #include <stdio.h>
@@ -1501,8 +1502,20 @@ static void test_battle_state(void)
     assert(b.hazard_flash_ms == ICX360_HAZARD_FLASH_MS);
 }
 
+static void test_character_transform_validation(void)
+{
+    assert(icx360_character_transform_valid(0.0f, 0.0f, 1.0f));
+    assert(icx360_character_transform_valid(-320.5f, 240.25f, 0.5f));
+    assert(!icx360_character_transform_valid(0.0f, 0.0f, 0.0f));
+    assert(!icx360_character_transform_valid(0.0f, 0.0f, -1.0f));
+    assert(!icx360_character_transform_valid(INFINITY, 0.0f, 1.0f));
+    assert(!icx360_character_transform_valid(0.0f, NAN, 1.0f));
+    assert(!icx360_character_transform_valid(0.0f, 0.0f, INFINITY));
+}
+
 int main(void)
 {
+    test_character_transform_validation();
     test_hud();
     test_catalog();
     test_input_edges();
