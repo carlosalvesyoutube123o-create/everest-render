@@ -720,6 +720,24 @@ static void draw_gameplay(uint32_t width, uint32_t height)
         if (note->state != ICX360_NOTE_PENDING &&
             note->state != ICX360_NOTE_HOLDING)
             continue;
+        /* Note.hx removes these source note IDs entirely when mechanics are
+           disabled outside Nightmare songs; do not leave ghost notes visible. */
+        if (song.rhythm.hazard_mode == ICX360_HAZARD_DISABLED &&
+            !song.rhythm.nightmare_song) {
+            switch (note->source_note_type) {
+            case ICX360_SOURCE_NOTE_BLUE_BONES:
+            case ICX360_SOURCE_NOTE_INK:
+            case ICX360_SOURCE_NOTE_DEATH_INK:
+            case ICX360_SOURCE_NOTE_TRICKY:
+            case ICX360_SOURCE_NOTE_FLASH:
+            case ICX360_SOURCE_NOTE_TUNNEL_DEATH:
+            case ICX360_SOURCE_NOTE_TUNNEL_INK:
+            case ICX360_SOURCE_NOTE_DEVIL_FIRE:
+                continue;
+            default:
+                break;
+            }
+        }
         delta = (int64_t)note->time_ms - song_time;
         if (delta < -180 || delta > 2100)
             continue;
