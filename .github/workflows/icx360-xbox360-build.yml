@@ -1,9 +1,6 @@
 name: Indie Cross Xbox 360 XEX build and package
 
 on:
-  push:
-    branches:
-      - indie-cross-xbox360-port
   workflow_dispatch:
     inputs:
       confirm_final_release:
