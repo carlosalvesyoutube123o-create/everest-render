@@ -22,10 +22,10 @@ static int camera_parse_bump_rate(const char *text, int32_t *rate)
 {
     char *end;
     long parsed;
-    if (text == NULL || rate == NULL || text[0] == '\\0') return 0;
+    if (text == NULL || rate == NULL || text[0] == '\0') return 0;
     errno = 0;
     parsed = strtol(text, &end, 10);
-    if (end == text || *end != '\\0' || errno == ERANGE ||
+    if (end == text || *end != '\0' || errno == ERANGE ||
         parsed < 1 || parsed > 1024) return 0;
     *rate = (int32_t)parsed;
     return 1;
