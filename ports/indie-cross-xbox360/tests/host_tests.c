@@ -988,20 +988,20 @@ static void test_timeline_rejects_oversized_event_text(void)
     char json[512];
     size_t p = 0;
     p += (size_t)snprintf(json + p, sizeof(json) - p,
-        "{\\"song\\":{\\"bpm\\":120,\\"notes\\":[],\\"events\\":[[0,[[\\"");
+        "{\"song\":{\"bpm\":120,\"notes\":[],\"events\":[[0,[[\"");
     memset(json + p, 'N', sizeof(timeline.events[0].name));
     p += sizeof(timeline.events[0].name);
     p += (size_t)snprintf(json + p, sizeof(json) - p,
-        "\\",\\"v\\"]]]}}");
+        "\",\"v\"]]]}}");
     assert(!icx360_chart_parse_timeline(json, p, &timeline));
     assert(timeline.event_count == 0 && timeline.bpm_count == 0);
 
     p = 0;
     p += (size_t)snprintf(json + p, sizeof(json) - p,
-        "{\\"song\\":{\\"bpm\\":120,\\"notes\\":[],\\"events\\":[[0,[[\\"Dodge\\",\\"");
+        "{\"song\":{\"bpm\":120,\"notes\":[],\"events\":[[0,[[\"Dodge\",\"");
     memset(json + p, 'V', sizeof(timeline.events[0].value1));
     p += sizeof(timeline.events[0].value1);
-    p += (size_t)snprintf(json + p, sizeof(json) - p, "\\"]]]}}");
+    p += (size_t)snprintf(json + p, sizeof(json) - p, "\"]]]}}");
     assert(!icx360_chart_parse_timeline(json, p, &timeline));
     assert(timeline.event_count == 0 && timeline.bpm_count == 0);
 }
