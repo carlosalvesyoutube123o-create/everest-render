@@ -65,13 +65,40 @@ static int parse_container(JsonParser *p, size_t parent, char open, char close, 
     if (token == SIZE_MAX) return 0;
     ++p->pos;
     skip_space(p);
-    while (p->pos < p->length && p->src[p->pos] != close) {
-        if (p->src[p->pos] == ',' || p->src[p->pos] == ':') {
-            ++p->pos; skip_space(p); continue;
-        }
-        if (!parse_value(p, token)) return 0;
-        skip_space(p);
+
+    if (p->pos < p->length && p->src[p->pos] == close) {
+        ++p->pos;
+        p->tokens[token].end = p->pos;
+        return 1;
     }
+
+    if (type == JT_OBJECT) {
+        for (;;) {
+            if (p->pos >= p->length || p->src[p->pos] != '"') return 0;
+            if (!parse_string(p, token)) return 0;
+            skip_space(p);
+            if (p->pos >= p->length || p->src[p->pos] != ':') return 0;
+            ++p->pos;
+            if (!parse_value(p, token)) return 0;
+            skip_space(p);
+            if (p->pos >= p->length) return 0;
+            if (p->src[p->pos] == close) break;
+            if (p->src[p->pos] != ',') return 0;
+            ++p->pos;
+            skip_space(p);
+        }
+    } else {
+        for (;;) {
+            if (!parse_value(p, token)) return 0;
+            skip_space(p);
+            if (p->pos >= p->length) return 0;
+            if (p->src[p->pos] == close) break;
+            if (p->src[p->pos] != ',') return 0;
+            ++p->pos;
+            skip_space(p);
+        }
+    }
+
     if (p->pos >= p->length || p->src[p->pos] != close) return 0;
     ++p->pos;
     p->tokens[token].end = p->pos;
