@@ -18,6 +18,8 @@
    and hazard feedback. Deterministic: driven by the rhythm and elapsed time. */
 typedef struct {
     uint32_t seen_event_serial;
+    uint32_t seen_sicks;
+    uint32_t card_meter_milli; /* cardfloat x 1000, capped at 200000. */
     float ink_overlay;          /* 0..1 opacity of the ink screen */
     int32_t flash_ms;           /* >0 during the flash sequence */
     int32_t burn_ms;            /* >0 while burn feedback plays */
