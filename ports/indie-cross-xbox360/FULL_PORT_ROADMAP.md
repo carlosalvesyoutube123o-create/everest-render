@@ -30,7 +30,8 @@ The acceptance target is feature parity with one explicitly selected original In
 ## Phase 3 — Characters, stages and presentation
 - [ ] Complete character definitions, offsets, animation prefixes and state transitions.
 - [ ] Support all simultaneous characters and exact choreography.
-- [ ] Stage layers, parallax, foreground objects and scripted stage changes.
+- [x] Static source-mapped background layers for field, hall, selected factory songs, Devil Hall, Papyrus and the default stage.
+- [ ] Animated stage layers, parallax motion, foreground actors and scripted stage changes.
 - [ ] Camera follow, zoom, shake and timed camera events.
 - [ ] Note splashes, particles, lighting, shaders, filters and transitions.
 - [ ] Source-matched HUD, health icons/bars and judgement presentation.
@@ -38,7 +39,8 @@ The acceptance target is feature parity with one explicitly selected original In
 ## Phase 4 — Indie Cross-specific content
 - [ ] Inventory every boss mechanic from the selected source version.
 - [ ] Implement each boss mechanic as a deterministic, testable gameplay state.
-- [x] Cuphead card meter: successful sick judgements add the source 1.75 meter on Technicolor Tussle, Knockout and Devil's Gambit; parry fills the slot; using the attack resets it. Host regression tests cover threshold, cap and non-Cuphead songs.
+- [x] Cuphead card meter: successful sick judgements add the source 1.75 meter on Technicolor Tussle, Knockout and Devil's Gambit; parry fills the slot; using the attack resets it, restores sustain healing and triggers the opponent hit reaction when available. Host regression tests cover threshold, cap and non-Cuphead songs.
+- [x] Per-song sustain-healing restrictions: the extracted script table now dispatches `canheal = false` at the original Devil's Gambit and Knockout step events; card use restores healing. Host tests cover timestamp dispatch and event counts.
 - [ ] Add special notes, hazards, dodges, parries, souls and encounter-specific rules present in that version.
 - [ ] Match boss health, attack timing, animations, sounds and failure/success transitions.
 - [ ] Add complete per-song scripting and event dispatch; do not substitute generic behavior for unique encounters. [x] The extracted 120-event script table is injected into each loaded chart timeline; camera zoom/bump events are consumed, and scripted Dodge/Dodge HUD events are dispatched by the session using the song clock and RB input. The remaining character/stage/shader script behavior and complete per-song coverage are still pending.
