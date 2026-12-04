@@ -672,6 +672,12 @@ int main(void)
                 ICX360_PLAYER3_XML, ICX360_PLAYER3_TEXTURE,
                 ICX360_PLAYER3_ANIMATION, 790.0f, 390.0f, 0.8f)) {
             player3_ready = true;
+            current_player3_xml = ICX360_PLAYER3_XML;
+            player3_idle_animation = ICX360_PLAYER3_ANIMATION;
+            player3_lane_animations[0] = ICX360_PLAYER3_LEFT_ANIMATION;
+            player3_lane_animations[1] = ICX360_PLAYER3_DOWN_ANIMATION;
+            player3_lane_animations[2] = ICX360_PLAYER3_UP_ANIMATION;
+            player3_lane_animations[3] = ICX360_PLAYER3_RIGHT_ANIMATION;
             xsdk_log_write("Player-three character atlas loaded.");
         } else {
             xsdk_log_write("Player-three atlas failed to load.");
