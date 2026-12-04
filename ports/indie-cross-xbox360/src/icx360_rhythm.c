@@ -575,7 +575,6 @@ void icx360_rhythm_reset(ICX360_Rhythm *game)
     const uint8_t nightmare = game != NULL ? game->nightmare_song : 0;
     const uint8_t kr_enabled = game != NULL ? game->kr_enabled : 0;
     const uint32_t hold_tick_ms = game != NULL ? game->hold_tick_ms : 0;
-    const uint8_t hold_heal_disabled = game != NULL ? game->hold_heal_disabled : 0;
     if (game == NULL || game->notes == NULL)
         return;
     for (size_t i = 0; i < game->note_count; ++i) {
@@ -585,7 +584,7 @@ void icx360_rhythm_reset(ICX360_Rhythm *game)
     }
     game->hold_heal_micro = 0;
     game->hold_tick_ms = hold_tick_ms;     /* chart tempo survives a retry */
-    game->hold_heal_disabled = hold_heal_disabled;
+    game->hold_heal_disabled = 0; /* song scripts reinitialise canheal on every attempt */
     game->next_note = 0;
     game->song_time_ms = 0;
     game->score = 0;
