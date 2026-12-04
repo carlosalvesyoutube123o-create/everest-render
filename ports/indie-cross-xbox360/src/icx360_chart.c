@@ -475,8 +475,12 @@ int icx360_chart_parse_timeline(
             bpm_t != SIZE_MAX) {
             int local_ok = 1;
             double n = token_number(json, &tokens[bpm_t], &local_ok);
-            if (local_ok && n > 0 && n <= 1000 && n != bpm &&
-                timeline->bpm_count < ICX360_TIMELINE_MAX_BPM_POINTS) {
+            if (local_ok && n > 0 && n <= 1000 && n != bpm) {
+                if (timeline->bpm_count >= ICX360_TIMELINE_MAX_BPM_POINTS) {
+                    free(tokens);
+                    memset(timeline, 0, sizeof(*timeline));
+                    return 0;
+                }
                 bpm = n;
                 timeline->bpm[timeline->bpm_count++] = (ICX360_BpmPoint){
                     (uint32_t)(section_start_ms + 0.5), (float)n };
@@ -510,9 +514,14 @@ int icx360_chart_parse_timeline(
                 while (item < group_end && tokens[item].start < tokens[list_t].end) {
                     size_t item_end = subtree_end(tokens, parser.count, item);
                     size_t name_t = item + 1, v1_t, v2_t;
-                    if (tokens[item].type == JT_ARRAY && name_t < item_end &&
-                        timeline->event_count < ICX360_TIMELINE_MAX_EVENTS) {
-                        ICX360_ChartEvent *e =
+                    if (tokens[item].type == JT_ARRAY && name_t < item_end) {
+                        ICX360_ChartEvent *e;
+                        if (timeline->event_count >= ICX360_TIMELINE_MAX_EVENTS) {
+                            free(tokens);
+                            memset(timeline, 0, sizeof(*timeline));
+                            return 0;
+                        }
+                        e =
                             &timeline->events[timeline->event_count++];
                         e->time_ms = (uint32_t)(time + 0.5);
                         copy_token_text(json, &tokens[name_t],
