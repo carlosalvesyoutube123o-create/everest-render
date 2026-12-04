@@ -963,13 +963,16 @@ static void test_camera_beats_and_events(void)
     ICX360_Camera cam;
     memset(&tl, 0, sizeof(tl));
     tl.initial_bpm = 120.0f; /* one beat every 500 ms */
-    tl.event_count = 2;
+    tl.event_count = 3;
     tl.events[0].time_ms = 3000;
     strcpy(tl.events[0].name, "Add Camera Zoom");
     strcpy(tl.events[0].value1, "0.1");
     tl.events[1].time_ms = 5000;
     strcpy(tl.events[1].name, "Set Camera Zoom");
     strcpy(tl.events[1].value1, "0.8");
+    tl.events[2].time_ms = 5500;
+    strcpy(tl.events[2].name, "Bump Rate");
+    strcpy(tl.events[2].value1, "2");
 
     icx360_camera_init(&cam, 1.0f);
     icx360_camera_update(&cam, &tl, 1);
@@ -983,6 +986,14 @@ static void test_camera_beats_and_events(void)
     assert(cam.zoom > 1.09f && cam.next_event == 1);
     icx360_camera_update(&cam, &tl, 5000);
     assert(cam.base_zoom == 0.8f && cam.next_event == 2);
+    icx360_camera_update(&cam, &tl, 5500);
+    assert(cam.bump_every_beats == 2 && cam.next_event == 3);
+    icx360_camera_update(&cam, &tl, 6000); /* new rate bumps on beat 12 */
+    assert(cam.zoom > cam.base_zoom);
+
+    /* Reset preserves chart-configured bump tuning. */
+    icx360_camera_reset(&cam);
+    assert(cam.bump_every_beats == 2);
 
     /* Restart rewinds event dispatch. */
     icx360_camera_update(&cam, &tl, 10);
