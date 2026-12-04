@@ -332,8 +332,11 @@ static void configure_stage_for_song(void)
             stage_add_layer("bendy", "images/first/BG01.icxrgba", -300, 0, 1.0f);
         else if (strcmp(current_song_id, "despair") == 0)
             stage_add_layer("bendy", "images/inky depths.icxrgba", -220, 200, 2.0f);
-        else if (strcmp(current_song_id, "nightmare-run") == 0)
-            stage_add_layer("bendy", "images/run/Fuck_the_hallway.icxrgba", -200, -50, 3.0f);
+    } else if (strcmp(stage, "devilHall") == 0) {
+        if (strcmp(current_song_id, "devils-gambit") == 0)
+            stage_add_layer("cup", "images/nightmarecupbg.icxrgba", 0, 0, 2.0f);
+        else
+            stage_add_layer("shared", "images/bonusSongs/devil.icxrgba", 0, 0, 2.0f);
     } else if (strcmp(stage, "papyrus") == 0) {
         stage_add_layer("shared", "images/bonusSongs/Papyrus_BG.icxrgba", 0, 0, 1.2f);
     } else {
