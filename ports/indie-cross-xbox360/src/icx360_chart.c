@@ -426,10 +426,19 @@ static int copy_token_text(
     return 1;
 }
 
-static int compare_events(const void *a, const void *b)
+static void sort_timeline_events_stable(ICX360_Timeline *timeline)
 {
-    const ICX360_ChartEvent *ea = a, *eb = b;
-    return ea->time_ms < eb->time_ms ? -1 : ea->time_ms > eb->time_ms;
+    /* Preserve source order for events sharing a timestamp. Some scripts
+       intentionally pair multiple commands on one step. */
+    for (size_t i = 1; i < timeline->event_count; ++i) {
+        ICX360_ChartEvent event = timeline->events[i];
+        size_t j = i;
+        while (j > 0 && timeline->events[j - 1].time_ms > event.time_ms) {
+            timeline->events[j] = timeline->events[j - 1];
+            --j;
+        }
+        timeline->events[j] = event;
+    }
 }
 
 int icx360_chart_parse_timeline(
