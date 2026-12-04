@@ -1188,16 +1188,63 @@ int main(void)
                         0.3f * (float)bt->parry_flash_ms / (float)ICX360_PARRY_FLASH_MS);
                 {
                     const ICX360_Dodge *dg = &session.dodge;
-                    /* Dodge prompt: press RB; blue bones mean stand still. */
-                    if (dg->active && dg->can_press && dg->hud_enabled) {
+                    /* Script-specific dodge prompts and resolution feedback. */
+                    if (dg->active && dg->hud_enabled) {
                         const int blue = dg->type == ICX360_DODGE_BLUE;
-                        draw_rect(((float)width - 360.0f) * 0.5f, 170.0f, 360.0f, 60.0f,
-                            blue ? 0.10f : 0.95f, blue ? 0.45f : 0.55f,
-                            blue ? 1.00f : 0.10f, 0.85f);
-                        icx360_hud_draw_text(draw_hud_pixel, NULL,
-                            blue ? "DONT MOVE" : "RB DODGE",
-                            ((float)width - 300.0f) * 0.5f, 185.0f, 3.0f,
-                            1.0f, 1.0f, 1.0f, 1.0f);
+                        const char *prompt = blue ? "DONT MOVE" : "RB DODGE";
+                        const char *detail = "SANS ATTACK";
+                        float panel_x = ((float)width - 380.0f) * 0.5f;
+                        if (dg->type == ICX360_DODGE_SAMMY) detail = "SAMMY AXE";
+                        else if (dg->type == ICX360_DODGE_CUPHEAD) {
+                            detail = dg->special == ICX360_DODGE_SPECIAL_CHASER
+                                ? "CUPHEAD CHASER" : "CUPHEAD SHOT";
+                        } else if (dg->type == ICX360_DODGE_ORANGE)
+                            detail = "ORANGE BONE";
+                        else if (blue) detail = "BLUE BONE";
+                        if (dg->special == ICX360_DODGE_SPECIAL_ROUNDABOUT)
+                            detail = "ROUNDABOUT";
+                        else if (dg->special == ICX360_DODGE_SPECIAL_RB_BACK)
+                            detail = "TURN BACK";
+                        draw_rect(panel_x, 164.0f, 380.0f, 76.0f,
+                            blue ? 0.08f : 0.12f, blue ? 0.30f : 0.12f,
+                            blue ? 0.75f : 0.16f, 0.92f);
+                        icx360_hud_draw_text(draw_hud_pixel, NULL, detail,
+                            panel_x + 18.0f, 171.0f, 1.5f,
+                            0.88f, 0.91f, 1.0f, 1.0f);
+                        if (dg->can_press) {
+                            icx360_hud_draw_text(draw_hud_pixel, NULL, prompt,
+                                panel_x + 18.0f, 193.0f, 2.5f,
+                                1.0f, 1.0f, 1.0f, 1.0f);
+                            if (dg->resolve_in_ms > 0) {
+                                float max_ms = 700.0f;
+                                if (dg->type == ICX360_DODGE_SANS ||
+                                    dg->type == ICX360_DODGE_BLUE ||
+                                    dg->type == ICX360_DODGE_ORANGE)
+                                    max_ms = 2000.0f;
+                                else if (dg->special == ICX360_DODGE_SPECIAL_CHASER)
+                                    max_ms = 2200.0f;
+                                else if (dg->special == ICX360_DODGE_SPECIAL_ROUNDABOUT ||
+                                         dg->special == ICX360_DODGE_SPECIAL_RB_BACK)
+                                    max_ms = 900.0f;
+                                draw_rect(panel_x + 18.0f, 226.0f, 344.0f, 5.0f,
+                                    0.28f, 0.30f, 0.36f, 1.0f);
+                                draw_rect(panel_x + 18.0f, 226.0f,
+                                    344.0f * (float)dg->resolve_in_ms / max_ms,
+                                    5.0f, blue ? 0.20f : 1.0f,
+                                    blue ? 0.65f : 0.55f, blue ? 1.0f : 0.12f, 1.0f);
+                            }
+                        } else {
+                            const char *outcome = dg->last_outcome == ICX360_DODGE_OUTCOME_DODGED
+                                ? "DODGED" : dg->last_outcome == ICX360_DODGE_OUTCOME_AVOIDED
+                                ? "GOOD" : dg->last_outcome == ICX360_DODGE_OUTCOME_BLUE_PRESSED
+                                ? "DONT MOVE!" : "HIT";
+                            icx360_hud_draw_text(draw_hud_pixel, NULL, outcome,
+                                panel_x + 18.0f, 198.0f, 2.5f,
+                                dg->last_outcome == ICX360_DODGE_OUTCOME_HIT ? 1.0f : 0.35f,
+                                dg->last_outcome == ICX360_DODGE_OUTCOME_HIT ? 0.18f : 1.0f,
+                                dg->last_outcome == ICX360_DODGE_OUTCOME_HIT ? 0.18f : 0.55f,
+                                1.0f);
+                        }
                     }
                     /* Karma buffer (Sans hall stage) trails the health bar. */
                     if (song.rhythm.kr_enabled && song.rhythm.kr_micro > 0) {
