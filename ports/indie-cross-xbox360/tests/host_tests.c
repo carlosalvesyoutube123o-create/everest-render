@@ -1623,6 +1623,7 @@ static void test_battle_state(void)
     assert(rhythm.card_ready);
     assert(icx360_battle_spend_card(&b, &rhythm));
     assert(b.cards == 0 && b.card_meter_milli == 0 && !rhythm.card_ready);
+    assert(b.attack_serial == 1 && rhythm.hold_heal_disabled == 0);
 
     /* Other songs do not receive this sick-based meter gain. */
     icx360_battle_reset(&b);
@@ -1640,8 +1641,10 @@ static void test_battle_state(void)
     }
     assert(b.cards == ICX360_CARD_MAX && b.parry_total == 3);
     rhythm.card_ready = 1;
+    rhythm.hold_heal_disabled = 1;
     assert(icx360_battle_spend_card(&b, &rhythm) && b.cards == 0 &&
            rhythm.card_ready == 0);
+    assert(b.attack_serial == 1 && rhythm.hold_heal_disabled == 0);
     assert(!icx360_battle_spend_card(&b, &rhythm));
 
     /* Missing a flash note starts the flash; hitting one does not. */
