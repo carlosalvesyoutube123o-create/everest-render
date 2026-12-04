@@ -1213,6 +1213,15 @@ static void test_dodge_attacks(void)
     assert(icx360_rhythm_init(&game, notes, 1));
     icx360_dodge_reset(&d);
 
+    /* Reject invalid event enums and non-finite/out-of-range beat lengths. */
+    assert(!icx360_dodge_trigger(&d, &game, (ICX360_DodgeType)99, 0, 500.0f));
+    assert(!icx360_dodge_trigger(&d, &game, ICX360_DODGE_SANS,
+                                 (ICX360_DodgeSpecial)99, 500.0f));
+    assert(!icx360_dodge_trigger(&d, &game, ICX360_DODGE_SANS, 0, NAN));
+    assert(!icx360_dodge_trigger(&d, &game, ICX360_DODGE_SANS, 0, INFINITY));
+    assert(!icx360_dodge_trigger(&d, &game, ICX360_DODGE_SANS, 0, 0.0f));
+    assert(!d.active);
+
     /* Sans alarm: waits two beats (crochet 500 ms -> 1000 ms). */
     assert(icx360_dodge_trigger(&d, &game, ICX360_DODGE_SANS, 0, 500.0f));
     assert(d.active && d.can_press && !d.can_pause && d.resolve_in_ms == 1000);
