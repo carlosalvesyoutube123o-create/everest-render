@@ -255,6 +255,30 @@ static void test_sustain_notes(void)
     assert(game.accuracy_milli == 666);
 }
 
+static void test_sustain_tick_health_recovery(void)
+{
+    ICX360_Note notes[] = {
+        { .time_ms = 100, .sustain_ms = 300, .lane = 0 }
+    };
+    ICX360_Rhythm game;
+    const uint8_t pressed[4] = {1, 0, 0, 0};
+    const uint8_t held[4] = {1, 0, 0, 0};
+
+    assert(icx360_rhythm_init(&game, notes, 1));
+    icx360_rhythm_update_input(&game, 100, pressed, held);
+    assert(notes[0].state == ICX360_NOTE_HOLDING);
+    assert(game.health_milli == 520);
+
+    icx360_rhythm_update_input(&game, 100, (const uint8_t[4]){0,0,0,0}, held);
+    assert(game.health_milli == 535);
+    icx360_rhythm_update_input(&game, 100, (const uint8_t[4]){0,0,0,0}, held);
+    assert(game.health_milli == 550);
+    icx360_rhythm_update_input(&game, 100, (const uint8_t[4]){0,0,0,0}, held);
+    assert(notes[0].state == ICX360_NOTE_HIT);
+    assert(game.health_milli == 565);
+    assert(game.score == 400);
+}
+
 static void test_original_chart_import(void)
 {
     static const char json[] =
@@ -477,6 +501,7 @@ int main(void)
     test_atlas_and_animation();
     test_rhythm_judgement();
     test_sustain_notes();
+    test_sustain_tick_health_recovery();
     test_original_chart_import();
     test_hurt_note_penalty();
     test_health_game_over();
