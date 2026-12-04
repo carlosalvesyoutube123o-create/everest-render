@@ -544,6 +544,10 @@ static void configure_opponent_character_for_song(void)
         opponent_idle_animation = idle;
         for (unsigned lane = 0; lane < 4; ++lane)
             opponent_lane_animations[lane] = lanes[lane];
+        /* Same atlas can serve consecutive songs; discard the previous
+           opponent's final sing/hit pose and restore this song's idle. */
+        (void)icx360_character_set_animation(
+            &opponent_character, idle, 100, 1);
         return;
     }
     if (opponent_ready) {
@@ -619,6 +623,9 @@ static void configure_player3_character_for_song(void)
         player3_idle_animation = idle;
         for (unsigned lane = 0; lane < 4; ++lane)
             player3_lane_animations[lane] = lanes[lane];
+        /* Keep the third character in the new song's idle state too. */
+        (void)icx360_character_set_animation(
+            &player3_character, idle, 100, 1);
         return;
     }
     if (player3_ready) {
