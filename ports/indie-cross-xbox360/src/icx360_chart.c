@@ -545,7 +545,8 @@ int icx360_chart_parse_timeline(
                 }
                 v1_t = subtree_end(tokens, parser.count, name_t);
                 v2_t = v1_t < item_end ? subtree_end(tokens, parser.count, v1_t) : item_end;
-                if (v2_t < item_end ||
+                if ((v2_t < item_end &&
+                     subtree_end(tokens, parser.count, v2_t) != item_end) ||
                     (v1_t < item_end && tokens[v1_t].type != JT_STRING &&
                      tokens[v1_t].type != JT_PRIMITIVE) ||
                     (v2_t < item_end && tokens[v2_t].type != JT_STRING &&
