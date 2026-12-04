@@ -77,12 +77,21 @@ static int parse_string(JsonParser *p, size_t parent)
             return 1;
         }
         if (c == '\\') {
+            char escaped;
             if (p->pos >= p->length) return 0;
-            if (p->src[p->pos] == 'u') {
-                if (p->length - p->pos < 5) return 0;
-                p->pos += 5;
-            } else {
-                ++p->pos;
+            escaped = p->src[p->pos++];
+            if (escaped == 'u') {
+                unsigned digit;
+                if (p->length - p->pos < 4) return 0;
+                for (digit = 0; digit < 4; ++digit) {
+                    if (!isxdigit((unsigned char)p->src[p->pos + digit]))
+                        return 0;
+                }
+                p->pos += 4;
+            } else if (escaped != '"' && escaped != '\\' && escaped != '/' &&
+                       escaped != 'b' && escaped != 'f' && escaped != 'n' &&
+                       escaped != 'r' && escaped != 't') {
+                return 0;
             }
         } else if ((unsigned char)c < 0x20) return 0;
     }
