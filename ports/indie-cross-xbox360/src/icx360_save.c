@@ -58,12 +58,40 @@ void icx360_save_defaults(ICX360_Save *save)
     save->hazard_mode = ICX360_HAZARD_PENALTY;
 }
 
+static int save_id_valid(const char *id)
+{
+    size_t n = 0;
+    if (id == NULL || id[0] == '\\0' || id[0] == '-') return 0;
+    for (; id[n] != '\\0'; ++n) {
+        const char ch = id[n];
+        if (n >= ICX360_SAVE_KEY_MAX - 6 ||
+            !((ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9') || ch == '-'))
+            return 0;
+        if (ch == '-' && id[n + 1] == '\\0') return 0;
+    }
+    return n > 0;
+}
+
+static int save_key_valid(const char *key)
+{
+    size_t n = 0;
+    if (key == NULL || key[0] == '\\0' || key[0] == '-') return 0;
+    for (; key[n] != '\\0'; ++n) {
+        const char ch = key[n];
+        if (n >= ICX360_SAVE_KEY_MAX - 1 ||
+            !((ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9') || ch == '-'))
+            return 0;
+        if (ch == '-' && key[n + 1] == '\\0') return 0;
+    }
+    return n > 0;
+}
+
 int icx360_save_format_key(
     char *out, size_t capacity, const char *song_id, ICX360_Difficulty difficulty)
 {
     const char *suffix;
     int n;
-    if (out == NULL || song_id == NULL || difficulty < ICX360_DIFFICULTY_EASY ||
+    if (out == NULL || !save_id_valid(song_id) || difficulty < ICX360_DIFFICULTY_EASY ||
         difficulty > ICX360_DIFFICULTY_HARD)
         return 0;
     suffix = difficulty == ICX360_DIFFICULTY_EASY ? "-easy" :
