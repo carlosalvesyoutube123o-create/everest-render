@@ -4,6 +4,20 @@
 
 This is a native C/XSDK reimplementation scaffold. It does not run the original Haxe/OpenFL code. A successful XEX build is not a complete game port. No actual Xbox 360 gameplay validation has yet been recorded.
 
+## Source intake completed
+
+- [x] Reconstructed and validated the user's 36-part original archive.
+- [x] Located the original game asset tree.
+- [x] Validated all 47 discovered original chart JSON files with the Xbox 360 importer (19 song folders; the 19 hard charts were also checked explicitly).
+- [x] Generated the song/difficulty inventory.
+- [x] Converted and staged the asset pack for the native runtime (4,678,912,429 staged bytes across 875 files).
+- [x] Split the staged pack into three downloadable artifacts, each below 512 MB.
+- [x] Uploaded the three asset-pack parts and the source report/inventory artifact.
+
+Latest successful intake run: https://github.com/carlosalvesyoutube123o-create/everest-render/actions/runs/46987607916
+
+The artifacts are temporary GitHub Actions artifacts and expire on 2026-12-16. They are staged source outputs, not an installed Xbox 360 game package. The XEX workflow now has a candidate/release packaging path that downloads these assets and combines them with the executable; that package has not yet been built or tested on-console.
+
 ## Implemented in the current branch
 
 - [x] Native XSDK entry point and presentation loop.
@@ -11,17 +25,50 @@ This is a native C/XSDK reimplementation scaffold. It does not run the original 
 - [x] Logical asset path mapping and path traversal rejection.
 - [x] PNG-to-ICXR conversion, texture upload and textured-quad renderer.
 - [x] Sparrow/Adobe Animate atlas parsing and basic prefix animation.
-- [x] FNF/Psych chart JSON parsing, four player lanes, sustain lengths and sorting.
+- [x] FNF/Psych chart JSON parsing, four lanes, sustain lengths, sorting, and source ownership retention for player, opponent and player-three notes.
+- [x] Preserve source chart player IDs, stage ID, note style and scroll-speed metadata; chart scroll speed drives note travel rate.
+- [x] Configurable directional animation prefixes for player, opponent and third-character atlases, including alternate player animations.
+- [x] Default player slot uses the verified original BoyFriend_DA atlas and its source idle/left/down/up/right animation prefixes.
+- [x] Player chart IDs select the matching Boyfriend atlas for the default, winter, Sans-week and nightmare-Cuphead variants.
+- [x] Rhythm judgement emits miss events; the player character plays the matching source miss animation for missed notes and Hurt Notes.
+- [x] Asset packer limits oversized ICXR/PNG textures to 4096 pixels per side and scales Sparrow atlas frame geometry with the resized texture; the latest full intake resized 47 textures and repaired all 20 mismatched atlas image paths found in the source audit.
+- [x] Song catalog contains all 47 discovered chart variants with real line breaks, accurate difficulty labels and difficulty-specific audio when supplied.
+- [x] Menu navigation advances once per D-pad/stick press instead of repeating continuously while held.
+- [x] XEX workflow can assemble the executable and staged assets into one distributable package; candidate build and console validation remain pending.
+- [x] Package validator checks every manifest file, all catalog chart/audio paths, ICXR headers/dimensions and the XEX before upload.
+- [x] Host CI syntax-compiles the Xbox runtime entry point against minimal XSDK declarations, in addition to running platform-independent tests.
+- [x] Opponent/player-three notes remain in the visible timeline through the full judgement window, then resolve on the song clock without creating local-player misses or score.
 - [x] Rhythm judgement core, score, combo, misses, accuracy and pause/reset.
 - [x] Basic OGG/Vorbis decoding, PCM mixing and XSDK audio adapter.
 - [x] Song loading and explicit song catalog manifest.
+- [x] Source-driven catalog generator for all 47 discovered chart variants, including unsuffixed base charts and difficulty-specific audio fallback (for example, Last Reel Easy).
+- [x] Host tests for the generated catalog and source chart importer, including preservation of all 14 Indie Cross source note IDs for data_jump 8 and 12.
 - [x] Basic four-lane gameplay visualization and HUD.
 - [x] Basic health meter, provisional health changes, Hurt Note penalty and game-over/retry state.
 - [x] Host tests for core input, assets, charts, rhythm, audio, atlas and session behavior.
 
+- [x] Chart timeline: per-section changeBPM tempo map, beat position across tempo changes, Psych `events` import (sorted, bounded) and "Change Scroll Speed" tweening drive note travel speed (host-tested; hardware-unverified). Event consumers other than scroll speed (camera, battle systems) are still pending.
+
+- [x] Note rules ported from the public Indie Cross 1.5.0 source (Note.hx / PlayState.hx), with health converted to the 0..1000 scale: 166/135/90/45 ms windows including the "shit" rating (-300, -0.2 health, combo restarts at 1), narrow 33 ms windows for blue/ink/death/flash/tunnel/fire notes, wider orange window; late normal notes (0,6,8,11) cost -0.16 health; avoid-notes (1,4,9,11 on contact) cost -0.8 (lethal in mechanic mode 0); orange (2,12) late = big hit; Devil fire contact -0.4; ink notes build a 5-step counter (6th hit inside 3.2 s kills) and mute vocals until the next normal hit; parry hits fill the single Cuphead attack slot; late flash notes trigger the flash sequence with no miss; mechanic mode 2 removes or normalises special notes outside Nightmare songs. Remaining gap: per-song card gain from sicks (Technicolor Tussle, Knockout, Devil's Gambit). The mechanic-mode score multiplier is now applied when recording saved results; full parity across every results path still needs validation.
+
+- [x] Gameplay camera: song-clock beat bumps (every 4 beats across tempo changes) and "Add Camera Zoom"/"Set Camera Zoom" events drive a decaying zoom; the HUD zoom currently scales the note field. Character/stage layer zoom is still pending (no stage layers exist yet).
+
+- [x] Battle state (`icx360_battle`): Bendy ink level/overlay with temporary vocals muting (wired to the vocals voice volume), Cuphead card meter and parry flash, flash-note sequence on miss, Devil-fire burn and hazard feedback; all driven by rhythm mechanic events and rendered as HUD overlays. Flash/burn durations are presentation values. Sans attack/dodge prompts, Cuphead bullets/dodge, Bendy actors and Devil attack patterns remain unimplemented and need the target archive's per-song scripts.
+
+- [x] Verified on the host (2026-12-03/04): the current importer, including the new timeline/event parser, accepted all 47 chart JSON files taken from the user's 36-part archive (`validate_all_source_charts.py`). The archive is a compiled Windows build (assets + one `modchart.lua`, no Haxe), so per-song boss logic must come from the public upstream source (brightfyregit/Indie-Cross-Public, 1.5.0), whose `PlayState.hx` is ~12.8k lines and is not yet ported.
+
+- [x] Scripted events: `tools/extract_scripts.py` extracts the original per-song step events (dodge attacks, camera zoom punches, bump rate, dodge-HUD off) from `PlayState.defineSteps()` into `icx360_scripts_data.c` (120 events, 11 songs, plus Devil's Gambit's 48-beat hadoken); they are merged into the song timeline with tempo-aware step conversion. Dodge attacks (`icx360_dodge`) follow `dodgeAttackEvent()`: sans/orange/sammy/cuphead must be dodged (RB), blue must NOT be pressed, chaser always costs 0.1, hadoken 1.4 (lethal with Mugman), roundabout 0.6, lethal in mode 0, disabled in mode 2. Hall-stage karma buffer ported. NOT ported: character/stage animations, tweens and shader effects in those scripts, Cuphead bullets/projectile visuals, Sans bone-attack visuals, striker/piper attack actors (`bfAttack`), roundabout→rb_back chaining (depends on animation length), and all other songs' non-dodge scripts.
+
+- [x] Progression and saving (`icx360_save`): per-song/difficulty best score and best combo tier (MFC/GFC/FC/SDCB), weeks beaten (and on hard), freeplay locks, secret-character unlocks (`checkHiddenChars` rules) and the mechanic mode, in a versioned CRC-32 profile written atomically. Recorded on the results screen from the live rhythm state. The profile path (`game:\\icx360_profile.sav`) is unverified on hardware; the song-select screen now shows the best score and combo rank (CLEAR/SDCB/FC/GFC/MFC) per song and difficulty, loaded from the profile at startup; locks are still not displayed.
+
+- [x] Sustain heal ticks: each held sustain piece (one per step, stepCrochet = 60000/bpm/4 from the chart's opening tempo) heals +0.015 source health (7.5 milli, sub-milli remainder carried) as in `goodNoteHit()`; `hold_heal_disabled` mirrors the source `canheal` flag (not yet set by any song script; the songs that clear it in PlayState.hx are not mapped). Tempo changes inside a hold are not tracked. Host-tested; hardware-unverified.
+
 ## Partially implemented / not faithful yet
 
-- [ ] Full original note-type and event behavior; only selected metadata and a basic Hurt Note penalty are represented.
+- [ ] Full source parity for every special note and event; source note IDs 0–13 are preserved and several effects are implemented, but the remaining per-song and encounter-specific behavior is not complete.
+- [x] Runtime support for independently configured opponent and player-three atlases; their chart notes dispatch lane singing animations on the source song clock when those atlases are configured.
+- [x] Explicit chart opponent IDs select verified Sans, Cuphead, Nightmare Cuphead, Sammy and Bendy atlases with source directional prefixes; Papyrus is loaded with its source idle animation.
+- [ ] Exact opponent/player-three choreography, offsets, separate receptor/presentation lanes and song-specific animation state machines.
 - [ ] Exact original health, scoring, judgement, miss and sustain rules across all songs.
 - [ ] Complete character definitions, offsets, animation state machines, opponent/player choreography and death/idle transitions.
 - [ ] Multiple characters on screen, stage layers, parallax, camera movement, zoom and scripted camera events.
@@ -36,9 +83,9 @@ This is a native C/XSDK reimplementation scaffold. It does not run the original 
 ## Required before calling the port complete
 
 - [ ] Confirm the exact original Indie Cross version/build being ported.
-- [ ] Audit all songs, charts, events, scripts and assets from that version.
+- [ ] Audit every source chart's events, scripts and asset dependencies, plus all characters, stages, menus, dialogue, cutscenes, sound and music.
 - [ ] Map every source gameplay state and mechanic to an Xbox 360 implementation.
-- [ ] Integrate authorized original assets without publishing them as a separate redistributable bundle.
+- [ ] Integrate the staged source assets into the runtime package and verify every referenced file.
 - [ ] Implement and test all songs, stages, characters, menus, cutscenes and boss mechanics.
 - [ ] Run automated regression tests and target builds after each subsystem.
 - [ ] Test the complete game on real Xbox 360 hardware.

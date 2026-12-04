@@ -1,15 +1,33 @@
-name: Indie Cross Xbox 360 XEX build
+name: Indie Cross Xbox 360 XEX build and package
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - indie-cross-xbox360-port
+    inputs:
+      confirm_final_release:
+        description: "Confirm that source assets, gameplay, menus, and release checks are complete"
+        required: true
+        type: boolean
+        default: false
+      source_asset_run_id:
+        description: "Optional successful source-intake run ID; leave blank to use the latest successful run"
+        required: false
+        type: string
+        default: ""
+      build_candidate:
+        description: "Build a test package without declaring the port release-ready"
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  actions: read
 
 jobs:
   xbox360-xex:
+    if: ${{ github.event_name == 'push' || inputs.confirm_final_release == true || inputs.build_candidate == true }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 180
+    timeout-minutes: 360
     steps:
       - name: Checkout project
         uses: actions/checkout@v4
@@ -23,19 +41,35 @@ jobs:
       - name: Checkout XSDK
         run: git clone --depth 1 https://github.com/xenosworks/xsdk.git "$HOME/xsdk"
 
+      - name: Restore compiled XSDK toolchain cache
+        id: xsdk-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/xsdk-gcc
+          key: ${{ runner.os }}-xsdk-ppc-v1
+
       - name: Use GNU mirror for toolchain sources
+        if: steps.xsdk-cache.outputs.cache-hit != 'true'
         run: |
           cd "$HOME/xsdk"
           sed -i 's#https://ftp.gnu.org/gnu/#https://ftpmirror.gnu.org/#g' tools/toolchain/build.sh
 
       - name: Build PowerPC XSDK toolchain
+        if: steps.xsdk-cache.outputs.cache-hit != 'true'
         run: |
           cd "$HOME/xsdk"
           PREFIX="$HOME/xsdk-gcc" WORK="$HOME/xsdk-gcc-work" \
             JOBS="$(nproc)" bash tools/toolchain/build.sh
 
-      - name: Build Xenos shader compiler
+      - name: Build Xenos shader compiler when absent from cache
+        shell: bash
         run: |
+          set -euo pipefail
+          if [ -x "$HOME/xsdk-gcc/bin/glslang" ]; then
+            echo "Using cached Xenos shader compiler."
+            exit 0
+          fi
           git clone --depth 1 --branch xenon https://github.com/xenosworks/glslang-xenon.git "$HOME/glslang-xenon"
           cd "$HOME/glslang-xenon"
           python3 update_glslang_sources.py
@@ -43,6 +77,14 @@ jobs:
             -DENABLE_OPT=ON -DSPIRV_SKIP_EXECUTABLES=ON -DGLSLANG_TESTS=OFF
           cmake --build build --parallel
           cp build/StandAlone/glslang "$HOME/xsdk-gcc/bin/glslang"
+
+      - name: Save compiled XSDK toolchain cache immediately
+        if: steps.xsdk-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/xsdk-gcc
+          key: ${{ runner.os }}-xsdk-ppc-v1
 
       - name: Build XSDK runtime
         run: |
@@ -59,10 +101,68 @@ jobs:
       - name: Compile Xbox 360 XEX
         run: cmake --build build/icx360 --parallel
 
+      - name: Download validated original asset pack
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_ASSET_RUN_ID: ${{ inputs.source_asset_run_id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          run_id="$SOURCE_ASSET_RUN_ID"
+          if [ -z "$run_id" ]; then
+            run_id="$(gh run list --repo "$GITHUB_REPOSITORY" \
+              --workflow .github/workflows/icx360-source-intake.yml \
+              --branch indie-cross-prep --status success --limit 1 \
+              --json databaseId --jq '.[0].databaseId')"
+          fi
+          if [ -z "$run_id" ] || [ "$run_id" = "null" ]; then
+            echo "No successful source-intake run found. Run the original asset intake first." >&2
+            exit 1
+          fi
+          echo "Using source-intake run $run_id"
+          mkdir -p "$RUNNER_TEMP/icx360-parts" "$RUNNER_TEMP/icx360-game-root"
+          : > "$RUNNER_TEMP/indie-cross-xbox360-assets.zip"
+          for part in 00 01 02; do
+            destination="$RUNNER_TEMP/icx360-parts/$part"
+            mkdir -p "$destination"
+            gh run download "$run_id" --repo "$GITHUB_REPOSITORY" \
+              --name "indie-cross-xbox360-assets-part-$part" --dir "$destination"
+            file="$destination/indie-cross-xbox360-assets.zip.part-$part"
+            if [ ! -s "$file" ]; then
+              echo "Missing asset pack part $part in source-intake run $run_id" >&2
+              exit 1
+            fi
+            cat "$file" >> "$RUNNER_TEMP/indie-cross-xbox360-assets.zip"
+          done
+          unzip -tq "$RUNNER_TEMP/indie-cross-xbox360-assets.zip"
+          unzip -q "$RUNNER_TEMP/indie-cross-xbox360-assets.zip" -d "$RUNNER_TEMP/icx360-game-root"
+          test -s "$RUNNER_TEMP/icx360-game-root/assets/data/icx360_catalog.txt"
+          test -d "$RUNNER_TEMP/icx360-game-root/libraries/songs/assets/songs"
+          echo "Validated source assets are ready for the Xbox 360 package."
+
+      - name: Assemble complete Xbox 360 game package
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Reuse the extracted game root instead of duplicating 4.7 GB of assets.
+          package="$RUNNER_TEMP/icx360-game-root"
+          cp build/icx360/indie_cross_xbox360.xex "$package/"
+          python3 ports/indie-cross-xbox360/tools/validate_game_package.py "$package"
+          (cd "$package" && zip -qr "$RUNNER_TEMP/indie-cross-xbox360-package.zip" .)
+          ls -lh "$RUNNER_TEMP/indie-cross-xbox360-package.zip"
+
+      - name: Upload complete game package
+        uses: actions/upload-artifact@v4
+        with:
+          name: indie-cross-xbox360-${{ inputs.confirm_final_release && 'final' || 'candidate' }}-package
+          path: ${{ runner.temp }}/indie-cross-xbox360-package.zip
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Upload XEX artifact
         uses: actions/upload-artifact@v4
         with:
-          name: indie-cross-xbox360-xex
+          name: indie-cross-xbox360-${{ inputs.confirm_final_release && 'final' || 'candidate' }}-xex
           path: build/icx360/indie_cross_xbox360.xex
           if-no-files-found: error
           retention-days: 14

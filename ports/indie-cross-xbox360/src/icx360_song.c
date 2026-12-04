@@ -1,12 +1,28 @@
 #include "icx360_song.h"
+#include "icx360_script.h"
 
 #include "icx360_assets.h"
 
+#include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 #define ICX360_CHART_FILE_LIMIT (8u * 1024u * 1024u)
+
+static int chart_uses_bonedoggle_encoding(const char *path)
+{
+    static const char name[] = "bonedoggle";
+    if (path == NULL) return 0;
+    for (; *path != '\0'; ++path) {
+        size_t i = 0;
+        while (name[i] != '\0' && path[i] != '\0' &&
+               tolower((unsigned char)path[i]) == name[i])
+            ++i;
+        if (name[i] == '\0') return 1;
+    }
+    return 0;
+}
 
 static int read_chart(const char *library, const char *relative_path,
                       char **contents, size_t *length)
@@ -42,21 +58,49 @@ int icx360_song_load(
     size_t json_size = 0;
     char resolved[512];
     int ok = 0;
+    uint8_t data_jump;
 
     if (song == NULL || chart_path == NULL || instrumental_path == NULL)
         return 0;
+    data_jump = chart_uses_bonedoggle_encoding(chart_path) ? 12u : 8u;
     memset(song, 0, sizeof(*song));
     song->notes = calloc(ICX360_RHYTHM_MAX_NOTES, sizeof(*song->notes));
     if (song->notes == NULL) goto cleanup;
     if (!read_chart(chart_library, chart_path, &json, &json_size)) goto cleanup;
-    if (!icx360_chart_parse(json, json_size, song->notes,
+    if (!icx360_chart_parse(json, json_size, data_jump, song->notes,
         ICX360_RHYTHM_MAX_NOTES, &song->note_count, &song->chart_info))
         goto cleanup;
+    if (!icx360_chart_parse_timeline(json, json_size, &song->timeline))
+        goto cleanup;
+    {
+        /* Chart folder is the song id ("data/knockout/knockout-hard.json"). */
+        char song_id[64] = {0};
+        const char *end = strrchr(chart_path, '/');
+        if (end != NULL && end != chart_path) {
+            const char *start = end;
+            size_t n;
+            while (start > chart_path && start[-1] != '/') --start;
+            n = (size_t)(end - start);
+            if (n > 0 && n < sizeof(song_id)) memcpy(song_id, start, n);
+        }
+        (void)icx360_script_apply(&song->timeline, song_id);
+    }
     free(json);
     json = NULL;
 
     if (!icx360_rhythm_init(&song->rhythm, song->notes, song->note_count))
         goto cleanup;
+    /* The hall stage (Sans) uses the karma buffer before death. */
+    song->rhythm.kr_enabled = strcmp(song->chart_info.stage, "hall") == 0;
+    /* PlayState.create(): inNightmareSong = devils-gambit, bad-time, despair. */
+    song->rhythm.nightmare_song = strstr(chart_path, "devils-gambit") != NULL ||
+        strstr(chart_path, "bad-time") != NULL ||
+        strstr(chart_path, "despair") != NULL;
+    /* One sustain piece per step: stepCrochet = 60000 / bpm / 4 ms. Uses the
+       opening tempo; tempo changes inside a hold are not tracked yet. */
+    if (song->timeline.initial_bpm > 0.0f)
+        icx360_rhythm_set_hold_tick(&song->rhythm,
+            (uint32_t)(15000.0f / song->timeline.initial_bpm + 0.5f));
     if (!icx360_asset_resolve(resolved, sizeof(resolved),
         audio_library, instrumental_path) ||
         !icx360_ogg_stream_open(&song->instrumental_stream, resolved))

@@ -101,6 +101,8 @@ void icx360_hud_draw(const ICX360_Rhythm *rhythm, uint32_t screen_width,
             label="GOOD"; jr=0.45f; jg=1.0f; jb=0.55f;
         } else if (rhythm->last_judgement == ICX360_JUDGE_BAD) {
             label="BAD"; jr=1.0f; jg=0.75f; jb=0.30f;
+        } else if (rhythm->last_judgement == ICX360_JUDGE_SHIT) {
+            label="SHIT"; jr=0.85f; jg=0.45f; jb=0.25f;
         }
         draw_text(draw_pixel, context, label,
                   ((float)screen_width-24.0f*scale)/2.0f,

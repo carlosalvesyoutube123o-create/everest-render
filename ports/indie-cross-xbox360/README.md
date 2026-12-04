@@ -8,11 +8,14 @@ The goal is a faithful Xbox 360 adaptation of the original Indie Cross release, 
 
 - Native XSDK application loop and 720p presentation.
 - Four-lane controller input and song catalog manifest.
-- FNF/Psych-style chart JSON parsing, note timing, score, combo, misses, sustain handling and selected note metadata.
+- FNF/Psych-style chart JSON parsing, note timing, score, combo, misses and sustain handling.
+- Player/opponent/player-three ownership is preserved; non-player notes advance on the song clock and do not count as local-player misses.
+- Indie Cross encoded note-data decoding for data_jump 8 and Bonedoggle's data_jump 12; all 14 source note IDs (standard, bones, ink, parry, tricky, flash, nightmare-run, bounce and devil-fire types) are named, preserved and regression-tested.
 - Health meter, provisional health changes, Hurt Note penalty and game-over/retry state.
 - OGG/Vorbis decoding and audio mixing/output adapter.
 - PNG-to-ICXR conversion, texture upload, atlas parsing and basic sprite animation.
 - Basic falling-note renderer and bitmap HUD.
+- Source-driven catalog with all 47 discovered chart variants across 19 songs, using difficulty-specific audio where supplied.
 - Host-side automated tests for core subsystems.
 
 These are building blocks, not proof that the original game's complete content or mechanics are implemented. In particular, the current health tuning is provisional and has not been compared against every original chart.
@@ -25,9 +28,13 @@ Use only source code and content that the project owner is authorized to adapt. 
 
 ## Build and asset staging
 
-See [PORTING_STATUS.md](PORTING_STATUS.md) for verified and missing features, and [FULL_PORT_ROADMAP.md](FULL_PORT_ROADMAP.md) for the acceptance checklist.
+See [PORTING_STATUS.md](PORTING_STATUS.md), [UPSTREAM_SOURCE_AUDIT.md](UPSTREAM_SOURCE_AUDIT.md), and [FULL_PORT_ROADMAP.md](FULL_PORT_ROADMAP.md) for verified source findings, missing features, and the acceptance checklist.
 
-The current asset packer stages a supplied asset directory while preserving relative paths and converting PNG textures to ICXR. Staging assets does not imply that every game state or mechanic can use them yet.
+The asset packer converts PNG textures to ICXR, rewrites Sparrow atlas image references, and maps the original OpenFL libraries to the Xbox 360 storage layout: the preload content goes under `game:\\assets`, while named libraries go under `game:\\libraries\\<name>\\assets\\<name>`. Copy the packer's output contents to the title's storage root, preserving both `assets` and `libraries` folders. The checked-in catalog lists all 47 discovered chart variants; the asset-intake workflow regenerates it from the original assets. Chart parsing does not yet mean all song-specific mechanics are implemented.
+
+The original asset-intake workflow reconstructs the supplied archive, validates the source charts, converts and size-limits textures, repairs atlas image references, and publishes the staged game root as three temporary artifacts. The current successful intake is [run #25](https://github.com/carlosalvesyoutube123o-create/everest-render/actions/runs/46987607916); its artifacts expire after 14 days.
+
+To produce a **candidate** package, open GitHub Actions and run **Indie Cross Xbox 360 XEX build and package** with `build_candidate=true` and `confirm_final_release=false`. The workflow downloads the latest successful asset-intake artifacts, builds the XEX, validates the catalog, asset manifest, atlas image references and texture dimensions, then packages the XEX with the full asset tree. A candidate package is for testing only and is not a claim of a finished or hardware-verified port.
 
 ## Validation standard
 

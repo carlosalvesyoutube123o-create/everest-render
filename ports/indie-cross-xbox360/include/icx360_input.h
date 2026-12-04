@@ -9,6 +9,10 @@ typedef struct {
     bool down;
     bool up;
     bool right;
+    bool left_pressed;
+    bool down_pressed;
+    bool up_pressed;
+    bool right_pressed;
 
     bool lane_pressed[4];
     bool lane_held[4];
@@ -19,6 +23,8 @@ typedef struct {
     bool pause_pressed;
     bool reset_pressed;
     bool exit_pressed;
+    bool dodge_pressed;  /* RB: dodge prompt (source SPACE) */
+    bool attack_pressed; /* R3: attack slot (source attack left/right) */
 } ICX360_Input;
 
 /*

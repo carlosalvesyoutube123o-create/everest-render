@@ -2,9 +2,10 @@
 #include "icx360_assets.h"
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
-#define CATALOG_FILE_LIMIT (32u * 1024u)
+#define CATALOG_FILE_LIMIT (128u * 1024u)
 
 static int copy_field(char *out, size_t capacity, const char *start, size_t length)
 {
@@ -66,8 +67,9 @@ int icx360_catalog_load(ICX360_Catalog *catalog, const char *library,
 {
     FILE *file;
     long size;
-    char buffer[CATALOG_FILE_LIMIT + 1];
+    char *buffer;
     size_t read_count;
+    int ok;
     if (catalog == NULL || manifest_path == NULL) return 0;
     file = icx360_asset_open(library, manifest_path, "rb");
     if (file == NULL) return 0;
@@ -75,11 +77,15 @@ int icx360_catalog_load(ICX360_Catalog *catalog, const char *library,
     size = ftell(file);
     if (size <= 0 || (unsigned long)size > CATALOG_FILE_LIMIT ||
         fseek(file, 0, SEEK_SET) != 0) { fclose(file); return 0; }
+    buffer = malloc((size_t)size + 1u);
+    if (buffer == NULL) { fclose(file); return 0; }
     read_count = fread(buffer, 1, (size_t)size, file);
     fclose(file);
-    if (read_count != (size_t)size) return 0;
+    if (read_count != (size_t)size) { free(buffer); return 0; }
     buffer[read_count] = '\0';
-    return icx360_catalog_parse(catalog, buffer, read_count);
+    ok = icx360_catalog_parse(catalog, buffer, read_count);
+    free(buffer);
+    return ok;
 }
 
 void icx360_catalog_move(ICX360_Catalog *catalog, int direction)

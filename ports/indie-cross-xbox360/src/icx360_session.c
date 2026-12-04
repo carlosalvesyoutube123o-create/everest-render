@@ -24,6 +24,11 @@ int icx360_session_start(ICX360_Session *session)
         session->state = ICX360_SESSION_ERROR;
         return 0;
     }
+    icx360_battle_reset(&session->battle);
+    icx360_dodge_reset(&session->dodge);
+    session->dodge_cursor = 0;
+    session->last_dodge_time_ms = 0;
+    session->last_battle_time_ms = 0;
     session->state = ICX360_SESSION_PLAYING;
     return 1;
 }
@@ -63,6 +68,30 @@ void icx360_session_update(ICX360_Session *session, const ICX360_Input *input)
             (const uint8_t *)input->lane_pressed,
             (const uint8_t *)input->lane_held
         );
+        {
+            /* Scripted dodge attacks and the attack slot (RB / R3). */
+            ICX360_Song *song = session->song;
+            const int64_t now_ms = song->rhythm.song_time_ms;
+            const int64_t dt = now_ms - session->last_dodge_time_ms;
+            icx360_dodge_dispatch_events(&session->dodge, &song->rhythm,
+                &song->timeline, &session->dodge_cursor, now_ms);
+            if (input->dodge_pressed)
+                icx360_dodge_press(&session->dodge, &song->rhythm);
+            icx360_dodge_update(&session->dodge, &song->rhythm,
+                dt > 0 && dt < 1000000 ? (uint32_t)dt : 0u);
+            session->last_dodge_time_ms = now_ms;
+            if (input->attack_pressed && song->rhythm.card_ready)
+                (void)icx360_battle_spend_card(&session->battle, &song->rhythm);
+        }
+        {
+            const int64_t now = session->song->rhythm.song_time_ms;
+            const int64_t step = now - session->last_battle_time_ms;
+            icx360_battle_update(&session->battle, &session->song->rhythm,
+                step > 0 && step < 1000000 ? (uint32_t)step : 0u);
+            session->last_battle_time_ms = now;
+        }
+        session->mixer->voices[1].volume =
+            icx360_battle_vocals_gain(&session->song->rhythm);
         if (session->song->rhythm.game_over) {
             icx360_audio_voice_stop(session->mixer, 0);
             icx360_audio_voice_stop(session->mixer, 1);

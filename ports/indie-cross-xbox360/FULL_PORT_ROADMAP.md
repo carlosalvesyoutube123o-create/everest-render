@@ -4,8 +4,8 @@ The acceptance target is feature parity with one explicitly selected original In
 
 ## Phase 0 — Lock the source version and inventory
 - [ ] Record exact game version/build and source revision.
-- [ ] Inventory every song, chart, event, script, character, animation atlas, stage, menu, dialogue, cutscene, sound and music track.
-- [ ] Build a machine-readable manifest with file path, type, owning week/song/state and dependency.
+- [x] Inventory the discovered song folders and chart files; all 47 discovered chart JSON files passed the Xbox 360 importer across 19 song folders. Per-file dependency/owner mapping remains open.
+- [ ] Inventory every chart event, script, character, animation atlas, stage, menu, dialogue, cutscene, sound and music dependency.
 - [ ] Identify third-party dependencies and replace or reimplement unsupported platform APIs.
 - [ ] Record content/license boundaries; keep copyrighted game assets separate from the port code.
 
@@ -21,8 +21,8 @@ The acceptance target is feature parity with one explicitly selected original In
 ## Phase 2 — Core rhythm-game parity
 - [x] Four-lane note timing, score/combo/miss foundation, sustain representation and basic HUD.
 - [ ] Match source judgement windows, score weights, health gains/losses and miss rules.
-- [ ] Implement all note kinds and note-specific animations/sounds.
-- [ ] Implement opponent notes and all player/opponent lane ownership rules.
+- [ ] Implement all note kinds and note-specific animations/sounds. The source IDs 0–13 are enumerated and regression-tested for both data_jump encodings, but gameplay effects remain pending.
+- [ ] Implement opponent notes and all player/opponent lane ownership rules. Chart ownership (player/opponent/player-three) is preserved and non-player notes are timed without local scoring; separate lanes and character choreography remain pending.
 - [ ] Implement BPM changes, speed changes, scroll direction and chart events.
 - [ ] Implement vocals muting/restore, instrumental sync, pause/resume and restart edge cases.
 - [ ] Validate timing and input latency on real hardware.
@@ -52,9 +52,9 @@ The acceptance target is feature parity with one explicitly selected original In
 - [ ] Game over, retry, results and return paths for every mode.
 
 ## Phase 6 — Content integration and validation
-- [ ] Import the full authorized source asset set for the chosen version.
-- [ ] Validate every manifest path and detect missing/unused files.
-- [ ] Validate every chart and event file; report unsupported fields rather than silently dropping them.
+- [ ] Integrate the staged source asset pack into the runtime layout and validate all referenced paths.
+- [x] Validate all 19 discovered original chart files with the Xbox 360 importer.
+- [ ] Validate chart events and script files; event-file coverage remains pending.
 - [ ] Run one automated smoke test per song and one regression test per special mechanic.
 - [ ] Compare gameplay, visuals and audio against the source release.
 - [ ] Test long sessions, memory pressure, pause/resume, repeated retries and menu navigation.
@@ -69,7 +69,7 @@ The acceptance target is feature parity with one explicitly selected original In
 ## Current blockers
 
 1. The repository currently has a native runtime scaffold, not the complete original game logic.
-2. The complete version-specific source asset/data inventory has not been supplied or audited in this port repository.
+2. The source intake succeeded and staged the discovered assets, but complete version-specific dependency mapping and asset integration remain open.
 3. Xbox 360 hardware validation has not been performed.
 4. The exact source version must be fixed before claiming parity; different Indie Cross releases can have different content and behavior.
 

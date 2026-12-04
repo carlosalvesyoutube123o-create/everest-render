@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - indie-cross-xbox360-port
+      - indie-cross-prep
     paths:
       - 'ports/indie-cross-xbox360/**'
       - '.github/workflows/icx360-host-tests.yml'

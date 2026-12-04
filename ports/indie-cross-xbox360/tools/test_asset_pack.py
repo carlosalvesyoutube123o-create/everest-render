@@ -36,11 +36,36 @@ class AssetPackTests(unittest.TestCase):
 
             summary = pack_assets(source, output)
             self.assertEqual(summary["png_converted"], 1)
-            self.assertTrue((output / "images" / "hero.icxrgba").is_file())
-            self.assertTrue((output / "preload" / "chart.json").is_file())
-            self.assertIn(b"hero.icxrgba", (output / "images" / "hero.xml").read_bytes())
+            self.assertTrue((output / "assets" / "images" / "hero.icxrgba").is_file())
+            self.assertTrue((output / "assets" / "chart.json").is_file())
+            self.assertIn(b"hero.icxrgba", (output / "assets" / "images" / "hero.xml").read_bytes())
             self.assertTrue((output / "icx360-assets-manifest.json").is_file())
 
+
+
+    def test_openfl_libraries_map_to_console_paths(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            source = root / "assets"
+            output = root / "staged"
+            (source / "preload" / "data").mkdir(parents=True)
+            (source / "preload" / "data" / "chart.json").write_text("{}", encoding="utf-8")
+            (source / "songs" / "tutorial").mkdir(parents=True)
+            (source / "songs" / "tutorial" / "Inst.ogg").write_bytes(b"ogg")
+            (source / "cup" / "images").mkdir(parents=True)
+            (source / "cup" / "images" / "hero.png").write_bytes(tiny_rgba_png())
+            (source / "videos").mkdir()
+            (source / "videos" / "intro.mp4").write_bytes(b"video")
+            (source / "compileData").mkdir()
+            (source / "compileData" / "windows-only.dll").write_bytes(b"skip")
+
+            summary = pack_assets(source, output)
+            self.assertTrue((output / "assets" / "data" / "chart.json").is_file())
+            self.assertTrue((output / "libraries" / "songs" / "assets" / "songs" / "tutorial" / "Inst.ogg").is_file())
+            self.assertTrue((output / "libraries" / "cup" / "assets" / "cup" / "images" / "hero.icxrgba").is_file())
+            self.assertTrue((output / "assets" / "videos" / "intro.mp4").is_file())
+            self.assertFalse((output / "assets" / "compileData" / "windows-only.dll").exists())
+            self.assertGreaterEqual(summary["files_skipped"], 1)
 
 if __name__ == "__main__":
     unittest.main()
