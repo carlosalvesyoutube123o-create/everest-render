@@ -1197,6 +1197,10 @@ static void test_timeline_bpm_events_and_speed(void)
     strcpy(tl.events[3].value1, "2");
     strcpy(tl.events[3].value2, "nan"); /* malformed duration snaps */
     assert(icx360_timeline_scroll_speed_at(&tl, 2.0f, 1000) == 4.0f);
+
+    /* Extreme step counts saturate instead of overflowing uint32_t time. */
+    assert(icx360_timeline_time_at_step(&tl, 0) == 0);
+    assert(icx360_timeline_time_at_step(&tl, 2147483647) == UINT32_MAX);
 }
 
 static void test_camera_beats_and_events(void)
