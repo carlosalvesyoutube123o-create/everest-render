@@ -430,6 +430,26 @@ static void play_chart_lane_animation(
         (void)icx360_character_set_animation(character, idle_animation, 100, 1);
 }
 
+static void draw_character_with_camera(
+    ICX360_Character *character, uint32_t width, uint32_t height)
+{
+    float old_x, old_y, old_scale;
+    float zoom;
+    if (character == NULL || !character->loaded || width == 0 || height == 0)
+        return;
+    zoom = camera.zoom > 0.1f ? camera.zoom : 1.0f;
+    old_x = character->x;
+    old_y = character->y;
+    old_scale = character->scale;
+    character->x = (float)width * 0.5f + (old_x - (float)width * 0.5f) * zoom;
+    character->y = (float)height * 0.5f + (old_y - (float)height * 0.5f) * zoom;
+    character->scale = old_scale * zoom;
+    icx360_character_draw(character, &sprite_renderer);
+    character->x = old_x;
+    character->y = old_y;
+    character->scale = old_scale;
+}
+
 static void draw_gameplay(uint32_t width, uint32_t height)
 {
     /* HUD zoom from beat bumps / "Add Camera Zoom" events scales the note field. */
@@ -964,11 +984,11 @@ int main(void)
                         (float)width*0.5f-120.0f, 470.0f, 2.0f, 0.6f,0.85f,1.0f,1.0f);
             }
             if (opponent_ready && song_ready)
-                icx360_character_draw(&opponent_character, &sprite_renderer);
+                draw_character_with_camera(&opponent_character, width, height);
             if (player3_ready && song_ready)
-                icx360_character_draw(&player3_character, &sprite_renderer);
+                draw_character_with_camera(&player3_character, width, height);
             if (character_ready && song_ready)
-                icx360_character_draw(&player_character, &sprite_renderer);
+                draw_character_with_camera(&player_character, width, height);
             xsdk_present_end();
         }
     }
