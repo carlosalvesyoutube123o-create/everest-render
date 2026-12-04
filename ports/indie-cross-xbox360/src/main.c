@@ -741,11 +741,34 @@ static void draw_gameplay(uint32_t width, uint32_t height)
                 nr = 0.78f; ng = 0.42f; nb = 1.0f;
             }
 
-            /* The original Indie Cross note IDs are preserved by the chart
-               importer. A narrow top marker communicates the special type
-               without pretending its gameplay effect is implemented yet. */
-            if (note->source_note_type != ICX360_SOURCE_NOTE_STANDARD)
-                marker = 4.0f + (float)(note->source_note_type % 3u) * 2.0f;
+            /* Source note types have distinct readable colors. Ownership
+               colors remain dominant for opponent/player-three choreography. */
+            if (note->owner == ICX360_NOTE_OWNER_PLAYER) {
+                switch (note->source_note_type) {
+                case ICX360_SOURCE_NOTE_BLUE_BONES:
+                case ICX360_SOURCE_NOTE_BLUE_BOUNCE:
+                    nr = 0.18f; ng = 0.55f; nb = 1.0f; marker = 5.0f; break;
+                case ICX360_SOURCE_NOTE_ORANGE_BONES:
+                case ICX360_SOURCE_NOTE_ORANGE_BOUNCE:
+                    nr = 1.0f; ng = 0.43f; nb = 0.08f; marker = 5.0f; break;
+                case ICX360_SOURCE_NOTE_INK:
+                case ICX360_SOURCE_NOTE_TUNNEL_INK:
+                    nr = 0.18f; ng = 0.92f; nb = 0.48f; marker = 5.0f; break;
+                case ICX360_SOURCE_NOTE_DEATH_INK:
+                case ICX360_SOURCE_NOTE_TUNNEL_DEATH:
+                    nr = 0.72f; ng = 0.22f; nb = 0.92f; marker = 5.0f; break;
+                case ICX360_SOURCE_NOTE_PARRY:
+                    nr = 1.0f; ng = 0.48f; nb = 0.82f; marker = 5.0f; break;
+                case ICX360_SOURCE_NOTE_TRICKY:
+                    nr = 1.0f; ng = 0.86f; nb = 0.20f; marker = 5.0f; break;
+                case ICX360_SOURCE_NOTE_FLASH:
+                    nr = 0.94f; ng = 0.98f; nb = 1.0f; marker = 7.0f; break;
+                case ICX360_SOURCE_NOTE_DEVIL_FIRE:
+                    nr = 1.0f; ng = 0.20f; nb = 0.10f; marker = 5.0f; break;
+                default:
+                    break;
+                }
+            }
 
             if (sustain_height > 0.0f)
                 draw_rect(x + note_width * 0.34f, y - sustain_height,
