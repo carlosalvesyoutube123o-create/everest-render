@@ -56,7 +56,8 @@ typedef struct {
 
 void icx360_dodge_reset(ICX360_Dodge *dodge);
 /* Starts a dodge event unless one is running (RB_BACK may interrupt) or the
-   mechanic mode is DISABLED. crochet_ms is the beat length in ms. Returns 1
+   mechanic mode is DISABLED outside Nightmare songs. crochet_ms is the beat
+   length in ms. Returns 1
    when the event started. */
 int icx360_dodge_trigger(
     ICX360_Dodge *dodge, const ICX360_Rhythm *rhythm,
