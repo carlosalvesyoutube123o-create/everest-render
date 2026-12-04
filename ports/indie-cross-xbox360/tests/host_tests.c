@@ -1427,6 +1427,26 @@ static void test_battle_state(void)
     rhythm.vocals_muted = 1;
     assert(icx360_battle_vocals_gain(&rhythm) == 0.0f);
 
+    /* Cuphead songs gain 1.75 meter per sick; 115 sicks fill 200. */
+    icx360_battle_reset(&b);
+    memset(&rhythm, 0, sizeof(rhythm));
+    rhythm.card_gain_enabled = 1;
+    rhythm.sicks = 114;
+    icx360_battle_update(&b, &rhythm, 0);
+    assert(b.cards == 0 && b.card_meter_milli == 199500u);
+    rhythm.sicks = 115;
+    icx360_battle_update(&b, &rhythm, 0);
+    assert(b.cards == ICX360_CARD_MAX && b.card_meter_milli == 200000u);
+    assert(icx360_battle_spend_card(&b, &rhythm));
+    assert(b.cards == 0 && b.card_meter_milli == 0);
+
+    /* Other songs do not receive this sick-based meter gain. */
+    icx360_battle_reset(&b);
+    memset(&rhythm, 0, sizeof(rhythm));
+    rhythm.sicks = 200;
+    icx360_battle_update(&b, &rhythm, 0);
+    assert(b.cards == 0 && b.card_meter_milli == 0);
+
     /* A parry hit fills the single attack slot once; it can be spent. */
     for (unsigned i = 0; i < 3; ++i) {
         rhythm.mechanic_event_serial = 1 + i;
