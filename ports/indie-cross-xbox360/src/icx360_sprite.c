@@ -171,14 +171,20 @@ void icx360_sprite_renderer_draw_atlas(
         texture->texels == NULL || texture->width == 0 || texture->height == 0 ||
         scale <= 0.0f || frame->x < 0 || frame->y < 0 ||
         frame->width <= 0 || frame->height <= 0 ||
-        (uint32_t)(frame->x + frame->width) > texture->width ||
-        (uint32_t)(frame->y + frame->height) > texture->height)
+        (uint32_t)frame->x > texture->width ||
+        (uint32_t)frame->y > texture->height ||
+        (uint32_t)frame->width > texture->width - (uint32_t)frame->x ||
+        (uint32_t)frame->height > texture->height - (uint32_t)frame->y ||
+        renderer->screen_width == 0 || renderer->screen_height == 0)
         return;
 
-    left = (2.0f * (x + frame->frame_x * scale) / renderer->screen_width) - 1.0f;
-    right = (2.0f * (x + (frame->frame_x + frame->width) * scale) / renderer->screen_width) - 1.0f;
-    top = 1.0f - (2.0f * (y + frame->frame_y * scale) / renderer->screen_height);
-    bottom = 1.0f - (2.0f * (y + (frame->frame_y + frame->height) * scale) / renderer->screen_height);
+    /* Convert atlas coordinates before adding them: frame offsets and packed
+       dimensions are signed 32-bit source values and their integer sum could
+       overflow before reaching the float transform. */
+    left = (2.0f * (x + (float)frame->frame_x * scale) / renderer->screen_width) - 1.0f;
+    right = (2.0f * (x + ((float)frame->frame_x + (float)frame->width) * scale) / renderer->screen_width) - 1.0f;
+    top = 1.0f - (2.0f * (y + (float)frame->frame_y * scale) / renderer->screen_height);
+    bottom = 1.0f - (2.0f * (y + ((float)frame->frame_y + (float)frame->height) * scale) / renderer->screen_height);
     u0 = (float)frame->x / texture->width;
     v0 = (float)frame->y / texture->height;
     u1 = (float)(frame->x + frame->width) / texture->width;
