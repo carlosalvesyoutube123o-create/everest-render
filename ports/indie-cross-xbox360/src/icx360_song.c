@@ -92,6 +92,11 @@ int icx360_song_load(
         goto cleanup;
     /* The hall stage (Sans) uses the karma buffer before death. */
     song->rhythm.kr_enabled = strcmp(song->chart_info.stage, "hall") == 0;
+    /* PlayState awards 1.75 card meter per sick on these three Cuphead songs. */
+    song->rhythm.card_gain_enabled =
+        strstr(chart_path, "technicolor-tussle") != NULL ||
+        strstr(chart_path, "knockout") != NULL ||
+        strstr(chart_path, "devils-gambit") != NULL;
     /* PlayState.create(): inNightmareSong = devils-gambit, bad-time, despair. */
     song->rhythm.nightmare_song = strstr(chart_path, "devils-gambit") != NULL ||
         strstr(chart_path, "bad-time") != NULL ||
