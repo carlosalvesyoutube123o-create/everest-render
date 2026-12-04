@@ -92,7 +92,8 @@ void icx360_hud_draw(const ICX360_Rhythm *rhythm, uint32_t screen_width,
     draw_text(draw_pixel, context, value, x, y+59.0f*scale, scale,
               1.0f,1.0f,1.0f,1.0f);
 
-    if (rhythm->last_judgement != ICX360_JUDGE_NONE) {
+    if (rhythm->last_judgement != ICX360_JUDGE_NONE &&
+        rhythm->judgement_timer_ms > 0) {
         const char *label = "MISS";
         float jr=1.0f, jg=0.55f, jb=0.60f;
         if (rhythm->last_judgement == ICX360_JUDGE_SICK) {
@@ -104,8 +105,10 @@ void icx360_hud_draw(const ICX360_Rhythm *rhythm, uint32_t screen_width,
         } else if (rhythm->last_judgement == ICX360_JUDGE_SHIT) {
             label="SHIT"; jr=0.85f; jg=0.45f; jb=0.25f;
         }
+        float alpha = rhythm->judgement_timer_ms >= 200u ? 1.0f :
+            (float)rhythm->judgement_timer_ms / 200.0f;
         draw_text(draw_pixel, context, label,
                   ((float)screen_width-24.0f*scale)/2.0f,
-                  28.0f, scale, jr,jg,jb,1.0f);
+                  28.0f, scale, jr,jg,jb,alpha);
     }
 }
