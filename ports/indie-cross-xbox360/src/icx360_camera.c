@@ -18,6 +18,19 @@ static int camera_parse_finite_float(const char *text, float *value)
     return 1;
 }
 
+static int camera_parse_bump_rate(const char *text, int32_t *rate)
+{
+    char *end;
+    long parsed;
+    if (text == NULL || rate == NULL || text[0] == '\\0') return 0;
+    errno = 0;
+    parsed = strtol(text, &end, 10);
+    if (end == text || *end != '\\0' || errno == ERANGE ||
+        parsed < 1 || parsed > 1024) return 0;
+    *rate = (int32_t)parsed;
+    return 1;
+}
+
 void icx360_camera_init(ICX360_Camera *camera, float base_zoom)
 {
     if (camera == NULL) return;
@@ -75,8 +88,9 @@ void icx360_camera_update(
             camera->zoom += game_delta;
             camera->hud_zoom += hud_delta;
         } else if (strcmp(e->name, "Bump Rate") == 0) {
-            const int rate = atoi(e->value1);
-            if (rate > 0) camera->bump_every_beats = rate;
+            int32_t rate;
+            if (camera_parse_bump_rate(e->value1, &rate))
+                camera->bump_every_beats = rate;
         } else if (strcmp(e->name, "Set Camera Zoom") == 0) {
             float z;
             if (camera_parse_finite_float(e->value1, &z) && z > 0.0f) {
