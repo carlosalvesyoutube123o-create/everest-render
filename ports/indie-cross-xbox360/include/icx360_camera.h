@@ -8,7 +8,8 @@
 /* Gameplay camera: base zoom plus a beat "bump" that decays back to base.
    Driven only by the song clock so it is deterministic and host-testable. */
 typedef struct {
-    float base_zoom;      /* resting zoom (stage default, usually 1.0) */
+    float initial_zoom;   /* stage default restored when playback rewinds */
+    float base_zoom;      /* current resting zoom, may change via chart events */
     float zoom;           /* current zoom applied by the renderer */
     float bump_amount;    /* extra zoom added on each bump beat */
     float hud_zoom;       /* HUD zoom, bumped together with the camera */
