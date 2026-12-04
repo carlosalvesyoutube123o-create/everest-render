@@ -61,7 +61,7 @@ The artifacts are temporary GitHub Actions artifacts and expire on 2026-12-16. T
 
 - [x] Progression and saving (`icx360_save`): per-song/difficulty best score and best combo tier (MFC/GFC/FC/SDCB), weeks beaten (and on hard), freeplay locks, secret-character unlocks (`checkHiddenChars` rules) and the mechanic mode, in a versioned CRC-32 profile written atomically. Recorded on the results screen from the live rhythm state. The profile path (`game:\\icx360_profile.sav`) is unverified on hardware; the song-select screen now shows the best score and combo rank (CLEAR/SDCB/FC/GFC/MFC) per song and difficulty, loaded from the profile at startup; locks are still not displayed.
 
-- [x] Sustain heal ticks: each held sustain piece (one per step, stepCrochet = 60000/bpm/4 from the chart's opening tempo) heals +0.015 source health (7.5 milli, sub-milli remainder carried) as in `goodNoteHit()`; `hold_heal_disabled` mirrors the source `canheal` flag (not yet set by any song script; the songs that clear it in PlayState.hx are not mapped). Tempo changes inside a hold are not tracked. Host-tested; hardware-unverified.
+- [x] Sustain heal ticks: each held sustain piece heals +0.015 source health (7.5 milli, sub-milli remainder carried) as in `goodNoteHit()`. The active tick interval is refreshed from the tempo map at the end of each audio-clock update, so BPM changes also affect sustains already in progress. `hold_heal_disabled` mirrors the source `canheal` flag; per-song scripts that toggle it are not yet mapped. Host-tested; hardware-unverified.
 
 ## Partially implemented / not faithful yet
 
