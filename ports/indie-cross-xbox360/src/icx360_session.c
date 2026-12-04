@@ -2,6 +2,27 @@
 
 #include <string.h>
 
+static int character_is_mugman(const char *id)
+{
+    static const char expected[] = "mugman";
+    size_t i;
+    if (id == NULL) return 0;
+    for (i = 0; expected[i] != '\0' && id[i] != '\0'; ++i) {
+        char c = id[i];
+        if (c >= 'A' && c <= 'Z') c = (char)(c - 'A' + 'a');
+        if (c != expected[i]) return 0;
+    }
+    return expected[i] == '\0' && id[i] == '\0';
+}
+
+static int song_has_mugman(const ICX360_Song *song)
+{
+    return song != NULL &&
+        (character_is_mugman(song->chart_info.player1) ||
+         character_is_mugman(song->chart_info.player2) ||
+         character_is_mugman(song->chart_info.player3));
+}
+
 int icx360_session_init(
     ICX360_Session *session, ICX360_Song *song, ICX360_AudioMixer *mixer
 )
@@ -26,6 +47,10 @@ int icx360_session_start(ICX360_Session *session)
     }
     icx360_battle_reset(&session->battle);
     icx360_dodge_reset(&session->dodge);
+    /* In Knockout, a missed Cuphead hadoken is lethal while Mugman is
+       present on the stage. Derive this from the chart character metadata
+       so retries and song changes cannot inherit a stale flag. */
+    session->dodge.mug_can_hit = (uint8_t)song_has_mugman(session->song);
     session->dodge_cursor = 0;
     session->last_dodge_time_ms = 0;
     session->last_battle_time_ms = 0;
