@@ -70,3 +70,16 @@ unsigned icx360_script_apply(ICX360_Timeline *timeline, const char *song_id)
         sort_events_stable(timeline);
     return added;
 }
+
+void icx360_script_dispatch_rhythm(
+    ICX360_Rhythm *rhythm, const ICX360_Timeline *timeline,
+    size_t *cursor, int64_t song_time_ms)
+{
+    if (rhythm == NULL || timeline == NULL || cursor == NULL) return;
+    while (*cursor < timeline->event_count &&
+           (int64_t)timeline->events[*cursor].time_ms <= song_time_ms) {
+        const ICX360_ChartEvent *event = &timeline->events[(*cursor)++];
+        if (strcmp(event->name, "Set Healing") == 0)
+            rhythm->hold_heal_disabled = event->value1[0] == '0';
+    }
+}
