@@ -345,10 +345,14 @@ static void configure_stage_for_song(void)
             strcmp(current_song_id, "freaky-machine") == 0 ? 0.85f : 0.65f;
         if (strcmp(current_song_id, "ritual") == 0)
             stage_add_layer("bendy", "images/SammyS.icxrgba", 0, 0, 1.0f);
-        else if (strcmp(current_song_id, "imminent-demise") == 0)
+        else if (strcmp(current_song_id, "imminent-demise") == 0) {
             stage_add_layer("bendy", "images/first/BG01.icxrgba", -300, 0, 1.0f);
-        else if (strcmp(current_song_id, "despair") == 0)
+            stage_add_layer("bendy", "images/first/Boi.icxrgba", -875, 50, 1.0f);
+        } else if (strcmp(current_song_id, "despair") == 0) {
             stage_add_layer("bendy", "images/inky depths.icxrgba", -220, 200, 2.0f);
+            stage_add_layer("bendy", "images/nightmareBendy_foreground.icxrgba", 0, 450, 2.8f);
+        } else if (strcmp(current_song_id, "freaky-machine") == 0)
+            stage_add_layer_at("shared", "images/bonusSongs/dabg.icxrgba", -500, 50, 1.6f, 0);
     } else if (strcmp(stage, "devilHall") == 0) {
         base_zoom = strcmp(current_song_id, "devils-gambit") == 0 ? 0.65f : 0.45f;
         if (strcmp(current_song_id, "devils-gambit") == 0)
