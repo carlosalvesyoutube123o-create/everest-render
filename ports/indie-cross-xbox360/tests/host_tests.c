@@ -1263,7 +1263,10 @@ static void test_dodge_attacks(void)
     ICX360_Rhythm game;
     ICX360_Dodge d;
     assert(icx360_rhythm_init(&game, notes, 1));
+    d.mug_can_hit = 1;
     icx360_dodge_reset(&d);
+    assert(d.mug_can_hit == 0 && d.hud_enabled && d.can_pause);
+    assert(d.resolve_in_ms == -1 && d.clear_in_ms == -1);
 
     /* Reject invalid event enums and non-finite/out-of-range beat lengths. */
     assert(!icx360_dodge_trigger(&d, &game, (ICX360_DodgeType)99, 0, 500.0f));
