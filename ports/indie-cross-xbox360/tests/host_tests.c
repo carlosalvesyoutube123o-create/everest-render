@@ -1538,6 +1538,7 @@ static void test_character_transform_validation(void)
 
 int main(void)
 {
+    test_sprite_input_validation();
     test_character_transform_validation();
     test_hud();
     test_catalog();
