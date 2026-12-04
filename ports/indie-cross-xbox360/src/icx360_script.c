@@ -16,8 +16,12 @@ static int text_fits(const char *text, size_t capacity)
 
 static void copy_text(char *out, size_t capacity, const char *text)
 {
-    size_t n = strlen(text);
-    memcpy(out, text, n + 1);
+    size_t n;
+    if (capacity == 0) return;
+    n = strlen(text);
+    if (n >= capacity) n = capacity - 1;
+    memcpy(out, text, n);
+    out[n] = '\0';
 }
 
 unsigned icx360_script_apply(ICX360_Timeline *timeline, const char *song_id)
