@@ -1410,6 +1410,8 @@ static void test_save_profile(void)
     assert(icx360_save_format_key(key, sizeof(key), "bad-time", ICX360_DIFFICULTY_NORMAL));
     assert(strcmp(key, "bad-time") == 0);
     assert(!icx360_save_format_key(key, sizeof(key), "bad-time", (ICX360_Difficulty)99));
+    assert(!icx360_save_format_key(key, sizeof(key), "../bad-time", ICX360_DIFFICULTY_NORMAL));
+    assert(!icx360_save_format_key(key, sizeof(key), "Bad-Time", ICX360_DIFFICULTY_NORMAL));
 
     {
         char id[32];
@@ -1432,6 +1434,7 @@ static void test_save_profile(void)
     assert(!icx360_save_record_song(&save, "knockout", ICX360_DIFFICULTY_EASY, 9999, 4, 1));
     assert(!icx360_save_record_song(&save, "knockout", ICX360_DIFFICULTY_EASY, -1, 4, 0));
     assert(!icx360_save_record_song(&save, "knockout", (ICX360_Difficulty)99, 9999, 4, 0));
+    assert(!icx360_save_record_song(&save, "../knockout", ICX360_DIFFICULTY_NORMAL, 9999, 4, 0));
     assert(icx360_save_get_score(&save, "knockout", ICX360_DIFFICULTY_EASY) == 0);
 
     /* Unlock rules from PlayState.endSong()/checkHiddenChars(). */
