@@ -1052,6 +1052,19 @@ static void test_dodge_attacks(void)
     assert(game.game_over);
 }
 
+static void test_dodge_input_when_hud_hidden(void)
+{
+    ICX360_Note notes[1] = {{ .time_ms = 99999, .lane = 0 }};
+    ICX360_Rhythm rhythm;
+    ICX360_Dodge dodge;
+    assert(icx360_rhythm_init(&rhythm, notes, 1));
+    icx360_dodge_reset(&dodge);
+    assert(icx360_dodge_trigger(&dodge, &rhythm, ICX360_DODGE_SANS, 0, 500.0f));
+    dodge.hud_enabled = 0; /* source script hides the prompt, not the mechanic */
+    icx360_dodge_press(&dodge, &rhythm);
+    assert(dodge.pressed && dodge.dodge_count == 1 && !dodge.can_press);
+}
+
 static void test_script_events_and_dispatch(void)
 {
     ICX360_Timeline tl;
@@ -1295,6 +1308,7 @@ int main(void)
     test_judgement_windows_and_ink();
     test_ink_death_and_parry_card();
     test_dodge_attacks();
+    test_dodge_input_when_hud_hidden();
     test_script_events_and_dispatch();
     test_hall_karma();
     test_save_profile();
