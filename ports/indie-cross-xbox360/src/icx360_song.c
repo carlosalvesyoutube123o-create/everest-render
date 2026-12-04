@@ -203,8 +203,9 @@ void icx360_song_update_input(
     song->last_audio_time_ms = now;
     if (elapsed > UINT32_MAX) elapsed = UINT32_MAX;
     {
-        float bpm = icx360_timeline_bpm_at(&song->timeline,
-            song->rhythm.song_time_ms);
+        int64_t update_time = song->rhythm.song_time_ms +
+            (int64_t)elapsed;
+        float bpm = icx360_timeline_bpm_at(&song->timeline, update_time);
         if (bpm > 0.0f)
             icx360_rhythm_set_hold_tick(&song->rhythm,
                 (uint32_t)(15000.0f / bpm + 0.5f));
