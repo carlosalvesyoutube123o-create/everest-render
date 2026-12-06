@@ -105,3 +105,6 @@ The original project is Haxe/OpenFL/Flixel-based; this port is a native replacem
 - [x] Chart scroll-speed parsing rejects malformed/non-finite multipliers and safely handles invalid tween durations.
 - [x] Timeline step-to-millisecond conversion now saturates at `UINT32_MAX` for extreme chart step counts instead of performing an out-of-range floating-point-to-integer conversion; host regression coverage added. Hardware-unverified.
 - [x] Audio mixer now converts non-finite mixed samples to silence before device output; regression tests cover NaN and infinity in decoded PCM. Hardware-unverified.
+
+
+- [x] Results transition now waits for the instrumental outro and, when present, the vocals stream to reach EOF and for their decoded PCM rings to drain. Previously the game stopped both voices as soon as the final player note was consumed, cutting off song endings; a host regression test covers this transition. Hardware audio timing remains unverified.
