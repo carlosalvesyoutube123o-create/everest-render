@@ -445,6 +445,17 @@ static void test_original_chart_import(void)
         assert(strcmp(third_info.player3, "cuphead") == 0);
     }
 
+    /* Unknown encoded source note IDs must not degrade into standard notes. */
+    {
+        static const char unknown_note_type[] =
+            "{\\"song\\":{\\"notes\\":[{\\"sectionNotes\\":[[1000,112,0]]}]}}";
+        size_t rejected_count = 99;
+        assert(!icx360_chart_parse(unknown_note_type,
+            sizeof(unknown_note_type) - 1, 8, notes, 8,
+            &rejected_count, &info));
+        assert(rejected_count == 0);
+    }
+
     /* JSON containers must reject missing separators, duplicate commas,
        trailing commas and non-string object keys. */
     {
