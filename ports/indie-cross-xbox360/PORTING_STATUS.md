@@ -111,3 +111,6 @@ The original project is Haxe/OpenFL/Flixel-based; this port is a native replacem
 
 
 - [x] Chart import now rejects encoded Indie Cross note IDs outside the verified source range 0–13 instead of silently treating unknown mechanics as standard notes. Added a malformed-chart regression test; all known source IDs remain covered by the existing 0–13 import test.
+
+
+- [x] Sustain notes now drop before awarding healing ticks when the required lane is released during an update, preventing a release frame from granting free hold healing. Added a regression test for this edge case.
