@@ -920,6 +920,11 @@ static void test_session_flow(void)
     input.lane_held[1] = true;
     icx360_session_update(&session, &input);
     assert(song.rhythm.hits == 2);
+    /* Exhausting chart notes must not cut off the instrumental outro. */
+    assert(session.state == ICX360_SESSION_PLAYING);
+    assert(song.started && !song.paused);
+    song.instrumental_eof = 1; /* synthetic test song has no PCM ring */
+    icx360_session_update(&session, &input);
     assert(session.state == ICX360_SESSION_RESULTS);
     assert(!song.started && !song.paused);
 
