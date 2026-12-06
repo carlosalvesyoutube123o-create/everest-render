@@ -378,6 +378,21 @@ static void test_sustain_heal_ticks(void)
     assert(notes[0].state == ICX360_NOTE_HIT && notes[0].hold_ticks == 4);
     assert(game.health_milli == 585);
 
+    /* Releasing before the sustain ends must not credit the release frame. */
+    notes[0].state = ICX360_NOTE_PENDING;
+    assert(icx360_rhythm_init(&game, notes, 1));
+    icx360_rhythm_set_hold_tick(&game, 100);
+    pressed[0] = 1;
+    icx360_rhythm_update_input(&game, 1000, pressed, held);
+    pressed[0] = 0;
+    assert(notes[0].state == ICX360_NOTE_HOLDING);
+    held[0] = 0;
+    icx360_rhythm_update_input(&game, 100, pressed, held);
+    assert(notes[0].state == ICX360_NOTE_MISSED);
+    assert(notes[0].hold_ticks == 0);
+    assert(game.health_milli == 550);
+    held[0] = 1;
+
     /* Disabled heal (source canheal == false) credits nothing. */
     notes[0].state = ICX360_NOTE_PENDING;
     assert(icx360_rhythm_init(&game, notes, 1));
