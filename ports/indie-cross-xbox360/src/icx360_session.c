@@ -24,6 +24,26 @@ static int song_has_mugman(const ICX360_Song *song)
          character_is_mugman(song->chart_info.player3));
 }
 
+/* A chart can run out of player notes before the instrumental outro ends.
+   Results are shown only after every enabled audio stream reaches EOF and
+   its decoded PCM ring has been consumed by the mixer. */
+static int song_audio_finished(const ICX360_Song *song)
+{
+    if (song == NULL || !song->instrumental_eof)
+        return 0;
+    if (song->instrumental_ring.storage != NULL &&
+        !icx360_pcm_ring_drained(&song->instrumental_ring))
+        return 0;
+    if (song->has_vocals) {
+        if (!song->vocals_eof)
+            return 0;
+        if (song->vocals_ring.storage != NULL &&
+            !icx360_pcm_ring_drained(&song->vocals_ring))
+            return 0;
+    }
+    return 1;
+}
+
 int icx360_session_init(
     ICX360_Session *session, ICX360_Song *song, ICX360_AudioMixer *mixer
 )
@@ -127,7 +147,8 @@ void icx360_session_update(ICX360_Session *session, const ICX360_Input *input)
             session->song->started = 0;
             session->song->paused = 0;
             session->state = ICX360_SESSION_GAME_OVER;
-        } else if (icx360_rhythm_remaining(&session->song->rhythm) == 0) {
+        } else if (icx360_rhythm_remaining(&session->song->rhythm) == 0 &&
+                   song_audio_finished(session->song)) {
             icx360_audio_voice_stop(session->mixer, 0);
             icx360_audio_voice_stop(session->mixer, 1);
             session->song->started = 0;
