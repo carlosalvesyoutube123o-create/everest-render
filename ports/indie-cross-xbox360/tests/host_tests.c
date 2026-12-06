@@ -390,7 +390,7 @@ static void test_sustain_heal_ticks(void)
     icx360_rhythm_update_input(&game, 100, pressed, held);
     assert(notes[0].state == ICX360_NOTE_MISSED);
     assert(notes[0].hold_ticks == 0);
-    assert(game.health_milli == 550);
+    assert(game.health_milli == 470); /* head hit +50, dropped hold -80 */
     held[0] = 1;
 
     /* Disabled heal (source canheal == false) credits nothing. */
