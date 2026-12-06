@@ -356,6 +356,9 @@ int icx360_chart_parse(
                 raw_note_data = (uint32_t)lane;
                 side_code = raw_note_data % data_jump;
                 source_note_type = (uint8_t)(raw_note_data / data_jump);
+                /* Note.hx defines source IDs 0..13. Do not silently turn
+                   unknown encoded mechanics into ordinary notes at runtime. */
+                if (source_note_type > 13u) { free(tokens); return 0; }
                 must_press = must_hit;
                 if (side_code > 3u) must_press = !must_press;
                 if (side_code > 7u) {
