@@ -108,3 +108,6 @@ The original project is Haxe/OpenFL/Flixel-based; this port is a native replacem
 
 
 - [x] Results transition now waits for the instrumental outro and, when present, the vocals stream to reach EOF and for their decoded PCM rings to drain. Previously the game stopped both voices as soon as the final player note was consumed, cutting off song endings; a host regression test covers this transition. Hardware audio timing remains unverified.
+
+
+- [x] Chart import now rejects encoded Indie Cross note IDs outside the verified source range 0–13 instead of silently treating unknown mechanics as standard notes. Added a malformed-chart regression test; all known source IDs remain covered by the existing 0–13 import test.
