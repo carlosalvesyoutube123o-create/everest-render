@@ -448,7 +448,7 @@ static void test_original_chart_import(void)
     /* Unknown encoded source note IDs must not degrade into standard notes. */
     {
         static const char unknown_note_type[] =
-            "{\\"song\\":{\\"notes\\":[{\\"sectionNotes\\":[[1000,112,0]]}]}}";
+            "{\"song\":{\"notes\":[{\"sectionNotes\":[[1000,112,0]]}]}}";
         size_t rejected_count = 99;
         assert(!icx360_chart_parse(unknown_note_type,
             sizeof(unknown_note_type) - 1, 8, notes, 8,
