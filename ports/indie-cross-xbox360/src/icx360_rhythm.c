@@ -452,14 +452,19 @@ static void update_holds(
             note->owner != ICX360_NOTE_OWNER_PLAYER)
             continue;
         end_time = (int64_t)note->time_ms + note->sustain_ms;
+        /* A released lane must drop the hold before awarding this frame's
+           sustain ticks; otherwise a single release frame grants free heal. */
+        if (game->song_time_ms < end_time &&
+            (lane_held == NULL || !lane_held[note->lane])) {
+            drop_hold(game, note);
+            continue;
+        }
         credit_hold_ticks(game, note, end_time);
         if (game->song_time_ms >= end_time) {
             note->state = ICX360_NOTE_HIT;
             game->score += 50;
             game->health_milli += 5;
             clamp_health(game);
-        } else if (lane_held == NULL || !lane_held[note->lane]) {
-            drop_hold(game, note);
         }
     }
 }
